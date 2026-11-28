@@ -10,3 +10,7 @@ process.env.SERVE_FRONTEND = 'false';
 process.env.LOG_LEVEL = 'error';
 process.env.JWT_ACCESS_TTL_SECONDS = '5';
 process.env.LOGIN_RATE_LIMIT_PER_MINUTE = '5';
+process.env.CATALOG_PROVIDER = 'mock';
+process.env.DERIVATIVES_PROVIDER = 'mock';
+process.env.SENTIMENT_PROVIDER = 'mock';
+process.env.JOBS_ENABLED = 'false';

@@ -10,12 +10,16 @@ import { RealtimeModule } from './modules/realtime/realtime.module';
 import { WatchlistModule } from './modules/watchlist/watchlist.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { SourcesModule } from './modules/sources/sources.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, envFilePath: ['.env', '../.env'] }),
     PrismaModule,
+    SourcesModule,
+    JobsModule,
     MarketModule,
     HealthModule,
     AuthModule,

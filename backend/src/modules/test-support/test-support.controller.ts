@@ -11,11 +11,17 @@ import { TickerStore } from '../market/ticker-store';
 import { ResettableThrottlerStorage } from '../rate-limit/rate-limit.module';
 import { RealtimeRelay } from '../realtime/realtime.relay';
 import { RealtimeService } from '../realtime/realtime.service';
-import { CloseCandleDto, DisconnectDto, TickDto } from './dto/market-control.dto';
+import { JobsService } from '../jobs/jobs.service';
+import { CallBudgetService } from '../sources/call-budget.service';
+import { MockSourceControl } from '../sources/mock-source-control';
+import { SourceStatusRegistry } from '../sources/source-status.registry';
+import { SOURCE_NAMES } from '../sources/source.types';
+import { TestResetRegistry } from '../sources/test-reset.registry';
+import { CloseCandleDto, DisconnectDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
 
 const DEFAULT_DISCONNECT_MS = 3_000;
 
-/** API.md §3.8. Mounted only when ENABLE_TEST_ENDPOINTS=true AND MARKET_DATA_PROVIDER=mock. */
+/** API.md §3.8. Mounted only when ENABLE_TEST_ENDPOINTS=true AND every provider is mock. */
 @Controller('test')
 export class TestSupportController {
   constructor(
@@ -28,6 +34,11 @@ export class TestSupportController {
     private readonly realtime: RealtimeService,
     private readonly relay: RealtimeRelay,
     private readonly worker: AlertWorker,
+    private readonly sources: SourceStatusRegistry,
+    private readonly budget: CallBudgetService,
+    private readonly mockControl: MockSourceControl,
+    private readonly jobs: JobsService,
+    private readonly resets: TestResetRegistry,
   ) {}
 
   private mock(): MockProvider {
@@ -41,8 +52,14 @@ export class TestSupportController {
     this.realtime.disconnectAll();
     this.subscriptions.reset();
     this.relay.reset();
-    await this.prisma.$executeRawUnsafe('TRUNCATE users, candles RESTART IDENTITY CASCADE');
+    await this.prisma.$executeRawUnsafe(
+      'TRUNCATE users, candles, coin_catalog, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE',
+    );
     await seedDemo(this.prisma);
+    // Phase 7b: source states, call counters, mock failure switches; then every source module reloads its fixtures.
+    this.mockControl.reset();
+    for (const name of SOURCE_NAMES) this.sources.reset(name);
+    await this.budget.reset();
     const mock = this.mock();
     mock.reset();
     await this.tickerStore.refresh();
@@ -50,7 +67,30 @@ export class TestSupportController {
     this.throttler.reset();
     // IDs restart at 1 after the truncate: the worker must forget every alert of the previous test.
     await this.worker.reload();
+    await this.resets.run();
     return { ok: true };
+  }
+
+  /** While `failing`, the mock provider of that source throws HTTP_503; `clearCache` also empties its cache. */
+  @Post('sources/state')
+  async sourcesState(@Body() body: SourceStateDto) {
+    this.mockControl.setFailing(body.source, body.failing);
+    if (body.clearCache) await this.sources.clearCache(body.source);
+    return { ok: true };
+  }
+
+  /** Runs one job now and waits for it (job names: docs/DATA-SOURCES.md). */
+  @Post('jobs/run')
+  async runJob(@Body() body: RunJobDto) {
+    const job = this.jobs.get(body.job);
+    await this.jobs.runNow(job.name);
+    if (job.source) return { ok: true, status: this.sources.get(job.source) };
+    // Jobs without an external source (indicators, cleanup) report the market-data provider.
+    const s = this.provider.getStatus();
+    return {
+      ok: true,
+      status: { provider: s.name, status: s.connected ? 'ok' : 'unavailable', lastSuccessAt: s.lastMessageAt === null ? null : new Date(s.lastMessageAt).toISOString(), lastErrorCode: null },
+    };
   }
 
   @Post('market/tick')

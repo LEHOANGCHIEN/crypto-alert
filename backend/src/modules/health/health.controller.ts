@@ -1,5 +1,8 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SOURCE_NAMES } from '../sources/source.types';
+import { SourceStatusRegistry } from '../sources/source-status.registry';
+import { CallBudgetService } from '../sources/call-budget.service';
 import { MARKET_DATA_PROVIDER, type MarketDataProvider } from '../market/providers/market-data-provider.interface';
 
 const VERSION = process.env.npm_package_version ?? '0.1.0';
@@ -9,6 +12,8 @@ export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(MARKET_DATA_PROVIDER) private readonly provider: MarketDataProvider,
+    private readonly sources: SourceStatusRegistry,
+    private readonly budget: CallBudgetService,
   ) {}
 
   @Get()
@@ -20,6 +25,13 @@ export class HealthController {
       db = 'down';
     }
     const s = this.provider.getStatus();
+    let callsToday = 0;
+    try {
+      callsToday = await this.budget.callsToday();
+    } catch {
+      /* db down: reported through `db` */
+    }
+    const [catalog, derivatives, sentiment] = SOURCE_NAMES.map((n) => this.sources.get(n));
     return {
       status: db === 'up' && s.connected ? 'ok' : 'degraded',
       db,
@@ -29,6 +41,7 @@ export class HealthController {
         lastMessageAt: s.lastMessageAt === null ? null : new Date(s.lastMessageAt),
         activeStreams: s.activeStreams,
       },
+      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment },
       version: VERSION,
       time: new Date(),
     };

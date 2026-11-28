@@ -18,6 +18,7 @@ export const ERROR_HTTP_STATUS = {
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
   MARKET_DATA_UNAVAILABLE: 503,
+  SOURCE_UNAVAILABLE: 503,
   // Socket ack only (no HTTP status); 400 is used if it ever surfaces over HTTP.
   SUBSCRIPTION_LIMIT_REACHED: 400,
 } as const;

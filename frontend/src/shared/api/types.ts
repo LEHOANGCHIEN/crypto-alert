@@ -3,7 +3,7 @@ export type ErrorCode =
   | 'VALIDATION_ERROR' | 'UNAUTHENTICATED' | 'TOKEN_EXPIRED' | 'REFRESH_TOKEN_INVALID' | 'INVALID_CREDENTIALS'
   | 'WRONG_CURRENT_PASSWORD' | 'FORBIDDEN' | 'NOT_FOUND' | 'SYMBOL_NOT_FOUND' | 'ALERT_NOT_FOUND'
   | 'NOTIFICATION_NOT_FOUND' | 'EMAIL_TAKEN' | 'WATCHLIST_LIMIT_REACHED' | 'ALERT_LIMIT_REACHED'
-  | 'ALERT_CONDITION_ALREADY_MET' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'MARKET_DATA_UNAVAILABLE'
+  | 'ALERT_CONDITION_ALREADY_MET' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'MARKET_DATA_UNAVAILABLE' | 'SOURCE_UNAVAILABLE'
   | 'SUBSCRIPTION_LIMIT_REACHED';
 
 export type FieldErrorCode =
@@ -114,6 +114,25 @@ export type Health = {
     lastMessageAt: string | null;
     activeStreams: number;
   };
+  sources: {
+    catalog: SourceStatus & { callsToday: number; dailyBudget: number };
+    derivatives: SourceStatus;
+    sentiment: SourceStatus;
+  };
   version: string;
   time: string;
 };
+
+/** Phase 7b market-wide data types (API.md §2). */
+export type SourceStatus = { provider: string; status: 'ok'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'; lastSuccessAt: string|null; lastErrorCode: string|null };
+export type GlobalMarket = { totalMarketCapUsd: number; marketCapChange24hPct: number; totalVolumeUsd: number; volumeChange24hPct: number|null /* vs snapshot 23–25 h old, else null */; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null; stablecoinChange24hPct: number|null; updatedAt: string };
+export type GlobalHistoryPoint = { t: number /* epoch ms */; totalMarketCapUsd: number; totalVolumeUsd: number; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null };
+// For coins with a Binance pair, priceUsd and change24hPct are filled from TickerStore at request time (§2.3); the frontend then overlays live ticks.
+export type CatalogCoin = { id: string; symbol: string; name: string; rank: number|null; binanceSymbol: string|null; priceUsd: number|null; change24hPct: number|null; change7dPct: number|null; marketCapUsd: number|null; volume24hUsd: number|null; sparkline7d: number[]; categories: string[] };
+export type TrendingCoin = { binanceSymbol: string; name: string; rank: number|null };
+export type FearGreed = { current: { value: number; classification: FearGreedClass; day: string }; yesterday: number|null; lastWeek: number|null; history: { day: string; value: number }[] /* ascending */ };
+export type FearGreedClass = 'EXTREME_FEAR'|'FEAR'|'NEUTRAL'|'GREED'|'EXTREME_GREED';
+export type DerivativesSummary = { openInterestUsd: number|null; contractsTracked: number; avgFundingRate: number|null /* fraction per 8h, mean of tracked perps */; liquidations24h: { longUsd: number; shortUsd: number; sampled: true } | null; longShortRatio: { BTCUSDT: number|null; ETHUSDT: number|null }; updatedAt: string|null };
+export type TechRating = 'STRONG_SELL'|'SELL'|'NEUTRAL'|'BUY'|'STRONG_BUY';
+export type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coingeckoId: string|null; category: string|null; lastPrice: number; change24hPct: number; quoteVolume: number; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; change7dPct: number|null; change30dPct: number|null; change1yPct: number|null; high52w: number|null; low52w: number|null; rsi14: number|null; sma50: number|null; sma200: number|null; techRating: TechRating|null; maRating: TechRating|null; oscRating: TechRating|null; fundingRate: number|null; openInterestUsd: number|null; liquidations24hUsd: number|null };
+

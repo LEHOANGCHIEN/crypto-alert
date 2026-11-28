@@ -71,6 +71,7 @@
     "RATE_LIMITED": "Too many attempts, please try again in a few minutes.",
     "INTERNAL_ERROR": "The server ran into a problem, please try again later.",
     "MARKET_DATA_UNAVAILABLE": "Market data is temporarily unavailable.",
+    "SOURCE_UNAVAILABLE": "This data is temporarily unavailable.",
     "SUBSCRIPTION_LIMIT_REACHED": "The limit of simultaneous chart subscriptions was reached.",
     "UNKNOWN": "Something went wrong, please try again."
   },

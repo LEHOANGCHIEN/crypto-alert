@@ -27,8 +27,9 @@ describe('error mapping', () => {
   it('unknown exceptions become INTERNAL_ERROR', () => {
     expect(toErrorCode(new Error('boom'))).toEqual({ code: 'INTERNAL_ERROR', status: 500 });
   });
-  it('has all 19 documented codes', () => {
-    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(19);
+  it('has all 20 documented codes', () => {
+    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(20);
+    expect(ERROR_HTTP_STATUS.SOURCE_UNAVAILABLE).toBe(503);
   });
 });
 

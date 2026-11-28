@@ -71,6 +71,7 @@
     "RATE_LIMITED": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
     "INTERNAL_ERROR": "Máy chủ gặp lỗi, vui lòng thử lại sau.",
     "MARKET_DATA_UNAVAILABLE": "Dữ liệu thị trường tạm thời không khả dụng.",
+    "SOURCE_UNAVAILABLE": "Dữ liệu này tạm thời không khả dụng.",
     "SUBSCRIPTION_LIMIT_REACHED": "Đã đạt giới hạn theo dõi biểu đồ cùng lúc.",
     "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại."
   },

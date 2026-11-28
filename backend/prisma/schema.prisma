@@ -151,3 +151,107 @@ model Candle {
   @@id([symbol, interval, openTime])
   @@map("candles")
 }
+
+enum FearGreedClass {
+  EXTREME_FEAR
+  FEAR
+  NEUTRAL
+  GREED
+  EXTREME_GREED
+
+  @@map("fear_greed_class")
+}
+
+enum TechRating {
+  STRONG_SELL
+  SELL
+  NEUTRAL
+  BUY
+  STRONG_BUY
+
+  @@map("tech_rating")
+}
+
+model CoinCatalog {
+  coingeckoId       String   @id @map("coingecko_id") @db.VarChar(100)
+  symbol            String   @db.VarChar(30)
+  name              String   @db.VarChar(100)
+  binanceSymbol     String?  @unique @map("binance_symbol") @db.VarChar(20)
+  marketCapRank     Int?     @map("market_cap_rank")
+  priceUsd          Decimal? @map("price_usd") @db.Decimal(38, 12)
+  marketCapUsd      Decimal? @map("market_cap_usd") @db.Decimal(38, 12)
+  fdvUsd            Decimal? @map("fdv_usd") @db.Decimal(38, 12)
+  volume24hUsd      Decimal? @map("volume_24h_usd") @db.Decimal(38, 12)
+  circulatingSupply Decimal? @map("circulating_supply") @db.Decimal(38, 12)
+  totalSupply       Decimal? @map("total_supply") @db.Decimal(38, 12)
+  maxSupply         Decimal? @map("max_supply") @db.Decimal(38, 12)
+  athUsd            Decimal? @map("ath_usd") @db.Decimal(38, 12)
+  change24hPct      Float?   @map("change_24h_pct") @db.DoublePrecision
+  change7dPct       Float?   @map("change_7d_pct") @db.DoublePrecision
+  change30dPct      Float?   @map("change_30d_pct") @db.DoublePrecision
+  change1yPct       Float?   @map("change_1y_pct") @db.DoublePrecision
+  sparkline7d       Json     @default("[]") @map("sparkline_7d") @db.JsonB
+  categories        String[] @default([])
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([marketCapRank])
+  @@map("coin_catalog")
+}
+
+model MarketSnapshot {
+  id                     Int      @id @default(autoincrement())
+  takenAt                DateTime @unique @map("taken_at") @db.Timestamptz(3)
+  totalMarketCapUsd      Decimal  @map("total_market_cap_usd") @db.Decimal(38, 12)
+  totalVolumeUsd         Decimal  @map("total_volume_usd") @db.Decimal(38, 12)
+  btcDominance           Float    @map("btc_dominance") @db.DoublePrecision
+  ethDominance           Float    @map("eth_dominance") @db.DoublePrecision
+  stablecoinMarketCapUsd Decimal? @map("stablecoin_market_cap_usd") @db.Decimal(38, 12)
+  marketCapChange24hPct  Float    @map("market_cap_change_24h_pct") @db.DoublePrecision
+
+  @@map("market_snapshots")
+}
+
+model FearGreedDaily {
+  day            DateTime       @id @db.Date
+  value          Int
+  classification FearGreedClass
+
+  @@map("fear_greed_daily")
+}
+
+model LiquidationBucket {
+  symbol    String   @db.VarChar(20)
+  hourStart DateTime @map("hour_start") @db.Timestamptz(3)
+  longUsd   Decimal  @default(0) @map("long_usd") @db.Decimal(38, 12)
+  shortUsd  Decimal  @default(0) @map("short_usd") @db.Decimal(38, 12)
+
+  @@id([symbol, hourStart])
+  @@index([hourStart])
+  @@map("liquidation_buckets")
+}
+
+model IndicatorSnapshot {
+  symbol     String      @id @db.VarChar(20)
+  computedAt DateTime    @map("computed_at") @db.Timestamptz(3)
+  rsi14      Float?      @db.DoublePrecision
+  sma50      Decimal?    @db.Decimal(24, 8)
+  sma200     Decimal?    @db.Decimal(24, 8)
+  maScore    Float?      @map("ma_score") @db.DoublePrecision
+  oscScore   Float?      @map("osc_score") @db.DoublePrecision
+  rating     TechRating?
+  maRating   TechRating? @map("ma_rating")
+  oscRating  TechRating? @map("osc_rating")
+  high52w    Decimal?    @map("high_52w") @db.Decimal(24, 8)
+  low52w     Decimal?    @map("low_52w") @db.Decimal(24, 8)
+
+  @@map("indicator_snapshots")
+}
+
+model SourceCallCounter {
+  source String   @db.VarChar(30)
+  day    DateTime @db.Date
+  calls  Int      @default(0)
+
+  @@id([source, day])
+  @@map("source_call_counters")
+}

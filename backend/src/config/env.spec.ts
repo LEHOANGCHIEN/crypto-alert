@@ -18,9 +18,24 @@ describe('env validation', () => {
   it('refuses production with test endpoints enabled', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toThrow(/ENABLE_TEST_ENDPOINTS/);
   });
-  it('test endpoints need both flag and mock provider', () => {
-    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toBe(true);
-    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'binance' })).toBe(false);
-    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'false', MARKET_DATA_PROVIDER: 'mock' })).toBe(false);
+  it('test endpoints need the flag and every provider to be a mock', () => {
+    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock' };
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks })).toBe(true);
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, MARKET_DATA_PROVIDER: 'binance' })).toBe(false);
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'false', ...mocks })).toBe(false);
+    // a single real source (here: the catalog default) keeps the test routes off
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toBe(false);
+    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER']) {
+      expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, [k]: 'real' })).toBe(false);
+    }
+  });
+  it('7b source variables have safe defaults (no key, jobs on)', () => {
+    const e = validateEnv(base);
+    expect(e.CATALOG_PROVIDER).toBe('coingecko');
+    expect(e.COINGECKO_API_KEY).toBe('');
+    expect(e.COINGECKO_DAILY_CALL_BUDGET).toBe(300);
+    expect(e.DERIVATIVES_PROVIDER).toBe('binance-futures');
+    expect(e.SENTIMENT_PROVIDER).toBe('alternative-me');
+    expect(e.JOBS_ENABLED).toBe(true);
   });
 });
