@@ -1,0 +1,88 @@
+import { SourceError } from '../../../sources/source.types';
+import type { CategorySummary, GlobalData, MarketCoin, TrendingItem } from '../../catalog.types';
+
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
+const obj = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+
+/** Keeps the 7-day sparkline small: at most `max` evenly spaced points. */
+export function downsample(values: number[], max = 84): number[] {
+  if (values.length <= max) return values;
+  const step = (values.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, i) => values[Math.round(i * step)]);
+}
+
+/** `GET /global` */
+export function parseGlobal(body: unknown): GlobalData {
+  const d = obj(obj(body)?.data);
+  const cap = num(obj(d?.total_market_cap)?.usd);
+  const vol = num(obj(d?.total_volume)?.usd);
+  const pct = obj(d?.market_cap_percentage);
+  const btc = num(pct?.btc);
+  const eth = num(pct?.eth);
+  const change = num(d?.market_cap_change_percentage_24h_usd);
+  if (cap === null || vol === null || btc === null || eth === null || change === null) throw new SourceError('INVALID_RESPONSE');
+  return { totalMarketCapUsd: cap, totalVolumeUsd: vol, btcDominance: btc, ethDominance: eth, marketCapChange24hPct: change };
+}
+
+/** `GET /coins/markets?…&sparkline=true&price_change_percentage=24h,7d,30d,1y`; items without id/symbol/name are dropped. */
+export function parseMarkets(body: unknown): MarketCoin[] {
+  if (!Array.isArray(body)) throw new SourceError('INVALID_RESPONSE');
+  const out: MarketCoin[] = [];
+  for (const raw of body) {
+    const c = obj(raw);
+    const id = str(c?.id);
+    const symbol = str(c?.symbol);
+    const name = str(c?.name);
+    if (!c || !id || !symbol || !name) continue;
+    const spark = obj(c.sparkline_in_7d)?.price;
+    const rank = num(c.market_cap_rank);
+    out.push({
+      id,
+      symbol,
+      name,
+      rank: rank !== null && Number.isInteger(rank) && rank > 0 ? rank : null,
+      priceUsd: num(c.current_price),
+      marketCapUsd: num(c.market_cap),
+      fdvUsd: num(c.fully_diluted_valuation),
+      volume24hUsd: num(c.total_volume),
+      circulatingSupply: num(c.circulating_supply),
+      totalSupply: num(c.total_supply),
+      maxSupply: num(c.max_supply),
+      athUsd: num(c.ath),
+      change24hPct: num(c.price_change_percentage_24h_in_currency) ?? num(c.price_change_percentage_24h),
+      change7dPct: num(c.price_change_percentage_7d_in_currency),
+      change30dPct: num(c.price_change_percentage_30d_in_currency),
+      change1yPct: num(c.price_change_percentage_1y_in_currency),
+      sparkline7d: Array.isArray(spark) ? downsample(spark.filter((v): v is number => num(v) !== null)) : [],
+    });
+  }
+  return out;
+}
+
+/** `GET /coins/categories` */
+export function parseCategories(body: unknown): CategorySummary[] {
+  if (!Array.isArray(body)) throw new SourceError('INVALID_RESPONSE');
+  const out: CategorySummary[] = [];
+  for (const raw of body) {
+    const c = obj(raw);
+    const id = str(c?.id);
+    if (c && id) out.push({ id, marketCapUsd: num(c.market_cap), marketCapChange24hPct: num(c.market_cap_change_24h) });
+  }
+  return out;
+}
+
+/** `GET /search/trending` → `{ coins: [{ item: { id, name, symbol, market_cap_rank } }] }` */
+export function parseTrending(body: unknown): TrendingItem[] {
+  const coins = obj(body)?.coins;
+  if (!Array.isArray(coins)) throw new SourceError('INVALID_RESPONSE');
+  const out: TrendingItem[] = [];
+  for (const raw of coins) {
+    const item = obj(obj(raw)?.item);
+    const id = str(item?.id);
+    const name = str(item?.name);
+    const symbol = str(item?.symbol);
+    if (item && id && name && symbol) out.push({ id, name, symbol, rank: num(item.market_cap_rank) });
+  }
+  return out;
+}

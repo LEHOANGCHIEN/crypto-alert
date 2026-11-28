@@ -34,10 +34,32 @@ describe('SourceStatusRegistry', () => {
     expect(r.get('derivatives')).toEqual({ provider: 'mock', status: 'ok', lastSuccessAt: '2026-11-29T00:00:00.000Z', lastErrorCode: null });
   });
 
+  it('several jobs of one source: it is ok again only when every failing job succeeded', () => {
+    const r = new SourceStatusRegistry(config(mockEnv));
+    r.failure('catalog', new SourceError('HTTP_429'), true, 'catalog-global');
+    r.failure('catalog', new SourceError('HTTP_503'), true, 'catalog-trending');
+    r.success('catalog', new Date(), 'catalog-markets-1'); // an unrelated job succeeding does not clear them
+    expect(r.get('catalog')).toMatchObject({ status: 'stale', lastErrorCode: 'HTTP_503' });
+    r.success('catalog', new Date(), 'catalog-global');
+    expect(r.get('catalog').status).toBe('stale');
+    r.success('catalog', new Date(), 'catalog-trending');
+    expect(r.get('catalog')).toMatchObject({ status: 'ok', lastErrorCode: null });
+  });
+
+  it('a failing job without a cache makes the source unavailable', () => {
+    const r = new SourceStatusRegistry(config(mockEnv));
+    r.failure('catalog', new SourceError('HTTP_503'), true, 'a');
+    r.failure('catalog', new SourceError('HTTP_503'), false, 'b');
+    expect(r.get('catalog').status).toBe('unavailable');
+  });
+
   it('budget exhausted and reset', () => {
     const r = new SourceStatusRegistry(config(mockEnv));
     r.budgetExhausted('catalog');
     expect(r.get('catalog').status).toBe('budget_exhausted');
+    r.success('catalog'); // the next UTC day a call goes through again
+    expect(r.get('catalog').status).toBe('ok');
+    r.budgetExhausted('catalog');
     r.reset('catalog');
     expect(r.get('catalog').status).toBe('ok');
   });

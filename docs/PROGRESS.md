@@ -277,7 +277,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Auth layout centered group (AC-UI-10 edited) — first, small, visible early
 - [x] Sources infrastructure: env/config, Prisma migration (6 tables), `sources/` registry + budget guard (unit tests), `jobs/` with @nestjs/schedule, Health `sources`, test-support additions (`POST /test/market/liquidation` lands with the derivatives item), CI/Playwright env all-mock
 - [x] Sentiment module (alternative.me + mock) + `GET /sentiment/fear-greed`
-- [ ] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
+- [x] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
 - [ ] Derivatives module (Binance Futures REST + liquidation stream + mock) + `GET /derivatives/summary`
 - [ ] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
 - [ ] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code

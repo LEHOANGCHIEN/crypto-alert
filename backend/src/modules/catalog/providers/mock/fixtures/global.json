@@ -1,0 +1,15 @@
+{
+ "data": {
+  "total_market_cap": {
+   "usd": 2040000000000.0
+  },
+  "total_volume": {
+   "usd": 98080000000.0
+  },
+  "market_cap_percentage": {
+   "btc": 59.0,
+   "eth": 10.0
+  },
+  "market_cap_change_percentage_24h_usd": -0.61
+ }
+}

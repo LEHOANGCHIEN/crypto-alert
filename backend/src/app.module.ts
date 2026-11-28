@@ -12,6 +12,7 @@ import { AlertsModule } from './modules/alerts/alerts.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SourcesModule } from './modules/sources/sources.module';
 import { SentimentModule } from './modules/sentiment/sentiment.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
 
@@ -21,6 +22,7 @@ import { TestSupportModule } from './modules/test-support/test-support.module';
     PrismaModule,
     SourcesModule,
     SentimentModule,
+    CatalogModule,
     JobsModule,
     MarketModule,
     HealthModule,

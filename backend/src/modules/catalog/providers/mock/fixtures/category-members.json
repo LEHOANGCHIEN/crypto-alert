@@ -1,0 +1,97 @@
+{
+ "layer-1": [
+  "ethereum",
+  "binancecoin",
+  "solana",
+  "tron",
+  "cardano",
+  "avalanche-2",
+  "bitcoin-cash",
+  "sui",
+  "polkadot",
+  "near",
+  "toncoin",
+  "internet-computer",
+  "aptos",
+  "cosmos",
+  "cronos",
+  "algorand",
+  "vechain",
+  "hedera-hashgraph",
+  "kaspa",
+  "injective-protocol",
+  "sei-network"
+ ],
+ "layer-2": [
+  "arbitrum",
+  "optimism",
+  "polygon-ecosystem-token",
+  "immutable-x",
+  "stacks"
+ ],
+ "decentralized-finance-defi": [
+  "chainlink",
+  "hyperliquid",
+  "uniswap",
+  "aave",
+  "ethena",
+  "maker",
+  "lido-dao",
+  "curve-dao-token",
+  "injective-protocol",
+  "dai",
+  "pendle",
+  "jupiter-exchange-solana"
+ ],
+ "meme-token": [
+  "dogecoin",
+  "pepe",
+  "shiba-inu",
+  "bonk",
+  "dogwifcoin",
+  "floki"
+ ],
+ "artificial-intelligence": [
+  "fetch-ai",
+  "near",
+  "render-token",
+  "the-graph",
+  "bittensor",
+  "worldcoin-wld"
+ ],
+ "gaming": [
+  "the-sandbox",
+  "decentraland",
+  "gala",
+  "axie-infinity",
+  "immutable-x"
+ ],
+ "depin": [
+  "filecoin",
+  "render-token",
+  "helium"
+ ],
+ "privacy-coins": [
+  "zcash",
+  "monero",
+  "dash"
+ ],
+ "real-world-assets-rwa": [
+  "ondo-finance",
+  "ondo-us-dollar-yield",
+  "mantra"
+ ],
+ "exchange-based-tokens": [
+  "binancecoin",
+  "okb",
+  "cronos",
+  "leo-token"
+ ],
+ "stablecoins": [
+  "tether",
+  "usd-coin",
+  "paxos-standard",
+  "dai",
+  "first-digital-usd"
+ ]
+}

@@ -82,6 +82,11 @@ export class TickerStore implements OnModuleInit, OnApplicationShutdown {
     return [...this.tickers.values()].sort((a, b) => b.quoteVolume - a.quoteVolume);
   }
 
+  /** Current tickers without waiting or throwing (empty until the first snapshot): used to overlay live prices on cached data. */
+  peek(): ReadonlyMap<string, Ticker> {
+    return this.tickers;
+  }
+
   async get(symbol: string): Promise<Ticker | undefined> {
     await this.ensureLoaded();
     return this.tickers.get(symbol);

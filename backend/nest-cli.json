@@ -7,7 +7,7 @@
     "tsConfigPath": "tsconfig.build.json",
     "assets": [
       {
-        "include": "modules/market/providers/mock/fixtures/*.json",
+        "include": "modules/*/providers/mock/fixtures/*.json",
         "outDir": "dist"
       }
     ]
