@@ -11,6 +11,7 @@ import { WatchlistModule } from './modules/watchlist/watchlist.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SourcesModule } from './modules/sources/sources.module';
+import { SentimentModule } from './modules/sentiment/sentiment.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
 
@@ -19,6 +20,7 @@ import { TestSupportModule } from './modules/test-support/test-support.module';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, envFilePath: ['.env', '../.env'] }),
     PrismaModule,
     SourcesModule,
+    SentimentModule,
     JobsModule,
     MarketModule,
     HealthModule,
