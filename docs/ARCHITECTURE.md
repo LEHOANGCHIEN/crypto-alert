@@ -45,7 +45,9 @@ flowchart LR
 
 **Frontend shells (since 7a):** the SPA has two shells. The **site shell** (`app/shells/site/`: SiteHeader + MegaMenu, SiteFooter; the Ctrl+K `SearchDialog` lives in `shared/search/`) wraps every site page (home, coin overview, alerts, notifications, account, auth, static pages). The **chart shell** (`app/shells/chart/`: compact ChartHeader, PulseBar, three-column dashboard, BottomPanel, StatusBar with the disclaimer, no footer) wraps `/chart/:symbol` only.
 
-**Planned (phases 7b–7f), not built yet:** backend modules `catalog`, `derivatives`, `sentiment`, `jobs`, `screener` (7b), `news` and `ai` (7d, 7f), `community` (7e) — see §7. Each external source sits behind its own provider interface with a real and a mock implementation.
+**Built in 7b:** backend modules `sources`, `catalog`, `derivatives`, `sentiment`, `screener`, `jobs` (see §3.5, §7). **Planned (phases 7d–7f), not built yet:** `news` and `ai` (7d, 7f), `community` (7e). Each external source sits behind its own provider interface with a real and a mock implementation.
+
+**Source status, budget guard, "persist, don't refetch" (7b):** every market-wide source (catalog = CoinGecko, derivatives = Binance Futures, sentiment = alternative.me) reports to the `SourceStatusRegistry` (`ok` · `stale` · `unavailable` · `unconfigured` · `budget_exhausted`, last success, last error code), shown in `/health` → `sources` and on `/status`. Every CoinGecko call goes through the `CallBudgetService` (one DB counter per UTC day, default 300 calls). Jobs write what they fetch to Postgres (cache tables) and, at boot, run only if their data is older than their interval, so a redeploy neither re-spends the quota nor empties the pages. Request handlers read the DB / memory only and never call an external source; a missing key or a failing source never crashes the app.
 
 **Golden rule:** browsers never talk to Binance (or any other external API). The backend keeps **one** upstream WebSocket and fans out via Socket.IO rooms.
 
@@ -64,7 +66,10 @@ flowchart LR
 | `RealtimeGateway` | BE | Socket.IO server: handshake auth, room join/leave, emits. |
 | `AlertWorker` | BE | In-memory index of ACTIVE alerts; evaluates every ticker; triggers exactly once. |
 | `NotificationService` + `NotificationChannel` | BE | Persists notification, then dispatches to all registered channels (now only `InAppChannel`). |
-| REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, test-support. |
+| `SourceStatusRegistry`, `CallBudgetService` | BE | Per-source status + last error code; DB-persisted daily CoinGecko call counter (7b). |
+| `CatalogProvider` (CoinGecko \| mock), `DerivativesProvider` (Binance Futures \| mock), `SentimentProvider` (alternative.me \| mock) | BE | Only places that know those sources (7b). Real and mock implementations; tests/CI use the mocks. |
+| `CatalogService`, `ScreenerService`, jobs | BE | Read cache tables / memory, merge live Binance price from `TickerStore`; `@nestjs/schedule` jobs refresh the caches (7b). |
+| REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, catalog, sentiment, derivatives, screener, test-support. |
 | SPA | FE | React + Vite; TanStack Query for REST, Socket.IO client for live data, Lightweight Charts v5. |
 
 ## 3. Data flows
@@ -107,6 +112,22 @@ sequenceDiagram
 ### 3.4 Session restore & login
 App start → `POST /api/v1/auth/refresh` (cookie) → access token in memory → `GET /api/v1/users/me` (profile + settings) → apply locale/theme/timezone → reconnect socket with token → `GET /notifications` (returns `unreadCount`) → if unread > 0 show summary toast (AC-NOTIF-04).
 On every socket `connect` (first connect and every reconnect, including after login/token refresh) a logged-in client invalidates `['notifications']` and `['alerts']`; for unread notifications newer than the newest one already shown in this tab it shows the same toast as `notification:new` and updates the bell (first load in a tab only sets that baseline; the summary toast covers older unread ones).
+
+### 3.5 Market-wide data (7b)
+```mermaid
+flowchart LR
+  J["Job (@nestjs/schedule or POST /test/jobs/run)"] --> G["CallBudgetService (CoinGecko only)"]
+  G --> P["Provider (real | mock)"]
+  P --> DB[(Postgres cache tables)]
+  J --> SR["SourceStatusRegistry"]
+  DB --> S["Service (Catalog / Screener / Derivatives / Sentiment)"]
+  TS["TickerStore (live Binance price, 24h %)"] --> S
+  S --> R["REST /catalog /sentiment /derivatives /screener"]
+```
+1. A job runs on its schedule (or at boot when its data is older than its interval, or on demand through the test endpoint), asks the budget guard (CoinGecko), calls its provider and upserts the result into its cache table; the registry records success or the error code.
+2. A REST request reads the cache (DB or memory) and, for coins that have a Binance pair, replaces price and 24h change with the `TickerStore` values (Binance is the source of truth for every pair price shown); nothing is fetched during the request.
+3. The browser polls these endpoints every 60 s and overlays live ticks from the existing tickers store.
+4. When a source fails: `stale` (cache exists, still served) or `unavailable` (no cache → `SOURCE_UNAVAILABLE`; the UI shows the translated "Temporarily unavailable" state for that section only).
 
 ## 4. Real-time relay design (BinanceProvider)
 
@@ -170,12 +191,13 @@ On every socket `connect` (first connect and every reconnect, including after lo
       notifications/  controller · service · channels/ (notification-channel.interface.ts, in-app.channel.ts)
       health/         controller
       rate-limit/     throttler setup
-      test-support/   controller (imported ONLY when ENABLE_TEST_ENDPOINTS=true AND MARKET_DATA_PROVIDER=mock)
-      catalog/        (phase 7b) providers coingecko | mock
-      derivatives/    (phase 7b) providers binance-futures | mock
-      sentiment/      (phase 7b) providers alternative-me | mock; community votes in 7e
-      jobs/           (phase 7b) @nestjs/schedule
-      screener/       (phase 7b)
+      test-support/   controller (imported ONLY when ENABLE_TEST_ENDPOINTS=true AND every provider is mock)
+      sources/        (7b, built) SourceStatusRegistry · CallBudgetService
+      catalog/        (7b, built) providers coingecko | mock · symbol mapping (symbol-overrides.ts) · snapshots
+      derivatives/    (7b, built) providers binance-futures | mock
+      sentiment/      (7b, built) providers alternative-me | mock; community votes in 7e
+      jobs/           (7b, built) @nestjs/schedule, one class per job
+      screener/       (7b, built) indicators.ts · rating.ts · screener.service
       news/           (phase 7d) providers rss | mock
       ai/             (phase 7d/7f) llm/{gemini,mock} · embeddings/ · tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
       community/      (phase 7e)
@@ -187,9 +209,9 @@ On every socket `connect` (first connect and every reconnect, including after lo
       shells/
         site/         SiteHeader · SiteShell · MegaMenu · MobileDrawer · SiteFooter
         chart/        DashboardLayout · SidePanel · BottomPanel · MobileTabBar · PulseBar · StatusBar · ChartHeader (compact) · mobile disclaimer line (`chart-disclaimer-mobile`)
-    app/pages/        thin route components: home · chart · coin · alerts · notifications · account · auth · static/ · errors/ (later: markets · screener · heatmap · symbol · news · ideas · users)
+    app/pages/        thin route components: home · chart · coin · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (later: symbol · news · ideas · users)
     features/
-      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · coin/ (later features per phase)
+      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · coin/ · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
     shared/
       api/            http client · envelope & error types · DTO types (mirror API.md)
       socket/         socket client · useSocketEvent · connection status
@@ -199,9 +221,9 @@ On every socket `connect` (first connect and every reconnect, including after lo
       preferences/    guest (localStorage) ↔ account (API) sync
       search/         SearchDialog · search store (Ctrl+K)
       config/         social.ts (the owner's social links, the only place their URLs live)
-      ui/             Button · Input · Select · Tabs · Toast · Badge · Modal · Spinner · EmptyState · Card · Pill · SectionHeader · Breadcrumb · CoinAvatar · Sparkline · SocialLinks
+      ui/             Button · Input · Select · Tabs · Toast · Badge · Modal · Spinner · EmptyState · Card · Pill · SectionHeader · Breadcrumb · CoinAvatar · Sparkline · SocialLinks · (7b) Gauge · DominanceBar · FilterChip · Dropdown · DataTable · SourceUnavailable · UpdatedAt
 /e2e                  playwright.config.ts · fixtures/indicators.golden.json · helpers/ (mock control, login)
-  tests/              core/ (auth, account, i18n, theme, ops) · market/ (market, realtime) · chart/ (chart, indicators, layout, ui chart-shell tests) · alerts/ (alerts, alerts-page, alerts-panel) · notifications/ (notifications, notifications-page) · watchlist/ · coin/ · site/ (nav, home, search, footer, static pages, routes, tokens) · later markets/ · symbol/ · news/ · community/ · ai/
+  tests/              core/ (auth, account, i18n, theme, ops) · market/ (market, realtime) · chart/ (chart, indicators, layout, ui chart-shell tests) · alerts/ (alerts, alerts-page, alerts-panel) · notifications/ (notifications, notifications-page) · watchlist/ · coin/ · site/ (nav, home, search, footer, static pages, routes, tokens) · markets/ (7b: overview, screener, heatmap, sources) · later symbol/ · news/ · community/ · ai/
 /docs                 SPEC · ARCHITECTURE · API · DATABASE · PROGRESS · TRACEABILITY · PROMPTS · design/v1 (history) · design/v2 (approved mockups)
 ```
 
@@ -211,12 +233,13 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 
 | Item | Design |
 |---|---|
-| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`. Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** `MARKET_DATA_PROVIDER=mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
+| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`; the 7b mocks: `CATALOG_PROVIDER=mock`, `DERIVATIVES_PROVIDER=mock`, `SENTIMENT_PROVIDER=mock`. Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
 | Symbols | `BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, LINKUSDT` + non-USDT `ETHBTC`, `BTCUSDC` (must be filtered out). |
 | Candles | BTCUSDT 1h = committed fixture of 1000 real candles (`mock/fixtures/BTCUSDT-1h.json`), timestamps shifted so the last one is the current open candle. All others: seeded PRNG per (symbol, interval) → identical on every run. |
 | Ticks | Static unless pushed (deterministic). `MOCK_AUTO_TICK=true` enables a random walk for offline manual dev. Heartbeat every 10 s keeps `lastMessageAt` fresh. |
 | Control endpoints | `/api/v1/test/*`: reset DB + reseed + reset mock; push tick; close candle; simulate upstream disconnect; stats (upstream subscriptions, provider REST call counts); reload alert worker. Exact contracts in API.md. |
 | Golden indicators | `e2e/fixtures/indicators.golden.json` generated once by a script from the BTCUSDT-1h fixture using an independent oracle library (`technicalindicators`, devDependency only), never from app code. |
+| 7b mocks and fixtures | `catalog`, `derivatives`, `sentiment` each have `providers/mock/` with JSON fixtures in `providers/mock/fixtures/` (CoinGecko global, ≥ 60 markets coins incl. the 8 mock pairs + USDT/USDC + coins without a Binance pair, categories, trending incl. a coin without a pair, 60 days of Fear & Greed, futures premiumIndex/tickers/open interest/long-short, `market-snapshots` covering 35 days at 30 min). Mock 1d klines are independent of the calendar day (deterministic RSI) with ≥ 200 candles per pair. A mock throws `HTTP_503` while `POST /test/sources/state` says `failing`. Jobs are off in e2e (`JOBS_ENABLED=false`); tests run one job on demand with `POST /test/jobs/run`. |
 | E2E run | Playwright `webServer` first runs `prisma migrate deploy` against the test `DATABASE_URL`, then builds frontend, starts backend on port 3100 with `NODE_ENV=test`, mock provider, test DB, `SERVE_FRONTEND=true`. `workers: 1`; each test calls reset first. |
 
 ## 9. Testing & CI
@@ -257,6 +280,15 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `BINANCE_REST_BASE_URL` | `https://data-api.binance.vision` | |
 | `BINANCE_WS_BASE_URL` | `wss://data-stream.binance.vision` | |
 | `MOCK_AUTO_TICK` | `false` | |
+| `CATALOG_PROVIDER` | `coingecko` | `coingecko` \| `mock` |
+| `COINGECKO_API_KEY` | *(empty)* | CoinGecko Demo key; empty with `CATALOG_PROVIDER=coingecko` → source status `unconfigured` + one warning log, never a crash. Never commit or log it |
+| `COINGECKO_BASE_URL` | `https://api.coingecko.com/api/v3` | |
+| `COINGECKO_DAILY_CALL_BUDGET` | `300` | Max CoinGecko calls per UTC day (guard in DB); plan ≈ 230/day |
+| `DERIVATIVES_PROVIDER` | `binance-futures` | `binance-futures` \| `mock` |
+| `BINANCE_FUTURES_REST_BASE_URL` | `https://fapi.binance.com` | |
+| `BINANCE_FUTURES_WS_BASE_URL` | `wss://fstream.binance.com` | |
+| `SENTIMENT_PROVIDER` | `alternative-me` | `alternative-me` \| `mock` |
+| `JOBS_ENABLED` | `true` | `false` in e2e and CI
 | `ENABLE_TEST_ENDPOINTS` | `false` | `true` only in e2e |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | e2e: `5` |
 | `TRUST_PROXY_HOPS` | `0` | Express `trust proxy` hops; `1` on Railway; `0` = never trust `X-Forwarded-For` |
@@ -279,11 +311,14 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 | `/alerts` (Phase 6b) | Table of all alerts, Status filter + symbol search, New alert button (AC-ALERT-12); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/notifications` (Phase 6b) | Latest 100 notifications, All/Unread filter, mark all as read (AC-NOTIF-06); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/chart/:symbol` bottom panel (Phase 6b) | Tabs Active alerts / Triggered / Notifications under the chart (AC-ALERT-11); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Not shown |
-| `/login`, `/register` | Two columns: brand panel + centered form 440 px (AC-UI-10) | Form only, 16 px margin |
+| `/login`, `/register` | One horizontally centered group (max 1120 px, 80 px gap): brand card (radius 16, `surface`, 1 px border, padding 40) on the left + form 440 px on the right, both vertically centered under the header (AC-UI-10, reviews/phase-7b-market-data.decision.md §7.5) | Form only, 16 px margin |
 | `/account` | Single column 640 px: Profile · Change password · Preferences (language, theme, timezone) | Full width |
 | 404 | Centered message + Home button | same |
 | Site footer (site pages) | Brand column: official title (`footer-title`), course line (`footer-course`), disclaimer (`footer-disclaimer`), data attribution, © year · link columns (`footer-col-*`), every link opens an existing page (docs/design/v2/01-home.png). No close button | Columns stack |
-| `/` home (01-home.png) | Hero, search field, Open Supercharts, Market summary cards with sparklines, Movers tabs (AC-SITE-01) | Single column |
+| `/` home v2 (01-home.png) | Hero, search field, Open Supercharts + View markets, Market summary cards with sparklines, total market cap card + Fear & Greed gauge + dominance bar, Movers tabs Gainers / Losers / Trending (AC-SITE-01, AC-OVW-07). News, ideas and community sections come in later phases | Single column |
+| `/markets/crypto` (02-markets-crypto.png) | Breadcrumb, "Overview" title with dropdown (Crypto overview / Screener / Heatmap), summary chips, global market cap + volume chart, stablecoin / dominance / derivatives cards, top-10 ranking, gainers / losers, collections, breakdown + Fear & Greed charts, site footer (AC-OVW-01…06). No ideas / news sections yet | Single column |
+| `/screener` (10-screener.png) | Title dropdown (presets), filter chips, 5 tabs, sortable table with sticky Coin column, result count (AC-SCR-01…04). No AI bar yet | Table scrolls inside its container, page does not scroll horizontally |
+| `/heatmap` (11-heatmap.png) | Title, Size / Color / Group dropdowns, legend, squarified treemap of the top 50 coins (AC-HEAT-01…02) | Treemap fills the width |
 | Static pages | Breadcrumb, `h1`, translated body, site footer; `/status` live health (AC-SITE-03) | Single column |
 
 ### 11.2 Color tokens
@@ -310,6 +345,9 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 | `--color-chart-crosshair` | `#5B6472` | `#9AA3AF` | crosshair |
 | `--color-ind-1/2/3` | `#F59E0B` / `#A855F7` / `#38BDF8` | `#D97706` / `#9333EA` / `#0284C7` | MA lines 1–3 |
 | `--color-ind-rsi` | `#A855F7` | `#9333EA` | RSI line |
+| `--color-heat-down-3` / `-2` / `-1` | `#B02A37` / `#7A2530` / `#4A2429` | `#F28B96` / `#F6B1B8` / `#FBD9DC` | heatmap tiles, 24h/7d change ≤ −5 / (−5, −2] / (−2, −0.1] % (AC-HEAT-01); label text = `--color-text` (≥ 4.5:1) |
+| `--color-heat-neutral` | `#2A2A2A` | `#E6E9EE` | heatmap tiles with change in (−0.1, 0.1) % |
+| `--color-heat-up-1` / `-2` / `-3` | `#1F4D3E` / `#1F6B54` / `#17725A` | `#CDEFE5` / `#9BDCC8` / `#6CC8AA` | heatmap tiles, change in [0.1, 2) / [2, 5) / ≥ 5 % |
 | `--color-ind-macd` / `--color-ind-signal` | `#3B82F6` / `#F97316` | `#2563EB` / `#EA580C` | MACD / signal |
 
 Rule: **green/red only for price direction** (text, candles, MACD histogram, volume bars, flash). Active tabs, primary buttons and "connected" status use `--color-accent` or neutral text, never green. Chart reads tokens via `getComputedStyle` and calls `chart.applyOptions()` on theme change. Lightweight Charts `layout.attributionLogo` stays `true`. Light values were kept from v0.6 (all text/background pairs ≥ 4.5:1); dark values follow reviews/phase-7a-foundation.decision.md §3.3 (`--color-text-faint` `#858585` ≥ 4.5:1 on surface-2); AC-SITE-05 tests the contrast.
@@ -350,6 +388,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 | ADR-14 | 2026-11-26 · UI redesign + pages per `reviews/ui-polish.decision.md` (owner request) | Owner's mockup; v0.6 UI judged too plain | Phases 6a (redesign) and 6b (pages) before Phase 7; tokens in §11.2/§11.3 replace the v0.6 values |
 | ADR-15 | 2026-11-28 · TradingView-style restructure (owner request): website first, chart as separate full-screen shell; new modules for market data, news, community, AI | Owner found v0.6 too simple | Phases 7a–7f + 8; routes in SPEC §3 |
 | ADR-16 | Railway GitHub autodeploy with Wait for CI | auto mode blocks railway up; main only receives reviewed merges | No manual deploy step |
+| ADR-17 | 2026-11-28 · Market-wide data cached in Postgres, refreshed by @nestjs/schedule jobs; own market-cap history from 30-min snapshots | CoinGecko Demo has 10k calls/month and no global history endpoint | Market-cap chart starts at first deploy; ranges 1D/1W/1M/All |
 
 ## 13. Future extensions (NOT to be built now)
 

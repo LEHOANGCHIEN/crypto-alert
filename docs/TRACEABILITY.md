@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 99 ACs · passing 97 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7a-foundation)
+**Summary:** 114 ACs · passing 97 · failing 0 · pending 17 · last CI run: see PROGRESS log (phase-7b-market-data)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -94,7 +94,7 @@
 | AC-CHART-09 | 6a | chart/chart.spec.ts | AC-CHART-09 chart header shows coin name and 24h stats | passing | unit: coin-names.test.ts (18 assets, unknown → no name); unknown-name case covered by coin-names.test.ts (mock has no USDT pair outside the map) |
 | AC-CHART-10 | 6a | chart/chart.spec.ts | AC-CHART-10 screenshot download and maximize | passing | unit: format.test.ts (file stamp); maximize is CSS (fixed overlay), not the Fullscreen API |
 | AC-UI-09 | 6b | site/nav.spec.ts | AC-UI-09 site header and mega-menu | passing | rewritten in 7a: 64 px site header, search button, Products mega-menu (click/hover/keyboard, Esc, `aria-current`), last-symbol memory, guest return-to, drawer below 1024 px; Markets/Community/News menus not shown yet (no pages) |
-| AC-UI-10 | 6b | chart/ui.spec.ts | AC-UI-10 auth pages two-column layout | passing | one test, /login and /register: 1440×900 two equal columns under the 56 px header, brand panel (headline, 3 features, line; content ≤ 520 px centered), form 440 px centered (±2 horizontal, ±40 vertical), title 28 px, inputs 46 px, button 48 px = form width; 390×844 panel hidden, 16 px margins, no horizontal scroll. Existing AC-AUTH tests unchanged (testids `page-login`/`page-register`/`submit-*` kept) |
+| AC-UI-10 | 6b | chart/ui.spec.ts | AC-UI-10 auth pages two-column layout | passing | one test, /login and /register: 1440×900 two equal columns under the 56 px header, brand panel (headline, 3 features, line; content ≤ 520 px centered), form 440 px centered (±2 horizontal, ±40 vertical), title 28 px, inputs 46 px, button 48 px = form width; 390×844 panel hidden, 16 px margins, no horizontal scroll. Existing AC-AUTH tests unchanged (testids `page-login`/`page-register`/`submit-*` kept). **Edited 7b (owner request):** centered group max 1120 px, 64–96 px gap, new 1920×1080 check |
 | AC-ALERT-11 | 6b | alerts/alerts-panel.spec.ts | AC-ALERT-11 bottom panel | passing | unit: layout.test.ts (bottom limits/parse), distance.test.ts; one test covers tabs, columns, "Current pair only" on all three tabs, notification click marks read, create → row ≤ 2 s, mock trigger → Triggered, drag/keyboard/dblclick resize, collapse, reload. The right-panel Alerts tab keeps its Active/Triggered lists (AC-ALERT-01…06 unchanged) and gains the "n/20" hint; the lists in the bottom panel use `bottom-*` testids |
 | AC-ALERT-12 | 6b | alerts/alerts-page.spec.ts | AC-ALERT-12 alerts page | passing | one test: guest redirect + return-to, table columns/badges/counts, status filter + search, dialog (FAKEUSDT, already-met, empty target, valid create), delete active + triggered, symbol link, empty state for a new user |
 | AC-NOTIF-06 | 6b | notifications/notifications-page.spec.ts | AC-NOTIF-06 notifications page | passing | one test: guest redirect + return-to, list request `limit=100`, newest-first order, summary/filter counts, mock trigger → new row on top ≤ 2 s, All/Unread filter, click marks read (badge −1), mark all, bell "View all" link. The bell panel and the page share one `['notifications']` query (limit 100) |
@@ -107,3 +107,18 @@
 | AC-SITE-03 | 7a | site/static.spec.ts | AC-SITE-03 static pages and live status | passing | one test: 9 pages in vi + en (breadcrumb, h1, body, footer, no raw keys, no Vietnamese diacritics in EN), FAQ pairs, /contact repo link, 390 px no horizontal scroll, /status values equal the page own /health response and refresh at 30 s (Playwright clock) |
 | AC-SITE-04 | 7a | site/routes.spec.ts | AC-SITE-04 /trade redirects to /chart; shells never mix | passing | redirect keeps query, upper-casing, chart shell vs site shell element checks, back/forward |
 | AC-SITE-05 | 7a | site/tokens.spec.ts | AC-SITE-05 dark theme is black and text tokens keep 4.5:1 contrast in both themes | passing | computes WCAG contrast from computed CSS variables, 3 text tokens × 3 surfaces, dark + light |
+| AC-OVW-01 | 7b | markets/overview.spec.ts | AC-OVW-01 markets overview header and summary chips | pending | |
+| AC-OVW-02 | 7b | markets/overview.spec.ts | AC-OVW-02 global market cap card and history chart | pending | |
+| AC-OVW-03 | 7b | markets/overview.spec.ts | AC-OVW-03 stablecoin, dominance and derivatives cards | pending | |
+| AC-OVW-04 | 7b | markets/overview.spec.ts | AC-OVW-04 top by market cap ranking table | pending | |
+| AC-OVW-05 | 7b | markets/overview.spec.ts | AC-OVW-05 gainers, losers and collections | pending | |
+| AC-OVW-06 | 7b | markets/overview.spec.ts | AC-OVW-06 market cap breakdown and Fear & Greed chart | pending | |
+| AC-OVW-07 | 7b | markets/overview.spec.ts | AC-OVW-07 home v2 widgets, menus, footer and search | pending | |
+| AC-SCR-01 | 7b | markets/screener.spec.ts | AC-SCR-01 screener tabs, columns and live prices | pending | |
+| AC-SCR-02 | 7b | markets/screener.spec.ts | AC-SCR-02 screener sorting and filters in the URL | pending | |
+| AC-SCR-03 | 7b | markets/screener.spec.ts | AC-SCR-03 screener presets | pending | |
+| AC-SCR-04 | 7b | markets/screener.spec.ts | AC-SCR-04 indicator values and ratings | pending | |
+| AC-HEAT-01 | 7b | markets/heatmap.spec.ts | AC-HEAT-01 heatmap treemap area and colours | pending | |
+| AC-HEAT-02 | 7b | markets/heatmap.spec.ts | AC-HEAT-02 heatmap options, tooltip and links | pending | |
+| AC-SRC-01 | 7b | markets/sources.spec.ts | AC-SRC-01 source status and degraded states | pending | |
+| AC-SRC-02 | 7b | markets/sources.spec.ts | AC-SRC-02 no request leaves the app origin | pending | |

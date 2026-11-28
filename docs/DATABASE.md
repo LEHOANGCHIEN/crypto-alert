@@ -12,6 +12,7 @@
 | Timestamps | `TIMESTAMPTZ(3)`, always UTC. API: records → ISO 8601 with `Z`; candle times → epoch ms (number). |
 | Enums | Postgres enums via Prisma enums (values exactly as below). Interval is `VARCHAR(3)` + CHECK (Prisma enum values can't start with a digit). |
 | Deletes | Deleting a user cascades to all their rows. Deleting an alert sets `notifications.alert_id` to NULL (history kept). |
+| Market-data cache tables (Phase 7b) | Written only by jobs/providers, read by services; natural or composite primary keys (like `candles`). Money/supply in `coin_catalog` and `market_snapshots` use `DECIMAL(38,12)` (market caps reach 10¹³), percentages `DOUBLE PRECISION`, technical prices `DECIMAL(24,8)`. |
 | Business limits | Watchlist ≤ 50, ACTIVE alerts ≤ 20 — enforced in services, not in DB. |
 | Email | Stored trimmed + lower-cased (CHECK enforces lower case). |
 
@@ -106,6 +107,61 @@ INDEX (user_id, created_at DESC); INDEX (user_id, read_at).
 | quote_volume | decimal(36,8) | NOT NULL (USDT) |
 
 PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND interval=? AND open_time BETWEEN ? AND ? ORDER BY open_time`. Writes are upserts. No pruning in this project (small volume).
+
+### coin_catalog (Phase 7b — CoinGecko coins, refreshed by jobs)
+| Column | Type | Constraints |
+|---|---|---|
+| coingecko_id | varchar(100) | PK |
+| symbol | varchar(30) | NOT NULL (as CoinGecko, lower-case) |
+| name | varchar(100) | NOT NULL |
+| binance_symbol | varchar(20) | NULL, UNIQUE (`BTCUSDT`; set by the symbol mapping rule, DATA-SOURCES.md) |
+| market_cap_rank | integer | NULL, INDEX |
+| price_usd, market_cap_usd, fdv_usd, volume_24h_usd, circulating_supply, total_supply, max_supply, ath_usd | decimal(38,12) | NULL |
+| change_24h_pct, change_7d_pct, change_30d_pct, change_1y_pct | double precision | NULL |
+| sparkline_7d | jsonb | NOT NULL, default `[]` (number[]) |
+| categories | text[] | NOT NULL, default `{}` (our category keys) |
+| updated_at | timestamptz(3) | NOT NULL, auto-updated |
+
+### market_snapshots (Phase 7b — own market history, one row per `/global` refresh, kept forever, ~17.5k rows/year)
+| Column | Type | Constraints |
+|---|---|---|
+| id | integer | PK, autoincrement (ADR-03: never BigInt) |
+| taken_at | timestamptz(3) | NOT NULL, UNIQUE |
+| total_market_cap_usd, total_volume_usd | decimal(38,12) | NOT NULL |
+| btc_dominance, eth_dominance, market_cap_change_24h_pct | double precision | NOT NULL |
+| stablecoin_market_cap_usd | decimal(38,12) | NULL |
+
+### fear_greed_daily (Phase 7b)
+| Column | Type | Constraints |
+|---|---|---|
+| day | date | PK (UTC) |
+| value | integer | NOT NULL, CHECK 0–100 |
+| classification | fear_greed_class (`EXTREME_FEAR`,`FEAR`,`NEUTRAL`,`GREED`,`EXTREME_GREED`) | NOT NULL |
+
+### liquidation_buckets (Phase 7b — hourly sample of futures force orders; rows older than 35 days are deleted by a daily job)
+| Column | Type | Constraints |
+|---|---|---|
+| symbol | varchar(20) | PK part |
+| hour_start | timestamptz(3) | PK part (UTC), INDEX |
+| long_usd, short_usd | decimal(38,12) | NOT NULL, default 0 (a SELL force order = a long liquidated) |
+
+### indicator_snapshots (Phase 7b — SPEC §4.2, one row per USDT pair, recomputed hourly)
+| Column | Type | Constraints |
+|---|---|---|
+| symbol | varchar(20) | PK |
+| computed_at | timestamptz(3) | NOT NULL |
+| rsi14, ma_score, osc_score | double precision | NULL |
+| sma50, sma200, high_52w, low_52w | decimal(24,8) | NULL |
+| rating, ma_rating, osc_rating | tech_rating (`STRONG_SELL`,`SELL`,`NEUTRAL`,`BUY`,`STRONG_BUY`) | NULL (fewer than 50 candles → all null) |
+
+### source_call_counters (Phase 7b — daily CoinGecko budget guard)
+| Column | Type | Constraints |
+|---|---|---|
+| source | varchar(30) | PK part (`coingecko`) |
+| day | date | PK part (UTC) |
+| calls | integer | NOT NULL, default 0 |
+
+Seed: no change (no sample data in the real market-data tables).
 
 ## 3. Prisma schema (authoritative)
 
@@ -263,6 +319,110 @@ model Candle {
   @@id([symbol, interval, openTime])
   @@map("candles")
 }
+
+enum FearGreedClass {
+  EXTREME_FEAR
+  FEAR
+  NEUTRAL
+  GREED
+  EXTREME_GREED
+
+  @@map("fear_greed_class")
+}
+
+enum TechRating {
+  STRONG_SELL
+  SELL
+  NEUTRAL
+  BUY
+  STRONG_BUY
+
+  @@map("tech_rating")
+}
+
+model CoinCatalog {
+  coingeckoId       String    @id @map("coingecko_id") @db.VarChar(100)
+  symbol            String    @db.VarChar(30)
+  name              String    @db.VarChar(100)
+  binanceSymbol     String?   @unique @map("binance_symbol") @db.VarChar(20)
+  marketCapRank     Int?      @map("market_cap_rank")
+  priceUsd          Decimal?  @map("price_usd") @db.Decimal(38, 12)
+  marketCapUsd      Decimal?  @map("market_cap_usd") @db.Decimal(38, 12)
+  fdvUsd            Decimal?  @map("fdv_usd") @db.Decimal(38, 12)
+  volume24hUsd      Decimal?  @map("volume_24h_usd") @db.Decimal(38, 12)
+  circulatingSupply Decimal?  @map("circulating_supply") @db.Decimal(38, 12)
+  totalSupply       Decimal?  @map("total_supply") @db.Decimal(38, 12)
+  maxSupply         Decimal?  @map("max_supply") @db.Decimal(38, 12)
+  athUsd            Decimal?  @map("ath_usd") @db.Decimal(38, 12)
+  change24hPct      Float?    @map("change_24h_pct") @db.DoublePrecision
+  change7dPct       Float?    @map("change_7d_pct") @db.DoublePrecision
+  change30dPct      Float?    @map("change_30d_pct") @db.DoublePrecision
+  change1yPct       Float?    @map("change_1y_pct") @db.DoublePrecision
+  sparkline7d       Json      @default("[]") @map("sparkline_7d") @db.JsonB
+  categories        String[]  @default([])
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([marketCapRank])
+  @@map("coin_catalog")
+}
+
+model MarketSnapshot {
+  id                     Int      @id @default(autoincrement())
+  takenAt                DateTime @unique @map("taken_at") @db.Timestamptz(3)
+  totalMarketCapUsd      Decimal  @map("total_market_cap_usd") @db.Decimal(38, 12)
+  totalVolumeUsd         Decimal  @map("total_volume_usd") @db.Decimal(38, 12)
+  btcDominance           Float    @map("btc_dominance") @db.DoublePrecision
+  ethDominance           Float    @map("eth_dominance") @db.DoublePrecision
+  stablecoinMarketCapUsd Decimal? @map("stablecoin_market_cap_usd") @db.Decimal(38, 12)
+  marketCapChange24hPct  Float    @map("market_cap_change_24h_pct") @db.DoublePrecision
+
+  @@map("market_snapshots")
+}
+
+model FearGreedDaily {
+  day            DateTime       @id @db.Date
+  value          Int
+  classification FearGreedClass
+
+  @@map("fear_greed_daily")
+}
+
+model LiquidationBucket {
+  symbol    String   @db.VarChar(20)
+  hourStart DateTime @map("hour_start") @db.Timestamptz(3)
+  longUsd   Decimal  @default(0) @map("long_usd") @db.Decimal(38, 12)
+  shortUsd  Decimal  @default(0) @map("short_usd") @db.Decimal(38, 12)
+
+  @@id([symbol, hourStart])
+  @@index([hourStart])
+  @@map("liquidation_buckets")
+}
+
+model IndicatorSnapshot {
+  symbol     String      @id @db.VarChar(20)
+  computedAt DateTime    @map("computed_at") @db.Timestamptz(3)
+  rsi14      Float?      @db.DoublePrecision
+  sma50      Decimal?    @db.Decimal(24, 8)
+  sma200     Decimal?    @db.Decimal(24, 8)
+  maScore    Float?      @map("ma_score") @db.DoublePrecision
+  oscScore   Float?      @map("osc_score") @db.DoublePrecision
+  rating     TechRating?
+  maRating   TechRating? @map("ma_rating")
+  oscRating  TechRating? @map("osc_rating")
+  high52w    Decimal?    @map("high_52w") @db.Decimal(24, 8)
+  low52w     Decimal?    @map("low_52w") @db.Decimal(24, 8)
+
+  @@map("indicator_snapshots")
+}
+
+model SourceCallCounter {
+  source String   @db.VarChar(30)
+  day    DateTime @db.Date
+  calls  Int      @default(0)
+
+  @@id([source, day])
+  @@map("source_call_counters")
+}
 ```
 
 ### 3.1 Raw SQL appended to the `init` migration
@@ -275,6 +435,11 @@ ALTER TABLE "alerts"  ADD CONSTRAINT "alerts_trigger_consistency" CHECK (
   ("status" = 'ACTIVE'    AND "triggered_at" IS NULL     AND "triggered_price" IS NULL) OR
   ("status" = 'TRIGGERED' AND "triggered_at" IS NOT NULL AND "triggered_price" IS NOT NULL));
 ALTER TABLE "candles" ADD CONSTRAINT "candles_interval_valid" CHECK ("interval" IN ('1m','5m','15m','1h','4h','1d'));
+```
+
+### 3.2 Raw SQL appended to the `phase7b_market_data` migration
+```sql
+ALTER TABLE "fear_greed_daily" ADD CONSTRAINT "fear_greed_daily_value_range" CHECK ("value" BETWEEN 0 AND 100);
 ```
 
 ## 4. Relations
@@ -290,6 +455,8 @@ erDiagram
   candles }o..o{ alerts : "no FK (symbol only)"
 ```
 
+The Phase 7b market-data tables (`coin_catalog`, `market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) have no relations: they are caches keyed by symbol / day.
+
 ## 5. Migration policy
 
 | Rule | Detail |
@@ -298,7 +465,7 @@ erDiagram
 | Every change | Edit `schema.prisma` → `npx prisma migrate dev --name <snake_case_description>` → commit the schema **and** the new `prisma/migrations/<timestamp>_<name>/` folder together. Update this file in the same commit. |
 | Forbidden | `prisma db push` (anywhere), editing or deleting an already-committed migration, manual DDL on the deployed DB. |
 | Local dev DB | `crypto_alert` (docker-compose). `prisma migrate dev` allowed. |
-| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed. |
+| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
 | Production | `prisma migrate deploy` runs in the start command before the app boots. |
 | Rollback | Never "down" migrate. Fix forward with a new migration. |
 

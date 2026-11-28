@@ -18,7 +18,7 @@
 | 6a | UI redesign | `phase-6a-ui-redesign` | Sonnet 5.5 + Medium | Dec 6 | done |
 | 6b | Pages (nav, bottom panel, /alerts, /notifications, /coin) | `phase-6b-pages` | Sonnet 5.5 + Medium | Dec 7 | done |
 | 7a | Foundation (site shell, home, `/chart`, static pages, black tokens) | `phase-7a-foundation` | Sonnet 5.5 + Medium | — | done |
-| 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | — | not started |
+| 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | — | in progress |
 | 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | not started |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
@@ -269,7 +269,27 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 ---
 
 ## Phase 7b — Market data
-Checklist and ACs: added by reviews/phase-7b-*.decision.md.
+**Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=7b) · source of truth: `reviews/phase-7b-market-data.decision.md` (wins over older docs for this phase)
+**ACs:** AC-OVW-01…07, AC-SCR-01…04, AC-HEAT-01…02, AC-SRC-01…02, AC-UI-10 (edited, owner request)
+**Owner actions needed:** create a free CoinGecko Demo key; put it in local `.env` (`COINGECKO_API_KEY=…`) and in Railway → service `web` → Variables before the 7b merge (never paste it in a chat or commit it).
+
+- [ ] Doc edits of reviews/phase-7b-market-data.decision.md §3 + this decision (one commit `docs: open phase 7b market data`)
+- [ ] Auth layout centered group (AC-UI-10 edited) — first, small, visible early
+- [ ] Sources infrastructure: env/config, Prisma migration (6 tables), `sources/` registry + budget guard (unit tests), `jobs/` with @nestjs/schedule, Health `sources`, test-support additions, CI/Playwright env all-mock
+- [ ] Sentiment module (alternative.me + mock) + `GET /sentiment/fear-greed`
+- [ ] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
+- [ ] Derivatives module (Binance Futures REST + liquidation stream + mock) + `GET /derivatives/summary`
+- [ ] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
+- [ ] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code
+- [ ] Home v2 widgets + menus/footer/search (AC-OVW-07)
+- [ ] `/markets/crypto` (AC-OVW-01…06)
+- [ ] `/screener` (AC-SCR-01…04)
+- [ ] `/heatmap` (AC-HEAT-01…02)
+- [ ] Degraded states + `/status` sources + external-request guard (AC-SRC-01…02)
+- [ ] Playwright for every new AC, full regression, TRACEABILITY, CONTEXT testids, log line
+
+**Review settings:** Review: docs/PROMPTS.md section c, pasted into the Claude Code project 'Đồ án chuyên ngành - Review' (Opus 5.5 + High, ask before edits); "Check specifically" list in the decision §10. If FAIL → the coordinator writes reviews/phase-7b-review.decision.md.
+**Log:**
 
 ---
 
