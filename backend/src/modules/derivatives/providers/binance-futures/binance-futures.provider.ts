@@ -1,0 +1,67 @@
+import { SourceError } from '../../../sources/source.types';
+import type { DerivativesProvider, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
+import { parseFuturesTickers, parseLongShortRatio, parseOpenInterest, parsePremiumIndex } from './binance-futures.parsers';
+import { ForceOrderStream } from './force-order.stream';
+
+const TIMEOUT_MS = 10_000;
+
+/** Binance USDⓈ-M Futures public REST + one force-order WebSocket (docs/DATA-SOURCES.md §2). No API key. */
+export class BinanceFuturesProvider implements DerivativesProvider {
+  readonly name = 'binance-futures' as const;
+  private readonly listeners = new Set<(o: ForceOrder) => void>();
+  private stream: ForceOrderStream | null = null;
+
+  constructor(
+    private readonly restBaseUrl: string,
+    private readonly wsBaseUrl: string,
+  ) {}
+
+  private async get(path: string, params: Record<string, string | number> = {}): Promise<unknown> {
+    const url = new URL(`${this.restBaseUrl.replace(/\/$/, '')}${path}`);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch (e) {
+      throw e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError') ? new SourceError('TIMEOUT') : new SourceError('NETWORK');
+    }
+    // Binance blocks some regions (451) or IPs (403, 418, 429): the code is kept for /health.
+    if (!res.ok) throw new SourceError(`HTTP_${res.status}`);
+    try {
+      return await res.json();
+    } catch {
+      throw new SourceError('INVALID_RESPONSE');
+    }
+  }
+
+  async getPremiumIndex(): Promise<PremiumIndexItem[]> {
+    return parsePremiumIndex(await this.get('/fapi/v1/premiumIndex'));
+  }
+
+  async getFuturesTickers(): Promise<FuturesTicker[]> {
+    return parseFuturesTickers(await this.get('/fapi/v1/ticker/24hr'));
+  }
+
+  async getOpenInterest(symbol: string): Promise<number> {
+    return parseOpenInterest(await this.get('/fapi/v1/openInterest', { symbol }));
+  }
+
+  async getLongShortRatio(symbol: string): Promise<number | null> {
+    return parseLongShortRatio(await this.get('/futures/data/globalLongShortAccountRatio', { symbol, period: '5m', limit: 1 }));
+  }
+
+  subscribeLiquidations(onOrder: (order: ForceOrder) => void): () => void {
+    this.listeners.add(onOrder);
+    if (!this.stream) {
+      this.stream = new ForceOrderStream(this.wsBaseUrl, (o) => this.listeners.forEach((l) => l(o)));
+      this.stream.start();
+    }
+    return () => {
+      this.listeners.delete(onOrder);
+      if (this.listeners.size === 0) {
+        this.stream?.stop();
+        this.stream = null;
+      }
+    };
+  }
+}

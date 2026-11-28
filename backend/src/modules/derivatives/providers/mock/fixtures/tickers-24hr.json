@@ -1,0 +1,102 @@
+[
+ {
+  "symbol": "BTCUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "67234.5",
+  "quoteVolume": "18000000000",
+  "volume": "267719.697",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "ETHUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "3510.25",
+  "quoteVolume": "9000000000",
+  "volume": "2563919.949",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "SOLUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "142.35",
+  "quoteVolume": "3100000000",
+  "volume": "21777309.449",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "XRPUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "0.5234",
+  "quoteVolume": "1900000000",
+  "volume": "3630110813.909",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "BNBUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "585.1",
+  "quoteVolume": "1100000000",
+  "volume": "1880020.509",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "DOGEUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "0.12345",
+  "quoteVolume": "1500000000",
+  "volume": "12150668286.756",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "ADAUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "0.4521",
+  "quoteVolume": "700000000",
+  "volume": "1548330015.483",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "LINKUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "14.532",
+  "quoteVolume": "400000000",
+  "volume": "27525461.051",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "1000PEPEUSDT",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "0.0123",
+  "quoteVolume": "800000000",
+  "volume": "65040650406.504",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ },
+ {
+  "symbol": "BTCUSDT_261225",
+  "priceChange": "0",
+  "priceChangePercent": "0",
+  "lastPrice": "68000.0",
+  "quoteVolume": "50000000",
+  "volume": "735.294",
+  "openTime": 1764288000000,
+  "closeTime": 1764374400000
+ }
+]

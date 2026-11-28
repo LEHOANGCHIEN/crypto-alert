@@ -37,3 +37,10 @@ export class SourceStateDto {
 export class RunJobDto {
   @TextField(1, 64) job!: string;
 }
+
+/** POST /test/market/liquidation */
+export class LiquidationDto {
+  @SymbolField() symbol!: string;
+  @RequiredEnum(['BUY', 'SELL']) side!: 'BUY' | 'SELL';
+  @IsPositive({ context: { code: 'OUT_OF_RANGE' } }) @IsNumber() @IsDefined() usd!: number;
+}

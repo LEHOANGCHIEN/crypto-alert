@@ -11,13 +11,15 @@ import { TickerStore } from '../market/ticker-store';
 import { ResettableThrottlerStorage } from '../rate-limit/rate-limit.module';
 import { RealtimeRelay } from '../realtime/realtime.relay';
 import { RealtimeService } from '../realtime/realtime.service';
+import { DERIVATIVES_PROVIDER, type DerivativesProvider } from '../derivatives/derivatives.types';
+import { MockDerivativesProvider } from '../derivatives/providers/mock/mock-derivatives.provider';
 import { JobsService } from '../jobs/jobs.service';
 import { CallBudgetService } from '../sources/call-budget.service';
 import { MockSourceControl } from '../sources/mock-source-control';
 import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
-import { CloseCandleDto, DisconnectDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
+import { CloseCandleDto, DisconnectDto, LiquidationDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
 
 const DEFAULT_DISCONNECT_MS = 3_000;
 
@@ -39,6 +41,7 @@ export class TestSupportController {
     private readonly mockControl: MockSourceControl,
     private readonly jobs: JobsService,
     private readonly resets: TestResetRegistry,
+    @Inject(DERIVATIVES_PROVIDER) private readonly derivatives: DerivativesProvider,
   ) {}
 
   private mock(): MockProvider {
@@ -97,6 +100,14 @@ export class TestSupportController {
   async tick(@Body() body: TickDto) {
     await this.registry.require(body.symbol);
     return { ticker: this.mock().tick(body.symbol, body.price, body.quoteVolume) };
+  }
+
+  /** Pushes one mock futures force order (a SELL order = a long liquidated). */
+  @Post('market/liquidation')
+  liquidation(@Body() body: LiquidationDto) {
+    if (!(this.derivatives instanceof MockDerivativesProvider)) throw new AppError('NOT_FOUND');
+    this.derivatives.pushLiquidation({ symbol: body.symbol, side: body.side, usd: body.usd, at: Date.now() });
+    return { ok: true };
   }
 
   @Post('market/close-candle')
