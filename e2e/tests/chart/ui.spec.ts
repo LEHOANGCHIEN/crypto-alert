@@ -303,51 +303,80 @@ test('AC-UI-08 status bar shows connection state, last update and a clock', asyn
   }).toBe(true);
 });
 
-test('AC-UI-10 auth pages two-column layout', async ({ page }) => {
+test('AC-UI-10 auth pages centered brand + form group', async ({ page }) => {
   const box = async (l: Locator) => (await l.boundingBox())!;
   for (const route of ['login', 'register'] as const) {
     const root = page.getByTestId(`page-${route}`);
     const form = page.getByTestId('auth-form');
-
-    // --- 1440×900: two equal columns under the header. ---
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/${route}`);
-    await expect(root).toBeVisible();
     const panel = page.getByTestId('auth-brand-panel');
-    const column = page.getByTestId('auth-form-column');
-    await expect(panel).toBeVisible();
-    const p = await box(panel);
-    const c = await box(column);
-    expect(Math.abs(p.width - c.width)).toBeLessThanOrEqual(1);
-    expect(p.width).toBeGreaterThan(600);
-    expect(Math.abs(p.y - c.y)).toBeLessThanOrEqual(1);
-    expect(p.y).toBeGreaterThanOrEqual(56); // under the 56 px header
+    const content = page.getByTestId('auth-brand-content');
+    const area = page.getByTestId('auth-layout');
+    const header = page.getByTestId('site-header');
 
-    // Brand panel: translated headline, three feature lines, decorative line; content ≤ 520 px, centered in the panel.
-    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Theo dõi thị trường tiền mã hóa theo thời gian thực');
-    await expect(panel.locator('li')).toHaveCount(3);
-    await expect(panel.locator('svg polyline')).toHaveCount(1);
-    await expect(panel).not.toContainText('auth.brand');
-    const content = await box(page.getByTestId('auth-brand-content'));
-    expect(content.width).toBeLessThanOrEqual(520);
-    expect(Math.abs(content.x + content.width / 2 - (p.x + p.width / 2))).toBeLessThanOrEqual(2);
+    // --- 1440×900 and 1920×1080: one centered group, brand on the left, form on the right. ---
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto(`/${route}`);
+      await expect(root).toBeVisible();
+      await expect(panel).toBeVisible();
+      const label = `${route} ${vp.width}×${vp.height}`;
+      const b = await box(content);
+      const r = await box(root);
+      const h = await box(header);
+      const a = await box(area);
 
-    // Form: 440 px wide, centered horizontally and vertically (±40 px) in the right column.
-    const r = await box(root);
-    expect(Math.abs(r.width - 440)).toBeLessThanOrEqual(1);
-    expect(Math.abs(r.x + r.width / 2 - (c.x + c.width / 2))).toBeLessThanOrEqual(2);
-    expect(Math.abs(r.y + r.height / 2 - (c.y + c.height / 2))).toBeLessThanOrEqual(40);
+      // Group: horizontally centered (free space left vs right ≤ 2 px), max width 1120 px, does not grow with the viewport.
+      const groupLeft = b.x;
+      const groupRight = r.x + r.width;
+      expect(Math.abs(groupLeft - (vp.width - groupRight)), `${label}: group centered`).toBeLessThanOrEqual(2);
+      expect(groupRight - groupLeft, `${label}: group width`).toBeLessThanOrEqual(1120 + 1);
+      // Gap between the brand content's right edge and the form's left edge: 64–96 px.
+      const gap = r.x - (b.x + b.width);
+      expect(gap, `${label}: gap`).toBeGreaterThanOrEqual(64);
+      expect(gap, `${label}: gap`).toBeLessThanOrEqual(96);
+      // Brand on the left, content ≤ 520 px wide.
+      expect(b.x + b.width).toBeLessThanOrEqual(r.x);
+      expect(b.width).toBeLessThanOrEqual(520);
 
-    // Title 28 px, inputs 46 px high, primary button 48 px high and as wide as the form.
-    expect(await root.getByRole('heading', { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe('28px');
-    const inputs = form.locator('input');
-    const count = await inputs.count();
-    expect(count).toBe(route === 'login' ? 2 : 4);
-    for (let i = 0; i < count; i++) expect(Math.abs((await box(inputs.nth(i))).height - 46)).toBeLessThanOrEqual(1);
-    const f = await box(form);
-    const submit = await box(page.getByTestId(`submit-${route}`));
-    expect(Math.abs(submit.height - 48)).toBeLessThanOrEqual(1);
-    expect(Math.abs(submit.width - f.width)).toBeLessThanOrEqual(1);
+      // Brand content is a card (radius 16, 1 px border, padding 40), sized to its content (not a full-height column).
+      const card = await content.evaluate((e) => {
+        const c = getComputedStyle(e);
+        return { radius: c.borderTopLeftRadius, border: c.borderTopWidth, padding: c.paddingLeft, bg: c.backgroundColor };
+      });
+      expect(card.radius).toBe('16px');
+      expect(card.border).toBe('1px');
+      expect(card.padding).toBe('40px');
+      expect(card.bg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(b.height, `${label}: card is not a full-height column`).toBeLessThan(a.height - 40);
+
+      // Under the header; both vertically centered in the area under the header (±40 px).
+      expect(b.y).toBeGreaterThanOrEqual(h.y + h.height);
+      expect(r.y).toBeGreaterThanOrEqual(h.y + h.height);
+      const areaMid = a.y + a.height / 2;
+      expect(Math.abs(b.y + b.height / 2 - areaMid), `${label}: brand vertical center`).toBeLessThanOrEqual(40);
+      expect(Math.abs(r.y + r.height / 2 - areaMid), `${label}: form vertical center`).toBeLessThanOrEqual(40);
+
+      // Brand content: translated headline, three feature lines, decorative line.
+      await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Theo dõi thị trường tiền mã hóa theo thời gian thực');
+      await expect(panel.locator('li')).toHaveCount(3);
+      await expect(panel.locator('svg polyline')).toHaveCount(1);
+      await expect(panel).not.toContainText('auth.brand');
+
+      // Form: 440 px wide, title 28 px, inputs 46 px high, primary button 48 px high and as wide as the form.
+      expect(Math.abs(r.width - 440), `${label}: form width`).toBeLessThanOrEqual(1);
+      expect(await root.getByRole('heading', { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe('28px');
+      const inputs = form.locator('input');
+      const count = await inputs.count();
+      expect(count).toBe(route === 'login' ? 2 : 4);
+      for (let i = 0; i < count; i++) expect(Math.abs((await box(inputs.nth(i))).height - 46)).toBeLessThanOrEqual(1);
+      const f = await box(form);
+      const submit = await box(page.getByTestId(`submit-${route}`));
+      expect(Math.abs(submit.height - 48)).toBeLessThanOrEqual(1);
+      expect(Math.abs(submit.width - f.width)).toBeLessThanOrEqual(1);
+    }
 
     // --- 390×844: brand panel hidden, form full width with 16 px side margins, no horizontal scroll. ---
     await page.setViewportSize({ width: 390, height: 844 });

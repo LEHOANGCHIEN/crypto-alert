@@ -71,6 +71,8 @@
   --spacing-button-lg: 48px;
   --spacing-auth-form: 440px;
   --spacing-auth-content: 520px;
+  --spacing-auth-group: 1120px;
+  --spacing-auth-gap: 80px;
   --spacing-dialog: 70vh;
   --spacing-breadcrumb-gap: 20px;
   --container-site: 1280px;

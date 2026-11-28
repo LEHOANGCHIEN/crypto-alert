@@ -273,8 +273,8 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **ACs:** AC-OVW-01…07, AC-SCR-01…04, AC-HEAT-01…02, AC-SRC-01…02, AC-UI-10 (edited, owner request)
 **Owner actions needed:** create a free CoinGecko Demo key; put it in local `.env` (`COINGECKO_API_KEY=…`) and in Railway → service `web` → Variables before the 7b merge (never paste it in a chat or commit it).
 
-- [ ] Doc edits of reviews/phase-7b-market-data.decision.md §3 + this decision (one commit `docs: open phase 7b market data`)
-- [ ] Auth layout centered group (AC-UI-10 edited) — first, small, visible early
+- [x] Doc edits of reviews/phase-7b-market-data.decision.md §3 + this decision (one commit `docs: open phase 7b market data`)
+- [x] Auth layout centered group (AC-UI-10 edited) — first, small, visible early
 - [ ] Sources infrastructure: env/config, Prisma migration (6 tables), `sources/` registry + budget guard (unit tests), `jobs/` with @nestjs/schedule, Health `sources`, test-support additions, CI/Playwright env all-mock
 - [ ] Sentiment module (alternative.me + mock) + `GET /sentiment/fear-greed`
 - [ ] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
