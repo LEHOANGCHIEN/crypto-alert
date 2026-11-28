@@ -21,7 +21,8 @@ const DEFAULT_KEY = 'default';
 @Injectable()
 export class SourceStatusRegistry {
   private readonly states = new Map<SourceName, State>();
-  private readonly cacheClearers = new Map<SourceName, () => Promise<void>>();
+  private readonly cacheClearers = new Map<SourceName, (() => Promise<void>)[]>();
+  private readonly listeners: (() => void)[] = [];
 
   constructor(config: ConfigService<Env, true>) {
     const providers: Record<SourceName, string> = {
@@ -56,6 +57,7 @@ export class SourceStatusRegistry {
     s.blocked = null;
     s.lastSuccessAt = at.toISOString();
     if (s.failures.size === 0) s.lastErrorCode = null;
+    this.changed();
   }
 
   /** A call failed: `stale` while a cache exists (it is still served), else `unavailable`. */
@@ -64,15 +66,18 @@ export class SourceStatusRegistry {
     const code = errorCode(error);
     s.failures.set(key, { code, hasCache });
     s.lastErrorCode = code;
+    this.changed();
   }
 
   unconfigured(name: SourceName): void {
     const s = this.states.get(name)!;
     s.blocked = s.bootBlocked = 'unconfigured';
+    this.changed();
   }
 
   budgetExhausted(name: SourceName): void {
     this.states.get(name)!.blocked = 'budget_exhausted';
+    this.changed();
   }
 
   /** Back to the state right after boot (POST /test/reset). */
@@ -83,10 +88,20 @@ export class SourceStatusRegistry {
 
   /** A source module tells how its cache is emptied (POST /test/sources/state { clearCache }). */
   registerCacheClearer(name: SourceName, clear: () => Promise<void>): void {
-    this.cacheClearers.set(name, clear);
+    this.cacheClearers.set(name, [...(this.cacheClearers.get(name) ?? []), clear]);
   }
 
   async clearCache(name: SourceName): Promise<void> {
-    await this.cacheClearers.get(name)?.();
+    for (const clear of this.cacheClearers.get(name) ?? []) await clear();
+    this.changed();
+  }
+
+  /** Something derived from a source (a cached screener result) must be rebuilt when its status or cache changes. */
+  onChange(listener: () => void): void {
+    this.listeners.push(listener);
+  }
+
+  private changed(): void {
+    for (const l of this.listeners) l();
   }
 }

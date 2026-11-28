@@ -341,26 +341,26 @@ enum TechRating {
 }
 
 model CoinCatalog {
-  coingeckoId       String    @id @map("coingecko_id") @db.VarChar(100)
-  symbol            String    @db.VarChar(30)
-  name              String    @db.VarChar(100)
-  binanceSymbol     String?   @unique @map("binance_symbol") @db.VarChar(20)
-  marketCapRank     Int?      @map("market_cap_rank")
-  priceUsd          Decimal?  @map("price_usd") @db.Decimal(38, 12)
-  marketCapUsd      Decimal?  @map("market_cap_usd") @db.Decimal(38, 12)
-  fdvUsd            Decimal?  @map("fdv_usd") @db.Decimal(38, 12)
-  volume24hUsd      Decimal?  @map("volume_24h_usd") @db.Decimal(38, 12)
-  circulatingSupply Decimal?  @map("circulating_supply") @db.Decimal(38, 12)
-  totalSupply       Decimal?  @map("total_supply") @db.Decimal(38, 12)
-  maxSupply         Decimal?  @map("max_supply") @db.Decimal(38, 12)
-  athUsd            Decimal?  @map("ath_usd") @db.Decimal(38, 12)
-  change24hPct      Float?    @map("change_24h_pct") @db.DoublePrecision
-  change7dPct       Float?    @map("change_7d_pct") @db.DoublePrecision
-  change30dPct      Float?    @map("change_30d_pct") @db.DoublePrecision
-  change1yPct       Float?    @map("change_1y_pct") @db.DoublePrecision
-  sparkline7d       Json      @default("[]") @map("sparkline_7d") @db.JsonB
-  categories        String[]  @default([])
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  coingeckoId       String   @id @map("coingecko_id") @db.VarChar(100)
+  symbol            String   @db.VarChar(30)
+  name              String   @db.VarChar(100)
+  binanceSymbol     String?  @unique @map("binance_symbol") @db.VarChar(20)
+  marketCapRank     Int?     @map("market_cap_rank")
+  priceUsd          Decimal? @map("price_usd") @db.Decimal(38, 12)
+  marketCapUsd      Decimal? @map("market_cap_usd") @db.Decimal(38, 12)
+  fdvUsd            Decimal? @map("fdv_usd") @db.Decimal(38, 12)
+  volume24hUsd      Decimal? @map("volume_24h_usd") @db.Decimal(38, 12)
+  circulatingSupply Decimal? @map("circulating_supply") @db.Decimal(38, 12)
+  totalSupply       Decimal? @map("total_supply") @db.Decimal(38, 12)
+  maxSupply         Decimal? @map("max_supply") @db.Decimal(38, 12)
+  athUsd            Decimal? @map("ath_usd") @db.Decimal(38, 12)
+  change24hPct      Float?   @map("change_24h_pct") @db.DoublePrecision
+  change7dPct       Float?   @map("change_7d_pct") @db.DoublePrecision
+  change30dPct      Float?   @map("change_30d_pct") @db.DoublePrecision
+  change1yPct       Float?   @map("change_1y_pct") @db.DoublePrecision
+  sparkline7d       Json     @default("[]") @map("sparkline_7d") @db.JsonB
+  categories        String[] @default([])
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([marketCapRank])
   @@map("coin_catalog")

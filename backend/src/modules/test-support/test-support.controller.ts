@@ -71,6 +71,8 @@ export class TestSupportController {
     // IDs restart at 1 after the truncate: the worker must forget every alert of the previous test.
     await this.worker.reload();
     await this.resets.run();
+    // the source reloads above read klines from the mock: tests must start with empty REST call counters
+    mock.resetCounters();
     return { ok: true };
   }
 

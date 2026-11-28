@@ -36,7 +36,26 @@
 | **Total** | | **≈ 227/day ≈ 6.8k/month** (limit 10k) |
 
 ### 1.2 Category keys
-Ours → CoinGecko category id (the builder verifies each id once with `/coins/categories/list` and records it here): `layer-1`, `layer-2`, `defi`, `meme`, `ai`, `gaming`, `depin`, `privacy`, `rwa`, `exchange`, `stablecoin`. A coin's primary category = first match in this order. _(ids filled in when the provider is built)_
+Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, `COINGECKO_CATEGORY_IDS`), in priority order — a coin's primary category (`ScreenerRow.category`, `categories[0]`) = first match:
+
+| Key | CoinGecko id |
+|---|---|
+| `layer-1` | `layer-1` |
+| `layer-2` | `layer-2` |
+| `defi` | `decentralized-finance-defi` |
+| `meme` | `meme-token` |
+| `ai` | `artificial-intelligence` |
+| `gaming` | `gaming` |
+| `depin` | `depin` |
+| `privacy` | `privacy-coins` |
+| `rwa` | `real-world-assets-rwa` |
+| `exchange` | `exchange-based-tokens` |
+| `stablecoin` | `stablecoins` |
+
+**Not verified against the live API yet** (the builder has no CoinGecko key). The first real `catalog-categories` run compares these ids with the category list CoinGecko returns (no extra call) and logs one warning naming every key that has no match; fix the id in `COINGECKO_CATEGORY_IDS` then. A key without a matching category simply gives no coins that category.
+
+### 1.2b What is persisted
+`coin_catalog` (markets pages 1–2, category membership) and `market_snapshots` (global + stablecoin cap) survive a redeploy. **Trending ids and the stablecoin 24h change are kept in memory** (no table in the schema) and refetched once at boot (2 calls); the stablecoin cap itself is restored from the last snapshot.
 
 ### 1.3 Symbol mapping (Binance base asset → CoinGecko coin)
 Among CoinGecko coins of pages 1–2 whose `symbol` equals the base asset (case-insensitive) pick the one with the lowest `market_cap_rank`; explicit overrides in `backend/src/modules/catalog/symbol-overrides.ts` win. Unmapped pairs have `null` market fields ("—" in the UI). Futures symbols match spot symbols exactly; others (e.g. `1000PEPEUSDT`) are ignored.
@@ -50,7 +69,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | REST / WS | `https://fapi.binance.com` (`BINANCE_FUTURES_REST_BASE_URL`) · `wss://fstream.binance.com` (`BINANCE_FUTURES_WS_BASE_URL`); public, no key |
 | Endpoints | `/fapi/v1/premiumIndex` (funding) · `/fapi/v1/ticker/24hr` · `/fapi/v1/openInterest` (top 100 perps by futures quote volume) · `/futures/data/globalLongShortAccountRatio` (BTCUSDT + ETHUSDT, period 5m) · stream `!forceOrder@arr` (liquidations) |
 | Limits | Weight 2400/min. **Unknown whether Binance blocks Railway Singapore IPs for fapi** (it blocks US). The liquidation stream pushes at most one order per symbol per second → totals are a **sample** (labelled "sampled" in the UI) |
-| Cache | Funding / tickers / OI / long-short in memory (refreshed by jobs); liquidations in `liquidation_buckets` (hourly, rows > 35 days deleted daily) |
+| Cache | Funding / tickers / OI / long-short in memory (refreshed by jobs, reloaded at boot: a few calls); liquidations in `liquidation_buckets` (hourly, rows > 35 days deleted daily). Tracked contracts = top 100 USDT perps by 24h futures quote volume; open interest USD = `openInterest` (base units) × mark price |
 | Failure | `HTTP_451` / `HTTP_403` → status `unavailable`/`stale`; the app shows "temporarily unavailable" for the derivatives parts (accepted degradation) |
 | Mock fixtures | `backend/src/modules/derivatives/providers/mock/fixtures/` |
 | Attribution | "Derivatives data: Binance Futures" |
@@ -67,10 +86,13 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 |---|---|
 | URL | `https://api.alternative.me/fng/?limit=60` (free, no key); **attribution required** |
 | Cache | `fear_greed_daily` |
-| Schedule | job `sentiment-fear-greed`, 60 min |
+| Schedule | job `sentiment-fear-greed`, 60 min; at boot it runs only if today's (UTC) value is not in `fear_greed_daily` |
 | Classes | 0–24 Extreme fear · 25–46 Fear · 47–54 Neutral · 55–75 Greed · 76–100 Extreme greed (SPEC §4) |
 | Mock fixtures | `backend/src/modules/sentiment/providers/mock/fixtures/` (60 days) |
 | Attribution | "Fear & Greed Index: alternative.me" |
+
+## 3b. Job names (`POST /test/jobs/run`)
+`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators`. Jobs bound to a source return that source's status; `liquidations-cleanup` and `screener-indicators` return the market-data provider status.
 
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Job `screener-indicators`: 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).

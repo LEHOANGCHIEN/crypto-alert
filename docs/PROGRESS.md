@@ -279,8 +279,8 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Sentiment module (alternative.me + mock) + `GET /sentiment/fear-greed`
 - [x] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
 - [x] Derivatives module (Binance Futures REST + liquidation stream + mock) + `GET /derivatives/summary`
-- [ ] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
-- [ ] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code
+- [x] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
+- [x] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code
 - [ ] Home v2 widgets + menus/footer/search (AC-OVW-07)
 - [ ] `/markets/crypto` (AC-OVW-01…06)
 - [ ] `/screener` (AC-SCR-01…04)
