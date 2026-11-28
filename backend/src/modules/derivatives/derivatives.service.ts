@@ -229,7 +229,11 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
           ON CONFLICT (symbol, hour_start) DO UPDATE SET long_usd = liquidation_buckets.long_usd + EXCLUDED.long_usd, short_usd = liquidation_buckets.short_usd + EXCLUDED.short_usd`);
       }
     } catch (e) {
-      for (const b of batch) this.onLiquidation({ symbol: b.symbol, side: 'SELL', usd: b.longUsd, at: b.hourStart.getTime() }), this.onLiquidation({ symbol: b.symbol, side: 'BUY', usd: b.shortUsd, at: b.hourStart.getTime() });
+      // Put the batch back so nothing is lost; the next flush retries.
+      for (const b of batch) {
+        this.onLiquidation({ symbol: b.symbol, side: 'SELL', usd: b.longUsd, at: b.hourStart.getTime() });
+        this.onLiquidation({ symbol: b.symbol, side: 'BUY', usd: b.shortUsd, at: b.hourStart.getTime() });
+      }
       throw e;
     }
   }
