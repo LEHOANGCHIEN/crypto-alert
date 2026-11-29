@@ -14,7 +14,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { MarketsCryptoPage } from './pages/MarketsCryptoPage';
 import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
-import { CoinPage } from '../features/coin';
+import { CoinPage } from '../features/symbol';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
