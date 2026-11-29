@@ -19,7 +19,7 @@
 | 6b | Pages (nav, bottom panel, /alerts, /notifications, /coin) | `phase-6b-pages` | Sonnet 5.5 + Medium | Dec 7 | done |
 | 7a | Foundation (site shell, home, `/chart`, static pages, black tokens) | `phase-7a-foundation` | Sonnet 5.5 + Medium | — | done |
 | 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | v0.7.2 | done |
-| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | in progress |
+| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | done on branch, review pending |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
@@ -313,6 +313,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 
 **Review settings:** Opus 5.5 + High, fresh read-only session (docs/PROMPTS.md section c) — "Check specifically": decision §9
 **Log:**
+- 2026-11-30 · Sonnet 5.5 + Medium · Phase 7c symbol page: follow-ups §7.1 stablecoin cap (memory first), §7.2 collecting note in the breakdown, §7.3 `/global` 24h change verified with the keyless endpoint (parser identical, doc only), §7.4 low-liquidity toggle; interval `1w` (Monday-aligned) + 7 oscillators in the one shared rating code (screener job now 1d × 1000, 52w = last 365 days); backend `symbols/` module (7 endpoints), `AllPairsStore` on the existing `!miniTicker@arr` stream (no new connection), jobs `coin-profiles`/`coin-market-cap-history`/`derivatives-daily`, `catalog-markets-1` 15 → 20 min (CoinGecko ≈ 248 calls/day), migrations `phase7c_symbol` + `phase7c_relations`; frontend `/symbols/:symbol` + 5 tabs, `/coin` redirect, all links; AC-SYM-01…08 passing, AC-COIN-01…04, AC-OVW-06, AC-SCR-01/02/04 edited · doc changes: SPEC §3 edits of the decision (incl. 5a rename, 5b limit 1000), API.md §3.13 (+ `score` in the technicals groups), DATABASE.md, ARCHITECTURE §3.6/§7/§11.1, DATA-SOURCES, TRACEABILITY, frontend/CONTEXT · old → new tests: AC-SCR-04 oracle 3 → 7 oscillators and limit 365 → 1000; derivatives.int-spec 9 → 8 tracked contracts (LINKUSDT has no perp in the mock = the "pair without a perp"); AC-COIN-01…04 as listed in the commit bodies · deviations: (1) frontend items 4–8 share files and went into one commit; (2) AC-SCR-04 text in SPEC still says `limit=365` (not in the allowed edits; the test uses 1000 per decision §3.1.5b); (3) the first migration's raw foreign keys were replaced by Prisma relations in `phase7c_relations` (migrate dev saw drift) · `npm run check` green (BE 228 unit + 133 integration, FE 181 unit, 120 Playwright), smoke OK, ports freed · last commit LAST_HASH · CI CI_STATUS
 
 ---
 
