@@ -300,7 +300,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=7c) · source of truth: `reviews/phase-7c-symbol.decision.md` (wins over older docs for this phase)
 **ACs:** AC-SYM-01…08 (new, F16); AC-COIN-01…04, AC-OVW-06, AC-SCR-01 (edited 7c); AC-SCR-04 affected (7 oscillators, klines limit 1000); path rename `/coin/` → `/symbols/` in AC-UI-09, AC-SITE-01/02, AC-OVW-01/04/05, AC-SCR-01, AC-HEAT-02
 
-- [ ] Doc edits of reviews/phase-7c-symbol.decision.md §3 + this decision (`docs: open phase 7c symbol page`)
+- [x] Doc edits of reviews/phase-7c-symbol.decision.md §3 + this decision (`docs: open phase 7c symbol page`)
 - [ ] Follow-ups §7.1–7.4 (one commit each)
 - [ ] Interval `1w` (API, candle cache, mock) + SPEC §4.2 oscillators (shared rating code, unit tests vs technicalindicators; screener ratings now use 7 oscillators and 1d × 1000; AC-SCR-04 test updated with the same strictness)
 - [ ] Backend `symbols/` module: overview, profile, market-cap history, technicals, seasonals, derivatives, pairs (`AllPairsStore`) + migration + 3 jobs + budget change + fixtures + test-support
