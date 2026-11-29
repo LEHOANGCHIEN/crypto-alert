@@ -25,6 +25,28 @@ export type DerivativesSummary = {
   updatedAt: string | null;
 };
 
+export type SeriesPoint = { t: number; value: number };
+export type LiquidationPoint = { t: number; longUsd: number; shortUsd: number };
+/** API.md `SymbolDerivatives` (Phase 7c): everything is read from memory and the DB. */
+export type SymbolDerivatives = {
+  hasPerp: boolean;
+  openInterestUsd: number | null;
+  oiChange30dPct: number | null;
+  fundingRate: number | null;
+  nextFundingTime: number | null;
+  oiHistory: SeriesPoint[];
+  fundingHistory: SeriesPoint[];
+  longShortHistory: SeriesPoint[];
+  liquidations24hHourly: LiquidationPoint[];
+  liquidations7dDaily: LiquidationPoint[];
+};
+
+const HISTORY_DAYS = 30;
+const FIRST_RUN_DAYS = 30;
+const DAILY_UPDATE_DAYS = 3;
+const dayStart = (ms: number): number => Math.floor(ms / DAY_MS) * DAY_MS;
+const parseDay = (day: string): number => Date.parse(`${day}T00:00:00.000Z`);
+
 type Bucket = { symbol: string; hourStart: Date; longUsd: number; shortUsd: number };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -37,6 +59,7 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
   private readonly logger = new Logger('Derivatives');
   private funding = new Map<string, number>();
   private markPrice = new Map<string, number>();
+  private nextFunding = new Map<string, number>();
   private oiUsd = new Map<string, number>();
   private ratios: Record<(typeof RATIO_SYMBOLS)[number], number | null> = { BTCUSDT: null, ETHUSDT: null };
   private fundingAt: number | null = null;
@@ -62,6 +85,7 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
       this.clearMemory();
       await this.refreshFunding();
       await this.refreshTickers();
+      await this.refreshDaily(); // mock: 30 days of deterministic history
     });
   }
 
@@ -83,6 +107,7 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
   private clearMemory(): void {
     this.funding = new Map();
     this.markPrice = new Map();
+    this.nextFunding = new Map();
     this.oiUsd = new Map();
     this.ratios = { BTCUSDT: null, ETHUSDT: null };
     this.fundingAt = this.tickersAt = null;
@@ -124,6 +149,16 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
 
   openInterestUsd(symbol: string): number | null {
     return this.oiUsd.get(symbol) ?? null;
+  }
+
+  /** Time of the next funding settlement (epoch ms) of a perp, null when unknown. */
+  nextFundingTime(symbol: string): number | null {
+    return this.nextFunding.get(symbol) ?? null;
+  }
+
+  /** True when the symbol has a USDⓈ-M perpetual of the same name (from the last premium-index load). */
+  hasPerp(symbol: string): boolean {
+    return this.funding.has(symbol);
   }
 
   /** Sampled liquidations (long + short USD) of the last 24 h by symbol. */
@@ -170,6 +205,7 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
     if (items.length === 0) throw new Error('INVALID_RESPONSE');
     this.funding = new Map(items.map((i) => [i.symbol, i.fundingRate]));
     this.markPrice = new Map(items.map((i) => [i.symbol, i.markPrice]));
+    this.nextFunding = new Map(items.flatMap((i) => (i.nextFundingTime === null ? [] : [[i.symbol, i.nextFundingTime] as [string, number]])));
     this.fundingAt = Date.now();
   }
 
@@ -247,5 +283,111 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
   /** Daily job: buckets older than 35 days are deleted. */
   async cleanup(): Promise<void> {
     await this.prisma.liquidationBucket.deleteMany({ where: { hourStart: { lt: new Date(Date.now() - KEEP_DAYS * DAY_MS) } } });
+  }
+
+  // ---------------------------------------------------------------- daily history (Phase 7c)
+
+  /** Age of the newest daily row (Infinity when the table is empty): the daily job is stale when no row of yesterday exists. */
+  async dailyAgeMs(): Promise<number> {
+    const last = await this.prisma.derivativesDaily.findFirst({ orderBy: { day: 'desc' }, select: { day: true } });
+    return last === null ? Infinity : Date.now() - last.day.getTime();
+  }
+
+  /**
+   * Top 100 perps: open interest (USD), funding (daily mean) and long/short ratio per UTC day → `derivatives_daily`.
+   * First run per symbol 30 days back, afterwards the last 3 days. A failing symbol keeps its old rows.
+   */
+  refreshDaily(): Promise<void> {
+    return this.guarded('derivatives-daily', async () => {
+      const tickers = (await this.provider.getFuturesTickers()).filter((t) => isPerpUsdt(t.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, TRACKED_CONTRACTS);
+      if (tickers.length === 0) throw new Error('INVALID_RESPONSE');
+      const known = new Set((await this.prisma.derivativesDaily.groupBy({ by: ['symbol'] })).map((r) => r.symbol));
+      const queue = tickers.map((t) => t.symbol);
+      let stored = 0;
+      let lastError: unknown = null;
+      const worker = async () => {
+        for (let sym = queue.shift(); sym !== undefined; sym = queue.shift()) {
+          try {
+            const days = known.has(sym) ? DAILY_UPDATE_DAYS : FIRST_RUN_DAYS;
+            const [oi, funding, ratio] = [await this.provider.getOpenInterestHistory(sym, days), await this.provider.getFundingHistory(sym, days), await this.provider.getLongShortHistory(sym, days).catch(() => [])];
+            const byDay = new Map<string, { oi: number | null; funding: number | null; ratio: number | null }>();
+            const slot = (day: string) => byDay.get(day) ?? byDay.set(day, { oi: null, funding: null, ratio: null }).get(day)!;
+            for (const p of oi) slot(p.day).oi = p.value;
+            for (const p of funding) slot(p.day).funding = p.value;
+            for (const p of ratio) slot(p.day).ratio = p.value;
+            await this.prisma.$transaction(
+              [...byDay.entries()].map(([day, v]) =>
+                this.prisma.derivativesDaily.upsert({
+                  where: { symbol_day: { symbol: sym, day: new Date(parseDay(day)) } },
+                  create: { symbol: sym, day: new Date(parseDay(day)), openInterestUsd: v.oi, fundingRateAvg: v.funding, longShortRatio: v.ratio },
+                  update: { openInterestUsd: v.oi, fundingRateAvg: v.funding, longShortRatio: v.ratio },
+                }),
+              ),
+            );
+            stored++;
+          } catch (e) {
+            lastError = e;
+          }
+          if (this.provider.name !== 'mock') await sleep(OI_SPACING_MS);
+        }
+      };
+      await Promise.all(Array.from({ length: OI_CONCURRENCY }, worker));
+      if (stored === 0) throw lastError ?? new Error('INVALID_RESPONSE');
+    });
+  }
+
+  /** `GET /symbols/:symbol/derivatives` (API.md): reads memory and the DB only. */
+  async forSymbol(symbol: string): Promise<SymbolDerivatives> {
+    const since = dayStart(Date.now()) - (HISTORY_DAYS - 1) * DAY_MS;
+    const rows = await this.prisma.derivativesDaily.findMany({ where: { symbol, day: { gte: new Date(since) } }, orderBy: { day: 'asc' } });
+    const hasPerp = this.funding.has(symbol);
+    if (!hasPerp && this.empty && rows.length === 0) throw new AppError('SOURCE_UNAVAILABLE'); // never loaded: not "no futures market"
+    if (!hasPerp) {
+      return { hasPerp: false, openInterestUsd: null, oiChange30dPct: null, fundingRate: null, nextFundingTime: null, oiHistory: [], fundingHistory: [], longShortHistory: [], liquidations24hHourly: [], liquidations7dDaily: [] };
+    }
+    const series = (pick: (r: (typeof rows)[number]) => number | null): SeriesPoint[] =>
+      rows.flatMap((r) => {
+        const v = pick(r);
+        return v === null ? [] : [{ t: r.day.getTime(), value: v }];
+      });
+    const oiHistory = series((r) => (r.openInterestUsd === null ? null : Number(r.openInterestUsd)));
+    const first = oiHistory[0]?.value;
+    const current = this.oiUsd.get(symbol) ?? oiHistory[oiHistory.length - 1]?.value ?? null;
+    const buckets = await this.liquidationBuckets(symbol);
+    const hourStart = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
+    const hourly: LiquidationPoint[] = Array.from({ length: 24 }, (_, i) => {
+      const t = hourStart - (23 - i) * HOUR_MS;
+      const b = buckets.get(t);
+      return { t, longUsd: b?.longUsd ?? 0, shortUsd: b?.shortUsd ?? 0 };
+    });
+    const today = dayStart(Date.now());
+    const daily: LiquidationPoint[] = Array.from({ length: 7 }, (_, i) => ({ t: today - (6 - i) * DAY_MS, longUsd: 0, shortUsd: 0 }));
+    for (const [t, b] of buckets) {
+      const d = daily.find((x) => x.t === dayStart(t));
+      if (d) {
+        d.longUsd += b.longUsd;
+        d.shortUsd += b.shortUsd;
+      }
+    }
+    return {
+      hasPerp: true,
+      openInterestUsd: current,
+      oiChange30dPct: first && oiHistory.length >= 2 && current !== null ? ((current - first) / first) * 100 : null,
+      fundingRate: this.funding.get(symbol) ?? null,
+      nextFundingTime: this.nextFunding.get(symbol) ?? null,
+      oiHistory,
+      fundingHistory: series((r) => r.fundingRateAvg),
+      longShortHistory: series((r) => r.longShortRatio),
+      liquidations24hHourly: hourly,
+      liquidations7dDaily: daily,
+    };
+  }
+
+  /** Hourly buckets of one symbol of the last 7 UTC days (pending in-memory sums are flushed first), keyed by hour start. */
+  private async liquidationBuckets(symbol: string): Promise<Map<number, { longUsd: number; shortUsd: number }>> {
+    await this.flush();
+    const from = new Date(dayStart(Date.now()) - 6 * DAY_MS);
+    const rows = await this.prisma.liquidationBucket.findMany({ where: { symbol, hourStart: { gte: from } } });
+    return new Map(rows.map((r) => [r.hourStart.getTime(), { longUsd: Number(r.longUsd), shortUsd: Number(r.shortUsd) }]));
   }
 }

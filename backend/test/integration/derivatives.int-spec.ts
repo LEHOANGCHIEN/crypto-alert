@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { createTestApp } from '../helpers/app';
 
-// Raw fixture values (providers/mock/fixtures): [mark price, funding, open interest in base units]
+// Raw fixture values (providers/mock/fixtures; LINKUSDT has no perpetual since 7c: the "pair without a perp" of AC-SYM-04/05): [mark price, funding, open interest in base units]
 const PERPS: Record<string, [number, number, number]> = {
   BTCUSDT: [67234.5, 0.0001, 95000],
   ETHUSDT: [3510.25, 0.00005, 1_900_000],
@@ -12,7 +12,6 @@ const PERPS: Record<string, [number, number, number]> = {
   BNBUSDT: [585.1, 0.0001, 1_200_000],
   DOGEUSDT: [0.12345, -0.0009, 9_000_000_000],
   ADAUSDT: [0.4521, 0.00008, 2_400_000_000],
-  LINKUSDT: [14.532, -0.00015, 25_000_000],
   '1000PEPEUSDT': [0.0123, 0.0001, 60_000_000_000],
 };
 const EXPECTED_OI = Object.values(PERPS).reduce((s, [mark, , qty]) => s + mark * qty, 0);
@@ -38,7 +37,7 @@ describe('derivatives (real test DB, mock provider)', () => {
 
   it('GET /derivatives/summary: OI in USD of the tracked perps (delivery contracts ignored), mean funding, long/short ratios', async () => {
     const d = (await summary().expect(200)).body.data;
-    expect(d.contractsTracked).toBe(9);
+    expect(d.contractsTracked).toBe(8);
     expect(d.openInterestUsd).toBeCloseTo(EXPECTED_OI, 0);
     expect(d.avgFundingRate).toBeCloseTo(EXPECTED_FUNDING, 10);
     expect(d.longShortRatio).toEqual({ BTCUSDT: 1.84, ETHUSDT: 1.52 });
@@ -76,7 +75,7 @@ describe('derivatives (real test DB, mock provider)', () => {
     await state({ source: 'derivatives', failing: true });
     const r = await run('derivatives-tickers');
     expect(r.body.data.status).toMatchObject({ provider: 'mock', status: 'stale', lastErrorCode: 'HTTP_503' });
-    expect((await summary().expect(200)).body.data.contractsTracked).toBe(9);
+    expect((await summary().expect(200)).body.data.contractsTracked).toBe(8);
     await state({ source: 'derivatives', failing: false });
     expect((await run('derivatives-tickers')).body.data.status.status).toBe('ok');
   });
@@ -88,6 +87,18 @@ describe('derivatives (real test DB, mock provider)', () => {
     await state({ source: 'derivatives', failing: false });
     await run('derivatives-funding');
     await run('derivatives-tickers');
-    expect((await summary().expect(200)).body.data.contractsTracked).toBe(9);
+    expect((await summary().expect(200)).body.data.contractsTracked).toBe(8);
+  });
+
+  it('derivatives-daily job: 30 days per contract on the first run, rows in derivatives_daily, LINKUSDT (no perp) has none', async () => {
+    const prisma = app.get(PrismaService);
+    const rows = await prisma.derivativesDaily.groupBy({ by: ['symbol'], _count: { _all: true } });
+    expect(rows.map((r) => r.symbol).sort()).toEqual(['1000PEPEUSDT', 'ADAUSDT', 'BNBUSDT', 'BTCUSDT', 'DOGEUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT']);
+    expect(rows.every((r) => r._count._all === 30)).toBe(true);
+    const btc = await prisma.derivativesDaily.findFirst({ where: { symbol: 'BTCUSDT' }, orderBy: { day: 'desc' } });
+    expect(btc!.day.getTime()).toBe(Math.floor(Date.now() / 86_400_000) * 86_400_000);
+    // a second run only touches the last days: still 30 rows
+    await run('derivatives-daily');
+    expect(await prisma.derivativesDaily.count({ where: { symbol: 'BTCUSDT' } })).toBe(30);
   });
 });

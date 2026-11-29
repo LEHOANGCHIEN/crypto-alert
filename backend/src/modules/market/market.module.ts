@@ -4,6 +4,7 @@ import type { Env } from '../../config/env';
 import { PriceBus } from './price-bus';
 import { SymbolRegistry } from './symbol-registry';
 import { TickerStore } from './ticker-store';
+import { AllPairsStore } from './all-pairs.store';
 import { CandleCacheService } from './candle-cache.service';
 import { SubscriptionManager } from './subscription-manager';
 import { MarketController } from './market.controller';
@@ -18,6 +19,7 @@ import { MockProvider } from './providers/mock/mock.provider';
     PriceBus,
     SymbolRegistry,
     TickerStore,
+    AllPairsStore,
     CandleCacheService,
     SubscriptionManager,
     {
@@ -29,7 +31,7 @@ import { MockProvider } from './providers/mock/mock.provider';
           : new BinanceProvider(bus, config.get('BINANCE_REST_BASE_URL', { infer: true }), config.get('BINANCE_WS_BASE_URL', { infer: true })),
     },
   ],
-  exports: [PriceBus, MARKET_DATA_PROVIDER, SymbolRegistry, TickerStore, SubscriptionManager],
+  exports: [PriceBus, MARKET_DATA_PROVIDER, SymbolRegistry, TickerStore, AllPairsStore, CandleCacheService, SubscriptionManager],
 })
 export class MarketModule implements OnModuleInit, OnApplicationShutdown {
   constructor(@Inject(MARKET_DATA_PROVIDER) private readonly provider: MarketDataProvider) {}

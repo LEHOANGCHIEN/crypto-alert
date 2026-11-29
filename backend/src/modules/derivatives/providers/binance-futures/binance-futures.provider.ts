@@ -1,6 +1,6 @@
 import { SourceError } from '../../../sources/source.types';
-import type { DerivativesProvider, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
-import { parseFuturesTickers, parseLongShortRatio, parseOpenInterest, parsePremiumIndex } from './binance-futures.parsers';
+import type { DailyPoint, DerivativesProvider, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
+import { parseFundingHistory, parseFuturesTickers, parseLongShortHistory, parseLongShortRatio, parseOpenInterest, parseOpenInterestHist, parsePremiumIndex } from './binance-futures.parsers';
 import { ForceOrderStream } from './force-order.stream';
 
 const TIMEOUT_MS = 10_000;
@@ -48,6 +48,18 @@ export class BinanceFuturesProvider implements DerivativesProvider {
 
   async getLongShortRatio(symbol: string): Promise<number | null> {
     return parseLongShortRatio(await this.get('/futures/data/globalLongShortAccountRatio', { symbol, period: '5m', limit: 1 }));
+  }
+
+  async getOpenInterestHistory(symbol: string, days: number): Promise<DailyPoint[]> {
+    return parseOpenInterestHist(await this.get('/futures/data/openInterestHist', { symbol, period: '1d', limit: Math.min(days, 500) }));
+  }
+
+  async getFundingHistory(symbol: string, days: number): Promise<DailyPoint[]> {
+    return parseFundingHistory(await this.get('/fapi/v1/fundingRate', { symbol, limit: Math.min(days * 3 + 3, 1000) }));
+  }
+
+  async getLongShortHistory(symbol: string, days: number): Promise<DailyPoint[]> {
+    return parseLongShortHistory(await this.get('/futures/data/globalLongShortAccountRatio', { symbol, period: '1d', limit: Math.min(days, 500) }));
   }
 
   subscribeLiquidations(onOrder: (order: ForceOrder) => void): () => void {

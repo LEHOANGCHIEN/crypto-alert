@@ -1,5 +1,5 @@
 import { AppError } from '../../../../common/app-error';
-import type { Candle, Interval, SymbolInfo, Ticker } from '../../market.types';
+import type { Candle, Interval, PairInfo, SymbolInfo, Ticker } from '../../market.types';
 
 /** Decimals needed to represent a tickSize string such as "0.01000000" → 2, "1.00000000" → 0. */
 export function tickSizeToPrecision(tickSize: string): number {
@@ -36,6 +36,13 @@ export function parseExchangeInfo(raw: RawExchangeInfo): SymbolInfo[] {
     });
   }
   return out.sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
+}
+
+/** exchangeInfo → every TRADING spot pair, any quote asset. */
+export function parseAllPairs(raw: RawExchangeInfo): PairInfo[] {
+  return (raw.symbols ?? [])
+    .filter((s) => s.status === 'TRADING' && s.isSpotTradingAllowed !== false)
+    .map((s) => ({ symbol: s.symbol, baseAsset: s.baseAsset, quoteAsset: s.quoteAsset }));
 }
 
 type RawTicker = {
@@ -88,6 +95,10 @@ export function parseKlines(rows: unknown[][], now: number): Candle[] {
 
 /** Thin REST client for the public binance.vision endpoints. HTTP errors → MARKET_DATA_UNAVAILABLE. */
 export class BinanceRestClient {
+  /** Kept from the last exchangeInfo / ticker/24hr responses so the all-pairs view needs no request of its own. */
+  allPairs: PairInfo[] = [];
+  allTickers: Ticker[] = [];
+
   constructor(
     private readonly baseUrl: string,
     private readonly fetchFn: typeof fetch = fetch,
@@ -107,11 +118,15 @@ export class BinanceRestClient {
   }
 
   async listSymbols(): Promise<SymbolInfo[]> {
-    return parseExchangeInfo(await this.getJson<RawExchangeInfo>('/api/v3/exchangeInfo'));
+    const raw = await this.getJson<RawExchangeInfo>('/api/v3/exchangeInfo');
+    this.allPairs = parseAllPairs(raw);
+    return parseExchangeInfo(raw);
   }
 
   async get24hTickers(symbols: Set<string>): Promise<Ticker[]> {
-    return parseTickers(await this.getJson<RawTicker[]>('/api/v3/ticker/24hr'), symbols);
+    const raw = await this.getJson<RawTicker[]>('/api/v3/ticker/24hr');
+    this.allTickers = parseTickers(raw, new Set(this.allPairs.map((p) => p.symbol)));
+    return parseTickers(raw, symbols);
   }
 
   async getKlines(symbol: string, interval: Interval, opts: { limit: number; endTime?: number }): Promise<Candle[]> {

@@ -1,4 +1,4 @@
-import type { Candle, Interval, SymbolInfo, Ticker } from '../market.types';
+import type { Candle, Interval, PairInfo, SymbolInfo, Ticker } from '../market.types';
 
 export type ProviderStatus = {
   name: 'binance' | 'mock';
@@ -16,6 +16,12 @@ export interface MarketDataProvider {
   // Implemented in Phase 2/3; Phase 0 only needs start/stop/status.
   listSymbols(): Promise<SymbolInfo[]>;
   get24hTickers(): Promise<Ticker[]>;
+  /**
+   * Every TRADING spot pair of any quote asset and their last known 24h tickers (Phase 7c). Served from what
+   * `listSymbols` / `get24hTickers` already fetched — never an extra upstream request; empty until those ran.
+   */
+  listAllPairs(): PairInfo[];
+  getAll24hTickers(): Ticker[];
   getKlines(symbol: string, interval: Interval, opts: { limit: number; endTime?: number }): Promise<Candle[]>;
   subscribeKlines(symbol: string, interval: Interval): void;
   unsubscribeKlines(symbol: string, interval: Interval): void;

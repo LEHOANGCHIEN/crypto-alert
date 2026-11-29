@@ -1,5 +1,5 @@
 import { SourceError } from '../../../sources/source.types';
-import type { ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
+import type { DailyPoint, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
 
 const num = (v: unknown): number | null => {
   const n = typeof v === 'string' ? Number(v) : typeof v === 'number' ? v : NaN;
@@ -16,7 +16,7 @@ export function parsePremiumIndex(body: unknown): PremiumIndexItem[] {
   return list(body).flatMap((r) => {
     const mark = num(r.markPrice);
     const funding = num(r.lastFundingRate);
-    return typeof r.symbol === 'string' && mark !== null && funding !== null ? [{ symbol: r.symbol, markPrice: mark, fundingRate: funding }] : [];
+    return typeof r.symbol === 'string' && mark !== null && funding !== null ? [{ symbol: r.symbol, markPrice: mark, fundingRate: funding, nextFundingTime: num(r.nextFundingTime) }] : [];
   });
 }
 
@@ -55,4 +55,40 @@ export function parseForceOrder(message: unknown): ForceOrder | null {
   const at = num(o.T) ?? num(m.E) ?? Date.now();
   if (typeof o.s !== 'string' || !side || !price || !qty) return null;
   return { symbol: o.s, side, usd: price * qty, at };
+}
+
+const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/** `GET /futures/data/openInterestHist?period=1d` → `[{ sumOpenInterestValue: "1.2e9", timestamp }]`; one point per UTC day (the last row of a day wins). */
+export function parseOpenInterestHist(body: unknown): DailyPoint[] {
+  const byDay = new Map<string, number>();
+  for (const r of list(body)) {
+    const v = num(r.sumOpenInterestValue);
+    const t = num(r.timestamp);
+    if (v !== null && v >= 0 && t !== null) byDay.set(dayOf(t), v);
+  }
+  return [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, value]) => ({ day, value }));
+}
+
+/** `GET /fapi/v1/fundingRate` → `[{ fundingRate: "0.0001", fundingTime }]`; mean of the settlements of each UTC day. */
+export function parseFundingHistory(body: unknown): DailyPoint[] {
+  const byDay = new Map<string, number[]>();
+  for (const r of list(body)) {
+    const v = num(r.fundingRate);
+    const t = num(r.fundingTime);
+    if (v === null || t === null) continue;
+    byDay.set(dayOf(t), [...(byDay.get(dayOf(t)) ?? []), v]);
+  }
+  return [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, xs]) => ({ day, value: xs.reduce((a, b) => a + b, 0) / xs.length }));
+}
+
+/** `GET /futures/data/globalLongShortAccountRatio?period=1d` → `[{ longShortRatio: "1.84", timestamp }]`. */
+export function parseLongShortHistory(body: unknown): DailyPoint[] {
+  const byDay = new Map<string, number>();
+  for (const r of list(body)) {
+    const v = num(r.longShortRatio);
+    const t = num(r.timestamp);
+    if (v !== null && v > 0 && t !== null) byDay.set(dayOf(t), v);
+  }
+  return [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, value]) => ({ day, value }));
 }

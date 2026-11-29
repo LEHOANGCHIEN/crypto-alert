@@ -5,7 +5,7 @@ import { DerivativesModule } from '../derivatives/derivatives.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { SentimentModule } from '../sentiment/sentiment.module';
 import { CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogTrendingJob } from './catalog.jobs';
-import { DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob } from './derivatives.jobs';
+import { DerivativesDailyJob, DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob } from './derivatives.jobs';
 import { ScreenerIndicatorsJob } from './indicators.job';
 import { FearGreedJob } from './fear-greed.job';
 import { JobsService } from './jobs.service';
@@ -14,7 +14,7 @@ import { JobsService } from './jobs.service';
 @Global()
 @Module({
   imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule],
-  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob, ScreenerIndicatorsJob],
+  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob],
   exports: [JobsService],
 })
 export class JobsModule {}

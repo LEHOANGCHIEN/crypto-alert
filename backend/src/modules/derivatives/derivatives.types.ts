@@ -1,4 +1,6 @@
-export type PremiumIndexItem = { symbol: string; markPrice: number; fundingRate: number };
+export type PremiumIndexItem = { symbol: string; markPrice: number; fundingRate: number; nextFundingTime: number | null };
+/** One value per UTC day (`day` = `YYYY-MM-DD`), Phase 7c history series. */
+export type DailyPoint = { day: string; value: number };
 export type FuturesTicker = { symbol: string; quoteVolume: number };
 export type ForceOrder = { symbol: string; side: 'BUY' | 'SELL'; usd: number; at: number };
 
@@ -11,6 +13,12 @@ export interface DerivativesProvider {
   getOpenInterest(symbol: string): Promise<number>;
   /** Latest global long/short account ratio (period 5m), null when Binance has none. */
   getLongShortRatio(symbol: string): Promise<number | null>;
+  /** Open interest in USD per day (`/futures/data/openInterestHist`, period 1d), ascending; `days` ≤ 500. */
+  getOpenInterestHistory(symbol: string, days: number): Promise<DailyPoint[]>;
+  /** Daily mean of the funding rate (`/fapi/v1/fundingRate`, 3 settlements per day), ascending. */
+  getFundingHistory(symbol: string, days: number): Promise<DailyPoint[]>;
+  /** Global long/short account ratio per day (`/futures/data/globalLongShortAccountRatio`, period 1d), ascending. */
+  getLongShortHistory(symbol: string, days: number): Promise<DailyPoint[]>;
   /** Liquidation (force order) stream. Returns the unsubscribe function. */
   subscribeLiquidations(onOrder: (order: ForceOrder) => void): () => void;
 }
