@@ -1,0 +1,52 @@
+{
+ "BTCUSDT": {
+  "symbol": "BTCUSDT",
+  "openInterest": "95000",
+  "time": 1764374400000
+ },
+ "ETHUSDT": {
+  "symbol": "ETHUSDT",
+  "openInterest": "1900000",
+  "time": 1764374400000
+ },
+ "SOLUSDT": {
+  "symbol": "SOLUSDT",
+  "openInterest": "28000000",
+  "time": 1764374400000
+ },
+ "XRPUSDT": {
+  "symbol": "XRPUSDT",
+  "openInterest": "2100000000",
+  "time": 1764374400000
+ },
+ "BNBUSDT": {
+  "symbol": "BNBUSDT",
+  "openInterest": "1200000",
+  "time": 1764374400000
+ },
+ "DOGEUSDT": {
+  "symbol": "DOGEUSDT",
+  "openInterest": "9000000000",
+  "time": 1764374400000
+ },
+ "ADAUSDT": {
+  "symbol": "ADAUSDT",
+  "openInterest": "2400000000",
+  "time": 1764374400000
+ },
+ "LINKUSDT": {
+  "symbol": "LINKUSDT",
+  "openInterest": "25000000",
+  "time": 1764374400000
+ },
+ "1000PEPEUSDT": {
+  "symbol": "1000PEPEUSDT",
+  "openInterest": "60000000000",
+  "time": 1764374400000
+ },
+ "BTCUSDT_261225": {
+  "symbol": "BTCUSDT_261225",
+  "openInterest": "1000",
+  "time": 1764374400000
+ }
+}

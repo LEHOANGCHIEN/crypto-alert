@@ -17,7 +17,14 @@
     "chartDesc": "Full-screen candlestick chart with MA, RSI, MACD",
     "overviewDesc": "Price, change and stats of one pair",
     "alertsDesc": "Create and manage price alerts",
-    "notificationsDesc": "Alerts that have triggered"
+    "notificationsDesc": "Alerts that have triggered",
+    "markets": "Markets",
+    "crypto": "Crypto overview",
+    "cryptoDesc": "Market cap, dominance, derivatives and sentiment",
+    "screener": "Screener",
+    "screenerDesc": "Filter and sort every USDT pair",
+    "heatmap": "Heatmap",
+    "heatmapDesc": "Treemap of the largest coins by size and change"
   },
   "language": {
     "label": "Language",
@@ -40,7 +47,11 @@
     "chartsLink": "Lightweight Charts",
     "colAbout": "About the project",
     "colCommunity": "Community",
-    "colPolicies": "Policies"
+    "colPolicies": "Policies",
+    "colMarkets": "Markets",
+    "attrCoingecko": "Market cap and coin data:",
+    "attrAlternative": "Fear & Greed Index:",
+    "attrFutures": "Derivatives data:"
   },
   "pages": {
     "trade": {
@@ -71,6 +82,7 @@
     "RATE_LIMITED": "Too many attempts, please try again in a few minutes.",
     "INTERNAL_ERROR": "The server ran into a problem, please try again later.",
     "MARKET_DATA_UNAVAILABLE": "Market data is temporarily unavailable.",
+    "SOURCE_UNAVAILABLE": "This data is temporarily unavailable.",
     "SUBSCRIPTION_LIMIT_REACHED": "The limit of simultaneous chart subscriptions was reached.",
     "UNKNOWN": "Something went wrong, please try again."
   },
@@ -456,7 +468,9 @@
     "movers": "Movers",
     "gainers": "Gainers",
     "losers": "Losers",
-    "unavailable": "Data is temporarily unavailable. Please try again later."
+    "unavailable": "Data is temporarily unavailable. Please try again later.",
+    "trending": "Trending",
+    "viewMarkets": "View markets"
   },
   "search": {
     "open": "Search (Ctrl+K)",
@@ -551,7 +565,13 @@
       "ok": "OK",
       "degraded": "Degraded",
       "unavailable": "The system status cannot be loaded right now.",
-      "updated": "Updated at"
+      "updated": "Updated at",
+      "sources": "Data sources",
+      "source": {
+        "catalog": "Market data (CoinGecko)",
+        "derivatives": "Derivatives (Binance Futures)",
+        "sentiment": "Sentiment (Fear & Greed)"
+      }
     },
     "home": "Home",
     "legal": "Legal",
@@ -560,5 +580,257 @@
   },
   "social": {
     "ariaLabel": "{{label}} of Lê Hoàng Chiến"
+  },
+  "sources": {
+    "unavailable": "Temporarily unavailable",
+    "updatedAt": "Updated {{time}}",
+    "status": {
+      "ok": "OK",
+      "stale": "Showing saved data",
+      "unavailable": "Unavailable",
+      "unconfigured": "Not configured",
+      "budget_exhausted": "Daily limit reached"
+    }
+  },
+  "sentiment": {
+    "title": "Fear & Greed Index",
+    "gaugeLabel": "Fear and Greed gauge: {{value}} out of 100",
+    "class": {
+      "EXTREME_FEAR": "Extreme fear",
+      "FEAR": "Fear",
+      "NEUTRAL": "Neutral",
+      "GREED": "Greed",
+      "EXTREME_GREED": "Extreme greed"
+    },
+    "yesterday": "Yesterday",
+    "lastWeek": "Last week",
+    "chartTitle": "Fear & Greed — 30 days",
+    "extremeFearAt": "Extreme fear ≤ 25",
+    "extremeGreedAt": "Extreme greed ≥ 75"
+  },
+  "catalog": {
+    "totalCap": "Total crypto market cap",
+    "volume24h": "24h volume",
+    "range": "Time range",
+    "ranges": {
+      "1D": "1D",
+      "1W": "1W",
+      "1M": "1M",
+      "ALL": "All"
+    },
+    "collecting": "Collecting data since {{date}}",
+    "stablecoins": "Stablecoin market cap (24h)",
+    "dominance": "Dominance",
+    "others": "Others",
+    "derivatives": "Derivatives (Binance Futures)",
+    "openInterest": "Open interest",
+    "liquidations24h": "Liquidations 24h",
+    "sampled": "sampled",
+    "long": "Long",
+    "short": "Short",
+    "funding": "Avg funding (8 h)",
+    "longShort": "BTC long/short",
+    "breakdown": "Market cap breakdown",
+    "breakdownModes": {
+      "total": "Total",
+      "exBtc": "Excluding BTC",
+      "alts": "Altcoins"
+    },
+    "category": {
+      "layer-1": "Layer 1",
+      "layer-2": "Layer 2",
+      "defi": "DeFi",
+      "meme": "Meme",
+      "ai": "AI",
+      "gaming": "Gaming",
+      "depin": "DePIN",
+      "privacy": "Privacy",
+      "rwa": "RWA",
+      "exchange": "Exchange",
+      "stablecoin": "Stablecoin"
+    }
+  },
+  "markets": {
+    "breadcrumbMarkets": "Markets",
+    "breadcrumbCrypto": "Crypto",
+    "subtitle": "Crypto market",
+    "title": "Overview",
+    "titleMenu": "Choose a markets page",
+    "menu": {
+      "crypto": "Crypto overview",
+      "screener": "Screener",
+      "heatmap": "Heatmap"
+    },
+    "ranking": "Top by market cap",
+    "viewAll": "View all coins in the screener",
+    "gainers": "Top gainers",
+    "losers": "Top losers",
+    "collections": "Collections",
+    "table": {
+      "rank": "#",
+      "coin": "Coin",
+      "price": "Price",
+      "change24h": "24h",
+      "change7d": "7d",
+      "marketCap": "Market cap",
+      "volume": "Volume",
+      "spark": "7d chart"
+    }
+  },
+  "screener": {
+    "subtitle": "Coin screener",
+    "presets": "Choose a preset",
+    "tabs": "Column sets",
+    "custom": "Custom screen",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "empty": "No coins match the filters.",
+    "clearFilters": "Clear filters",
+    "removeFilter": "Remove filter {{name}}",
+    "tab": {
+      "overview": "Overview",
+      "performance": "Performance",
+      "technicals": "Technicals",
+      "valuation": "Valuation",
+      "derivatives": "Derivatives"
+    },
+    "preset": {
+      "all": "All coins",
+      "large-cap": "Large cap",
+      "small-cap": "Small cap",
+      "most-traded": "Most traded",
+      "top-movers": "Top movers",
+      "near-52w-high": "Near 52-week high",
+      "near-52w-low": "Near 52-week low",
+      "oversold": "Oversold",
+      "overbought": "Overbought",
+      "high-oi": "High open interest",
+      "extreme-funding": "Extreme funding",
+      "big-liquidations": "Big liquidations",
+      "low-supply": "Lowest supply",
+      "most-expensive": "Most expensive"
+    },
+    "filter": {
+      "cap": "Market cap",
+      "ch24": "24h %",
+      "ch7d": "7d %",
+      "price": "Price",
+      "vol": "Volume 24h",
+      "rsi": "RSI",
+      "funding": "Funding",
+      "rating": "Tech rating",
+      "cat": "Category",
+      "near": "52-week range"
+    },
+    "filterValue": {
+      "cap": {
+        "lt100m": "< 100M",
+        "100m-1b": "100M – 1B",
+        "1b-10b": "1B – 10B",
+        "gt10b": "> 10B",
+        "lt1b": "< 1B"
+      },
+      "ch24": {
+        "gt10": "> +10%",
+        "gt5": "> +5%",
+        "gt0": "> 0%",
+        "lt0": "< 0%",
+        "ltm5": "< −5%",
+        "ltm10": "< −10%"
+      },
+      "ch7d": {
+        "gt10": "> +10%",
+        "gt5": "> +5%",
+        "gt0": "> 0%",
+        "lt0": "< 0%",
+        "ltm5": "< −5%",
+        "ltm10": "< −10%"
+      },
+      "price": {
+        "lt1": "< 1",
+        "1-100": "1 – 100",
+        "gt100": "> 100"
+      },
+      "vol": {
+        "gt1m": "> 1M",
+        "gt10m": "> 10M",
+        "gt100m": "> 100M"
+      },
+      "rsi": {
+        "lt30": "< 30",
+        "30-70": "30 – 70",
+        "gt70": "> 70"
+      },
+      "funding": {
+        "lt0": "< 0",
+        "gt0": "> 0",
+        "extreme": "|funding| ≥ 0.05%"
+      },
+      "near": {
+        "high": "≥ 95% of the high",
+        "low": "≤ 105% of the low"
+      }
+    },
+    "rating": {
+      "STRONG_SELL": "Strong sell",
+      "SELL": "Sell",
+      "NEUTRAL": "Neutral",
+      "BUY": "Buy",
+      "STRONG_BUY": "Strong buy"
+    },
+    "col": {
+      "coin": "Coin",
+      "price": "Price",
+      "change24h": "% 24h",
+      "change7d": "% 7d",
+      "change30d": "% 30d",
+      "change1y": "% 1Y",
+      "marketCap": "Market cap",
+      "volume24h": "Volume 24h",
+      "funding": "Funding",
+      "rsi": "RSI (1D)",
+      "techRating": "Tech rating",
+      "category": "Category",
+      "high52w": "52W high",
+      "low52w": "52W low",
+      "fromHigh52w": "% from 52W high",
+      "maRating": "MA rating",
+      "oscRating": "Oscillators",
+      "sma50": "SMA 50",
+      "sma200": "SMA 200",
+      "fdv": "FDV",
+      "circulating": "Circulating supply",
+      "maxSupply": "Max supply",
+      "volMcap": "Volume / Mkt cap",
+      "openInterest": "Open interest",
+      "liquidations": "Liquidations 24h"
+    }
+  },
+  "heatmap": {
+    "title": "Crypto heatmap",
+    "titleMenu": "Choose a markets page",
+    "size": "Size",
+    "color": "Color",
+    "group": "Group",
+    "sizeOptions": {
+      "marketCap": "Market cap",
+      "volume": "Volume 24h"
+    },
+    "colorOptions": {
+      "24h": "24h %",
+      "7d": "7d %"
+    },
+    "groupOptions": {
+      "none": "None",
+      "category": "Category"
+    },
+    "legend": "Colour legend",
+    "other": "Other",
+    "tip": {
+      "price": "Price",
+      "change": "Change",
+      "marketCap": "Market cap",
+      "volume": "Volume 24h"
+    }
   }
 }

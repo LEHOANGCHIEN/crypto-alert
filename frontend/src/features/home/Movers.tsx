@@ -10,18 +10,29 @@ import { CoinAvatar } from '../../shared/ui/CoinAvatar';
 import { Pill } from '../../shared/ui/Pill';
 import { PriceCell } from '../../shared/ui/PriceCell';
 import { SectionHeader } from '../../shared/ui/SectionHeader';
+import { SourceUnavailable } from '../../shared/ui/SourceUnavailable';
+import { UpdatedAt } from '../../shared/ui/UpdatedAt';
+import { useTrending } from '../catalog/queries';
 import { topMovers } from './lib';
 
 const DIRECTION_CLASS = { up: 'text-up', down: 'text-down', flat: 'text-text-muted' } as const;
 
-/** Movers: Gainers / Losers tabs, top 6 USDT pairs by 24h change %, each row links to `/coin/<SYMBOL>` (AC-SITE-01). */
+/**
+ * Movers: Gainers / Losers (top 6 USDT pairs by 24h change %) and Trending (`GET /catalog/trending`, live price and change);
+ * each row links to `/coin/<SYMBOL>` (AC-SITE-01, AC-OVW-07).
+ */
 export function Movers() {
   const { t } = useTranslation();
   const fmt = useFormat();
-  const [kind, setKind] = useState<'gainers' | 'losers'>('gainers');
+  const [kind, setKind] = useState<'gainers' | 'losers' | 'trending'>('gainers');
+  const trending = useTrending();
   const symbols = useSymbols();
   const tickers = useTickers();
-  const rows = topMovers(tickers.data ?? [], kind).flatMap((ticker) => {
+  const candidates =
+    kind === 'trending'
+      ? (trending.data ?? []).flatMap((tr) => tickers.data?.filter((x) => x.symbol === tr.binanceSymbol) ?? [])
+      : topMovers(tickers.data ?? [], kind);
+  const rows = candidates.flatMap((ticker) => {
     const info = symbols.data?.find((x) => x.symbol === ticker.symbol);
     return info ? [{ info, ticker }] : [];
   });
@@ -35,14 +46,21 @@ export function Movers() {
           <Pill testId="movers-tab-losers" active={kind === 'losers'} onClick={() => setKind('losers')}>
             {t('home.losers')}
           </Pill>
+          <Pill testId="movers-tab-trending" active={kind === 'trending'} onClick={() => setKind('trending')}>
+            {t('home.trending')}
+          </Pill>
         </div>
       </SectionHeader>
       {tickers.isError || symbols.isError ? (
         <p data-testid="home-movers-unavailable" className="text-body text-text-muted">
           {t('home.unavailable')}
         </p>
+      ) : kind === 'trending' && trending.isError ? (
+        <Card className="p-4">
+          <SourceUnavailable />
+        </Card>
       ) : (
-        <Card testId="movers-list" className="divide-y divide-border">
+        <Card testId="movers-list" data-kind={kind} className="divide-y divide-border">
           {rows.map(({ info, ticker }) => {
             const dir = priceDirection(ticker.priceChangePercent);
             return (
@@ -63,6 +81,7 @@ export function Movers() {
           })}
         </Card>
       )}
+      {kind === 'trending' && <UpdatedAt source="catalog" className="mt-2" />}
     </section>
   );
 }

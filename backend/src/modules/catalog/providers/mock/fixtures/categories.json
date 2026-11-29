@@ -1,0 +1,68 @@
+[
+ {
+  "id": "layer-1",
+  "name": "layer-1",
+  "market_cap": 690900000000.0,
+  "market_cap_change_24h": -2.39
+ },
+ {
+  "id": "layer-2",
+  "name": "layer-2",
+  "market_cap": 7100000000.0,
+  "market_cap_change_24h": -2.37
+ },
+ {
+  "id": "decentralized-finance-defi",
+  "name": "decentralized-finance-defi",
+  "market_cap": 50000000000.0,
+  "market_cap_change_24h": 0.11
+ },
+ {
+  "id": "meme-token",
+  "name": "meme-token",
+  "market_cap": 29000000000.0,
+  "market_cap_change_24h": -1.49
+ },
+ {
+  "id": "artificial-intelligence",
+  "name": "artificial-intelligence",
+  "market_cap": 13000000000.0,
+  "market_cap_change_24h": 2.29
+ },
+ {
+  "id": "gaming",
+  "name": "gaming",
+  "market_cap": 2900000000.0,
+  "market_cap_change_24h": 1.97
+ },
+ {
+  "id": "depin",
+  "name": "depin",
+  "market_cap": 4700000000.0,
+  "market_cap_change_24h": -2.61
+ },
+ {
+  "id": "privacy-coins",
+  "name": "privacy-coins",
+  "market_cap": 16600000000.0,
+  "market_cap_change_24h": 2.4
+ },
+ {
+  "id": "real-world-assets-rwa",
+  "name": "real-world-assets-rwa",
+  "market_cap": 4300000000.0,
+  "market_cap_change_24h": -2.75
+ },
+ {
+  "id": "exchange-based-tokens",
+  "name": "exchange-based-tokens",
+  "market_cap": 101500000000.0,
+  "market_cap_change_24h": 0.14
+ },
+ {
+  "id": "stablecoins",
+  "name": "stablecoins",
+  "market_cap": 290260000000.0,
+  "market_cap_change_24h": -0.15
+ }
+]

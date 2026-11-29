@@ -18,7 +18,7 @@
 | 6a | UI redesign | `phase-6a-ui-redesign` | Sonnet 5.5 + Medium | Dec 6 | done |
 | 6b | Pages (nav, bottom panel, /alerts, /notifications, /coin) | `phase-6b-pages` | Sonnet 5.5 + Medium | Dec 7 | done |
 | 7a | Foundation (site shell, home, `/chart`, static pages, black tokens) | `phase-7a-foundation` | Sonnet 5.5 + Medium | — | done |
-| 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | — | not started |
+| 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | — | awaiting review |
 | 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | not started |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
@@ -269,7 +269,29 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 ---
 
 ## Phase 7b — Market data
-Checklist and ACs: added by reviews/phase-7b-*.decision.md.
+**Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=7b) · source of truth: `reviews/phase-7b-market-data.decision.md` (wins over older docs for this phase)
+**ACs:** AC-OVW-01…07, AC-SCR-01…04, AC-HEAT-01…02, AC-SRC-01…02, AC-UI-10 (edited, owner request)
+**Owner actions needed:** create a free CoinGecko Demo key; put it in local `.env` (`COINGECKO_API_KEY=…`) and in Railway → service `web` → Variables before the 7b merge (never paste it in a chat or commit it).
+
+- [x] Doc edits of reviews/phase-7b-market-data.decision.md §3 + this decision (one commit `docs: open phase 7b market data`)
+- [x] Auth layout centered group (AC-UI-10 edited) — first, small, visible early
+- [x] Sources infrastructure: env/config, Prisma migration (6 tables), `sources/` registry + budget guard (unit tests), `jobs/` with @nestjs/schedule, Health `sources`, test-support additions (`POST /test/market/liquidation` lands with the derivatives item), CI/Playwright env all-mock
+- [x] Sentiment module (alternative.me + mock) + `GET /sentiment/fear-greed`
+- [x] Catalog module (CoinGecko + mock, mapping, categories, trending, snapshots, budget) + `GET /catalog/*`
+- [x] Derivatives module (Binance Futures REST + liquidation stream + mock) + `GET /derivatives/summary`
+- [x] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
+- [x] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code
+- [x] Home v2 widgets + menus/footer/search (AC-OVW-07)
+- [x] `/markets/crypto` (AC-OVW-01…06)
+- [x] `/screener` (AC-SCR-01…04)
+- [x] `/heatmap` (AC-HEAT-01…02)
+- [x] Degraded states + `/status` sources + external-request guard (AC-SRC-01…02)
+- [x] Playwright for every new AC, full regression, TRACEABILITY, CONTEXT testids, log line
+
+**Review settings:** Review: docs/PROMPTS.md section c, pasted into the Claude Code project 'Đồ án chuyên ngành - Review' (Opus 5.5 + High, ask before edits); "Check specifically" list in the decision §10. If FAIL → the coordinator writes reviews/phase-7b-review.decision.md.
+**Log:**
+- 2026-11-29 · Sonnet 5.5 + Medium · Phase 7b built (all 14 items): doc edits of the decision (SPEC AC-UI-10 + §4.2 + F15 with 15 ACs, API, DATABASE, ARCHITECTURE, DATA-SOURCES, PROGRESS, TRACEABILITY, .env.example; also ARCHITECTURE §11.1 `/login` row to match the new AC-UI-10, SOURCE_UNAVAILABLE i18n keys); auth layout = one centered group (`auth-brand-content` is the card, `auth-brand-panel` its wrapper, so the 80 px gap is measured from the card edge); backend: migration `phase7b_market_data` (6 tables), `sources/` (status registry per job key, DB daily call budget), `jobs/` (@nestjs/schedule, 11 jobs, boot catch-up only when stale), sentiment, catalog (CoinGecko + mock, symbol mapping, categories, snapshots), derivatives (Binance Futures REST + force-order WS + mock), indicators + SPEC §4.2 rating + `GET /screener`, Health `sources`, test endpoints (`sources/state`, `jobs/run`, `market/liquidation`, reset reloads fixtures); frontend: home v2 widgets, Markets/Products menus, footer attribution, `/markets/crypto`, `/screener`, `/heatmap` (d3-hierarchy), degraded states, `/status` sources; new deps only `@nestjs/schedule`, `d3-hierarchy`, `technicalindicators` (backend devDependency, spec files only). Existing tests adapted (old → new): `config/env.spec` test endpoints need flag + MARKET_DATA_PROVIDER=mock → flag + every provider mock (+4 negative cases); `common/errors.spec` 19 → 20 error codes; `site/nav.spec` AC-UI-09 Products panel links 4 → 6 and icons 4 → 6 (+ Markets menu checks); AC-UI-10 test rewritten to the new SPEC text (two equal columns → centered group, gap 64–96 px, new 1920×1080 pass). Deviations: mock 1d candles made calendar-independent and ADAUSDT/SOLUSDT given a deterministic tail so RSI < 30 / > 70 (fixture change, rule unchanged); trending ids and the stablecoin 24h change are in memory (no table in the schema) and refetched at boot; CoinGecko category ids are NOT verified against the live API (no key) — the first real `catalog-categories` run logs a warning for any unknown id; `liquidations-cleanup` and `screener-indicators` jobs report the market-data provider in `/test/jobs/run`. Doc changes: SPEC.md (only the §3.1 edits), API.md, DATABASE.md, ARCHITECTURE.md (§1–§3.5, §7, §8, §10.1, §11.1 incl. the `/login` row, §11.2 heat tokens, ADR-17), DATA-SOURCES.md (new), TRACEABILITY.md, PROGRESS.md, CONTEXT files, `.env.example` · `npm run check` green (BE 190 + FE 175 unit, 119 integration, 112 Playwright) · smoke OK (migrate, seed, dev; `/health` db up, `sources.catalog` = unconfigured without a key, derivatives + sentiment ok against the real services from this machine; ports 3000/5173/5555/3100 freed) · last code commit 2b76fbc · CI green (run 46272613654 on 2b76fbc)
+- 2026-11-29 · Sonnet 5.5 + Medium · Phase 7b review fixes (reviews/phase-7b-review.decision.md): 0.1 `SourceStatusRegistry.success()` no longer clears a boot-time block (`unconfigured`; `budget_exhausted` ends only on a later UTC day) + `CallBudgetService.onModuleInit` restores `budget_exhausted` after a same-day restart; 0.2 liquidation `flush` writes the batch in one `prisma.$transaction`, re-queues it unchanged on failure (new unit spec); 0.3 all 11 CoinGecko category ids verified against the keyless `/coins/categories/list` (no id needed a change; recorded in DATA-SOURCES §1.2); 0.4 token `--spacing-side-column` + utility `grid-cols-main-side` replace the arbitrary grid value (ARCHITECTURE §11.3); 0.5 owner request O1: LinkedIn icon from new frontend dependency `bootstrap-icons` (MIT), `data-icon=<id>` on every social svg, AC-UI-03 footer + `/contact` checks extended; 0.6 docs: DATA-SOURCES §1.2b accepted exception (#2), TRACEABILITY AC-UI-09 note merged into Notes (#6), DATABASE `coin_catalog.categories` NULL wording (#8). Accepted: #2, #7 (`@types/d3-hierarchy`, types of an allowed dependency), D. Changed assertions (old → new): `source-status.registry.spec` budget test "success clears budget_exhausted" → "same UTC day stays budget_exhausted, a later UTC day clears it"; AC-UI-03 social check + `/contact` check: href/target/rel/aria-label/label → same + `svg[data-icon=<id>]` (nothing removed).
 
 ---
 
@@ -303,7 +325,7 @@ Checklist and ACs: added by reviews/phase-7f-*.decision.md.
 - [ ] Accessibility pass: focus ring, contrast of tokens, `+`/`−` signs on changes
 - [ ] All ACs passing (all IDs in TRACEABILITY); CI green
 - [ ] Production check from `main` after merge (autodeploy); seed demo data (incl. community samples) on production, smoke-check each feature on the live URL
-- [ ] README final: title, features, screenshots, live URL, demo account, how to run, architecture summary
+- [ ] README final: title, features, screenshots, live URL, demo account, how to run, architecture summary; licence note for icons: simple-icons (CC0) + bootstrap-icons (MIT, LinkedIn icon)
 - [ ] Screenshots for the report in `docs/screenshots/` (dashboard dark/light, chart with indicators, alerts, notifications, mobile, EN)
 - [ ] Throttle GET /market/klines per client IP (@nestjs/throttler, RATE_LIMITED + Retry-After; update API.md §3.3 errors and ARCHITECTURE security row) — from reviews/phase-2-review.decision.md R4
 - [ ] TRACEABILITY; log line (tags `v0.8` **and** `v1.0`)

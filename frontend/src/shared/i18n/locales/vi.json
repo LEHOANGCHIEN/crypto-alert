@@ -17,7 +17,14 @@
     "chartDesc": "Biểu đồ nến toàn màn hình với MA, RSI, MACD",
     "overviewDesc": "Giá, biến động và thống kê của một cặp",
     "alertsDesc": "Tạo và quản lý cảnh báo giá",
-    "notificationsDesc": "Các cảnh báo đã kích hoạt"
+    "notificationsDesc": "Các cảnh báo đã kích hoạt",
+    "markets": "Thị trường",
+    "crypto": "Tổng quan crypto",
+    "cryptoDesc": "Vốn hóa, tỷ lệ chiếm lĩnh, phái sinh và tâm lý thị trường",
+    "screener": "Bộ lọc coin",
+    "screenerDesc": "Lọc và sắp xếp mọi cặp USDT",
+    "heatmap": "Bản đồ nhiệt",
+    "heatmapDesc": "Sơ đồ khối các coin lớn theo quy mô và biến động"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -40,7 +47,11 @@
     "chartsLink": "Lightweight Charts",
     "colAbout": "Về dự án",
     "colCommunity": "Cộng đồng",
-    "colPolicies": "Chính sách"
+    "colPolicies": "Chính sách",
+    "colMarkets": "Thị trường",
+    "attrCoingecko": "Vốn hóa và thông tin coin:",
+    "attrAlternative": "Chỉ số Sợ hãi & Tham lam:",
+    "attrFutures": "Dữ liệu phái sinh:"
   },
   "pages": {
     "trade": {
@@ -71,6 +82,7 @@
     "RATE_LIMITED": "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
     "INTERNAL_ERROR": "Máy chủ gặp lỗi, vui lòng thử lại sau.",
     "MARKET_DATA_UNAVAILABLE": "Dữ liệu thị trường tạm thời không khả dụng.",
+    "SOURCE_UNAVAILABLE": "Dữ liệu này tạm thời không khả dụng.",
     "SUBSCRIPTION_LIMIT_REACHED": "Đã đạt giới hạn theo dõi biểu đồ cùng lúc.",
     "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại."
   },
@@ -456,7 +468,9 @@
     "movers": "Biến động",
     "gainers": "Tăng mạnh",
     "losers": "Giảm mạnh",
-    "unavailable": "Dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau."
+    "unavailable": "Dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau.",
+    "trending": "Thịnh hành",
+    "viewMarkets": "Xem thị trường"
   },
   "search": {
     "open": "Tìm kiếm (Ctrl+K)",
@@ -551,7 +565,13 @@
       "ok": "Bình thường",
       "degraded": "Suy giảm",
       "unavailable": "Không thể tải trạng thái hệ thống lúc này.",
-      "updated": "Cập nhật lúc"
+      "updated": "Cập nhật lúc",
+      "sources": "Nguồn dữ liệu",
+      "source": {
+        "catalog": "Dữ liệu thị trường (CoinGecko)",
+        "derivatives": "Phái sinh (Binance Futures)",
+        "sentiment": "Tâm lý thị trường (Sợ hãi & Tham lam)"
+      }
     },
     "home": "Trang chủ",
     "legal": "Pháp lý",
@@ -560,5 +580,257 @@
   },
   "social": {
     "ariaLabel": "{{label}} của Lê Hoàng Chiến"
+  },
+  "sources": {
+    "unavailable": "Tạm thời không khả dụng",
+    "updatedAt": "Cập nhật {{time}}",
+    "status": {
+      "ok": "Bình thường",
+      "stale": "Đang hiển thị dữ liệu đã lưu",
+      "unavailable": "Không khả dụng",
+      "unconfigured": "Chưa cấu hình",
+      "budget_exhausted": "Đã hết hạn mức trong ngày"
+    }
+  },
+  "sentiment": {
+    "title": "Chỉ số Sợ hãi & Tham lam",
+    "gaugeLabel": "Đồng hồ Sợ hãi và Tham lam: {{value}} trên 100",
+    "class": {
+      "EXTREME_FEAR": "Sợ hãi tột độ",
+      "FEAR": "Sợ hãi",
+      "NEUTRAL": "Trung lập",
+      "GREED": "Tham lam",
+      "EXTREME_GREED": "Tham lam tột độ"
+    },
+    "yesterday": "Hôm qua",
+    "lastWeek": "Tuần trước",
+    "chartTitle": "Chỉ số Sợ hãi & Tham lam — 30 ngày",
+    "extremeFearAt": "Sợ hãi tột độ ≤ 25",
+    "extremeGreedAt": "Tham lam tột độ ≥ 75"
+  },
+  "catalog": {
+    "totalCap": "Tổng vốn hóa crypto",
+    "volume24h": "Khối lượng 24h",
+    "range": "Khoảng thời gian",
+    "ranges": {
+      "1D": "1N",
+      "1W": "1T",
+      "1M": "1th",
+      "ALL": "Tất cả"
+    },
+    "collecting": "Đang thu thập dữ liệu từ {{date}}",
+    "stablecoins": "Vốn hóa stablecoin (24h)",
+    "dominance": "Tỷ lệ chiếm lĩnh",
+    "others": "Khác",
+    "derivatives": "Phái sinh (Binance Futures)",
+    "openInterest": "Open interest",
+    "liquidations24h": "Thanh lý 24h",
+    "sampled": "mẫu",
+    "long": "Long",
+    "short": "Short",
+    "funding": "Funding TB (8 giờ)",
+    "longShort": "Long/Short BTC",
+    "breakdown": "Phân rã vốn hóa",
+    "breakdownModes": {
+      "total": "Tổng",
+      "exBtc": "Trừ BTC",
+      "alts": "Altcoin"
+    },
+    "category": {
+      "layer-1": "Layer 1",
+      "layer-2": "Layer 2",
+      "defi": "DeFi",
+      "meme": "Meme",
+      "ai": "AI",
+      "gaming": "Game",
+      "depin": "DePIN",
+      "privacy": "Riêng tư",
+      "rwa": "Tài sản thực (RWA)",
+      "exchange": "Sàn giao dịch",
+      "stablecoin": "Stablecoin"
+    }
+  },
+  "markets": {
+    "breadcrumbMarkets": "Thị trường",
+    "breadcrumbCrypto": "Crypto",
+    "subtitle": "Thị trường crypto",
+    "title": "Tổng quan",
+    "titleMenu": "Chọn trang thị trường",
+    "menu": {
+      "crypto": "Tổng quan crypto",
+      "screener": "Bộ lọc coin",
+      "heatmap": "Bản đồ nhiệt"
+    },
+    "ranking": "Xếp hạng vốn hóa",
+    "viewAll": "Xem tất cả coin trong bộ lọc",
+    "gainers": "Tăng mạnh",
+    "losers": "Giảm mạnh",
+    "collections": "Bộ sưu tập",
+    "table": {
+      "rank": "#",
+      "coin": "Coin",
+      "price": "Giá",
+      "change24h": "24h",
+      "change7d": "7 ngày",
+      "marketCap": "Vốn hóa",
+      "volume": "Khối lượng",
+      "spark": "7 ngày"
+    }
+  },
+  "screener": {
+    "subtitle": "Bộ lọc coin",
+    "presets": "Chọn bộ lọc có sẵn",
+    "tabs": "Nhóm cột",
+    "custom": "Bộ lọc tùy chỉnh",
+    "results_one": "{{count}} kết quả",
+    "results_other": "{{count}} kết quả",
+    "empty": "Không có coin nào khớp với bộ lọc.",
+    "clearFilters": "Xóa bộ lọc",
+    "removeFilter": "Bỏ bộ lọc {{name}}",
+    "tab": {
+      "overview": "Tổng quan",
+      "performance": "Hiệu suất",
+      "technicals": "Kỹ thuật",
+      "valuation": "Định giá",
+      "derivatives": "Phái sinh"
+    },
+    "preset": {
+      "all": "Tất cả coin",
+      "large-cap": "Vốn hóa lớn",
+      "small-cap": "Vốn hóa nhỏ",
+      "most-traded": "Giao dịch nhiều nhất",
+      "top-movers": "Biến động mạnh nhất",
+      "near-52w-high": "Gần đỉnh 52 tuần",
+      "near-52w-low": "Gần đáy 52 tuần",
+      "oversold": "Quá bán",
+      "overbought": "Quá mua",
+      "high-oi": "Open interest cao",
+      "extreme-funding": "Funding cực đoan",
+      "big-liquidations": "Thanh lý lớn",
+      "low-supply": "Cung thấp nhất",
+      "most-expensive": "Đắt nhất"
+    },
+    "filter": {
+      "cap": "Vốn hóa",
+      "ch24": "% 24h",
+      "ch7d": "% 7 ngày",
+      "price": "Giá",
+      "vol": "Khối lượng 24h",
+      "rsi": "RSI",
+      "funding": "Funding",
+      "rating": "Đánh giá kỹ thuật",
+      "cat": "Danh mục",
+      "near": "Biên độ 52 tuần"
+    },
+    "filterValue": {
+      "cap": {
+        "lt100m": "< 100 triệu",
+        "100m-1b": "100 triệu – 1 tỷ",
+        "1b-10b": "1 – 10 tỷ",
+        "gt10b": "> 10 tỷ",
+        "lt1b": "< 1 tỷ"
+      },
+      "ch24": {
+        "gt10": "> +10%",
+        "gt5": "> +5%",
+        "gt0": "> 0%",
+        "lt0": "< 0%",
+        "ltm5": "< −5%",
+        "ltm10": "< −10%"
+      },
+      "ch7d": {
+        "gt10": "> +10%",
+        "gt5": "> +5%",
+        "gt0": "> 0%",
+        "lt0": "< 0%",
+        "ltm5": "< −5%",
+        "ltm10": "< −10%"
+      },
+      "price": {
+        "lt1": "< 1",
+        "1-100": "1 – 100",
+        "gt100": "> 100"
+      },
+      "vol": {
+        "gt1m": "> 1 triệu",
+        "gt10m": "> 10 triệu",
+        "gt100m": "> 100 triệu"
+      },
+      "rsi": {
+        "lt30": "< 30",
+        "30-70": "30 – 70",
+        "gt70": "> 70"
+      },
+      "funding": {
+        "lt0": "< 0",
+        "gt0": "> 0",
+        "extreme": "|funding| ≥ 0,05%"
+      },
+      "near": {
+        "high": "≥ 95% đỉnh",
+        "low": "≤ 105% đáy"
+      }
+    },
+    "rating": {
+      "STRONG_SELL": "Bán mạnh",
+      "SELL": "Bán",
+      "NEUTRAL": "Trung lập",
+      "BUY": "Mua",
+      "STRONG_BUY": "Mua mạnh"
+    },
+    "col": {
+      "coin": "Coin",
+      "price": "Giá",
+      "change24h": "% 24h",
+      "change7d": "% 7 ngày",
+      "change30d": "% 30 ngày",
+      "change1y": "% 1 năm",
+      "marketCap": "Vốn hóa",
+      "volume24h": "Khối lượng 24h",
+      "funding": "Funding",
+      "rsi": "RSI (1D)",
+      "techRating": "Đánh giá KT",
+      "category": "Danh mục",
+      "high52w": "Đỉnh 52 tuần",
+      "low52w": "Đáy 52 tuần",
+      "fromHigh52w": "% so với đỉnh 52 tuần",
+      "maRating": "Đánh giá MA",
+      "oscRating": "Dao động",
+      "sma50": "SMA 50",
+      "sma200": "SMA 200",
+      "fdv": "FDV",
+      "circulating": "Cung lưu hành",
+      "maxSupply": "Cung tối đa",
+      "volMcap": "KL / Vốn hóa",
+      "openInterest": "Open interest",
+      "liquidations": "Thanh lý 24h"
+    }
+  },
+  "heatmap": {
+    "title": "Bản đồ nhiệt crypto",
+    "titleMenu": "Chọn trang thị trường",
+    "size": "Kích thước",
+    "color": "Màu",
+    "group": "Nhóm",
+    "sizeOptions": {
+      "marketCap": "Vốn hóa",
+      "volume": "Khối lượng 24h"
+    },
+    "colorOptions": {
+      "24h": "% 24h",
+      "7d": "% 7 ngày"
+    },
+    "groupOptions": {
+      "none": "Không",
+      "category": "Danh mục"
+    },
+    "legend": "Chú giải màu",
+    "other": "Khác",
+    "tip": {
+      "price": "Giá",
+      "change": "Biến động",
+      "marketCap": "Vốn hóa",
+      "volume": "Khối lượng 24h"
+    }
   }
 }

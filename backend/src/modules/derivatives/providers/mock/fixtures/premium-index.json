@@ -1,0 +1,102 @@
+[
+ {
+  "symbol": "BTCUSDT",
+  "markPrice": "67234.5",
+  "indexPrice": "67234.5",
+  "estimatedSettlePrice": "67234.5",
+  "lastFundingRate": "0.00010000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "ETHUSDT",
+  "markPrice": "3510.25",
+  "indexPrice": "3510.25",
+  "estimatedSettlePrice": "3510.25",
+  "lastFundingRate": "0.00005000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "SOLUSDT",
+  "markPrice": "142.35",
+  "indexPrice": "142.35",
+  "estimatedSettlePrice": "142.35",
+  "lastFundingRate": "0.00060000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "XRPUSDT",
+  "markPrice": "0.5234",
+  "indexPrice": "0.5234",
+  "estimatedSettlePrice": "0.5234",
+  "lastFundingRate": "-0.00020000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "BNBUSDT",
+  "markPrice": "585.1",
+  "indexPrice": "585.1",
+  "estimatedSettlePrice": "585.1",
+  "lastFundingRate": "0.00010000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "DOGEUSDT",
+  "markPrice": "0.12345",
+  "indexPrice": "0.12345",
+  "estimatedSettlePrice": "0.12345",
+  "lastFundingRate": "-0.00090000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "ADAUSDT",
+  "markPrice": "0.4521",
+  "indexPrice": "0.4521",
+  "estimatedSettlePrice": "0.4521",
+  "lastFundingRate": "0.00008000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "LINKUSDT",
+  "markPrice": "14.532",
+  "indexPrice": "14.532",
+  "estimatedSettlePrice": "14.532",
+  "lastFundingRate": "-0.00015000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "1000PEPEUSDT",
+  "markPrice": "0.0123",
+  "indexPrice": "0.0123",
+  "estimatedSettlePrice": "0.0123",
+  "lastFundingRate": "0.00010000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ },
+ {
+  "symbol": "BTCUSDT_261225",
+  "markPrice": "68000.0",
+  "indexPrice": "68000.0",
+  "estimatedSettlePrice": "68000.0",
+  "lastFundingRate": "0.00000000",
+  "interestRate": "0.00010000",
+  "nextFundingTime": 1764403200000,
+  "time": 1764374400000
+ }
+]

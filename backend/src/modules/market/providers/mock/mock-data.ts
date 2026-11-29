@@ -54,18 +54,35 @@ function round(v: number, decimals: number): number {
   return Math.round(v * f) / f;
 }
 
+/**
+ * Daily candles must not depend on the calendar day (the technical rating and RSI of the screener are asserted in
+ * tests): their curve is a function of the distance to the current candle. Two pairs get a deterministic tail so that
+ * the screener presets have data: ADAUSDT falls steadily (RSI < 30, "oversold"), SOLUSDT rises steadily (RSI > 70).
+ */
+const DAILY_BASE_INDEX = 1_000_000;
+const DAILY_TAIL_DAYS = 25;
+function dailyTrend(symbol: string, distance: number): number {
+  const d = Math.min(Math.max(distance, 0), DAILY_TAIL_DAYS);
+  if (symbol === 'ADAUSDT') return 1 + 0.02 * d;
+  if (symbol === 'SOLUSDT') return 1 - 0.015 * d;
+  return 1;
+}
+
 /** Seeded candles for (symbol, interval) ending at the open candle containing `now`. */
 export function generateCandles(symbol: string, interval: Interval, lastPrice: number, limit: number, endOpenTime: number, now: number): Candle[] {
   const ms = INTERVAL_MS[interval];
   const currentOpen = Math.floor(now / ms) * ms;
   const decimals = lastPrice >= 1000 ? 2 : lastPrice >= 10 ? 3 : 6;
+  const daily = interval === '1d';
   const out: Candle[] = [];
   for (let i = limit - 1; i >= 0; i--) {
     const openTime = endOpenTime - i * ms;
-    const k = Math.floor(openTime / ms);
+    // distance (in candles) from the current open candle: 0 = current
+    const distance = Math.round((currentOpen - openTime) / ms);
+    const k = daily ? DAILY_BASE_INDEX - distance : Math.floor(openTime / ms);
     const isCurrent = openTime === currentOpen;
-    const open = priceAt(symbol, interval, k, lastPrice);
-    const close = isCurrent ? lastPrice : priceAt(symbol, interval, k + 1, lastPrice);
+    const open = priceAt(symbol, interval, k, lastPrice) * (daily ? dailyTrend(symbol, distance) : 1);
+    const close = isCurrent ? lastPrice : priceAt(symbol, interval, k + 1, lastPrice) * (daily ? dailyTrend(symbol, distance - 1) : 1);
     const spread = Math.abs(open) * (0.002 + rand(`${symbol}|${interval}|h${k}`) * 0.004);
     const high = Math.max(open, close) + spread;
     const low = Math.min(open, close) - spread * (0.5 + rand(`${symbol}|${interval}|l${k}`));

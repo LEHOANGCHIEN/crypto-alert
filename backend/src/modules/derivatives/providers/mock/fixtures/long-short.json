@@ -1,0 +1,20 @@
+{
+ "BTCUSDT": [
+  {
+   "symbol": "BTCUSDT",
+   "longShortRatio": "1.8400",
+   "longAccount": "0.6479",
+   "shortAccount": "0.3521",
+   "timestamp": 1764374400000
+  }
+ ],
+ "ETHUSDT": [
+  {
+   "symbol": "ETHUSDT",
+   "longShortRatio": "1.5200",
+   "longAccount": "0.6032",
+   "shortAccount": "0.3968",
+   "timestamp": 1764374400000
+  }
+ ]
+}

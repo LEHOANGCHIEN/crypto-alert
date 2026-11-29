@@ -1,4 +1,4 @@
-import { daysSinceYearStart, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatTickMark, priceDirection } from './index';
+import { daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatTickMark, formatUsd, priceDirection } from './index';
 
 describe('format helpers', () => {
   it('prices follow locale (AC-I18N-04)', () => {
@@ -63,5 +63,27 @@ describe('formatGmtOffset / daysSinceYearStart', () => {
     // 2026-12-31 20:00 UTC is already 1 Jan 2027 in Ho Chi Minh City (UTC+7).
     expect(daysSinceYearStart(Date.UTC(2026, 11, 31, 20), 'Asia/Ho_Chi_Minh')).toBe(0);
     expect(daysSinceYearStart(Date.UTC(2026, 11, 31, 20), 'UTC')).toBe(364);
+  });
+});
+
+describe('Phase 7b formatters', () => {
+  it('USD amounts = compact + " USD" (SPEC §4)', () => {
+    expect(formatUsd(1_200_000, 'en')).toBe('1.2M USD');
+    expect(formatUsd(2_040_000_000_000, 'en')).toBe('2T USD');
+    expect(formatUsd(98_080_000_000, 'vi')).toMatch(/^98(,1)?\s?T USD$/);
+  });
+  it('funding rate: fraction per 8 h → signed percent, 4 decimals', () => {
+    expect(formatFundingRate(0.0001, 'en')).toBe('+0.0100%');
+    expect(formatFundingRate(-0.00031, 'vi')).toBe('−0,0310%');
+    expect(formatFundingRate(0, 'en')).toBe('0.0000%');
+    expect(formatFundingRate(0.0000004, 'en')).toBe('0.0000%');
+  });
+  it('fixed decimals and dates follow the locale', () => {
+    expect(formatDecimal(1.84, 2, 'vi')).toBe('1,84');
+    expect(formatDecimal(1.846, 2, 'en')).toBe('1.85');
+    const ms = Date.UTC(2026, 10, 29, 20, 0); // 03:00 on the 30th in Asia/Ho_Chi_Minh
+    expect(formatDate(ms, 'vi', 'Asia/Ho_Chi_Minh')).toBe('30/11/2026');
+    expect(formatDate(ms, 'en', 'Asia/Ho_Chi_Minh')).toBe('11/30/2026');
+    expect(formatDate(ms, 'en', 'UTC')).toBe('11/29/2026');
   });
 });

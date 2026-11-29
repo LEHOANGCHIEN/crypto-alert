@@ -15,6 +15,15 @@ export const envSchema = z
     BINANCE_REST_BASE_URL: z.string().url().default('https://data-api.binance.vision'),
     BINANCE_WS_BASE_URL: z.string().min(1).default('wss://data-stream.binance.vision'),
     MOCK_AUTO_TICK: bool.default(false),
+    CATALOG_PROVIDER: z.enum(['coingecko', 'mock']).default('coingecko'),
+    COINGECKO_API_KEY: z.string().default(''),
+    COINGECKO_BASE_URL: z.string().url().default('https://api.coingecko.com/api/v3'),
+    COINGECKO_DAILY_CALL_BUDGET: z.coerce.number().int().min(0).default(300),
+    DERIVATIVES_PROVIDER: z.enum(['binance-futures', 'mock']).default('binance-futures'),
+    BINANCE_FUTURES_REST_BASE_URL: z.string().url().default('https://fapi.binance.com'),
+    BINANCE_FUTURES_WS_BASE_URL: z.string().min(1).default('wss://fstream.binance.com'),
+    SENTIMENT_PROVIDER: z.enum(['alternative-me', 'mock']).default('alternative-me'),
+    JOBS_ENABLED: bool.default(true),
     ENABLE_TEST_ENDPOINTS: bool.default(false),
     LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
@@ -39,7 +48,13 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return parsed.data;
 }
 
-/** True when the test-support module may be mounted (API.md §3.8). */
+/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider is a mock. */
 export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
-  return raw.ENABLE_TEST_ENDPOINTS === 'true' && raw.MARKET_DATA_PROVIDER === 'mock';
+  return (
+    raw.ENABLE_TEST_ENDPOINTS === 'true' &&
+    raw.MARKET_DATA_PROVIDER === 'mock' &&
+    raw.CATALOG_PROVIDER === 'mock' &&
+    raw.DERIVATIVES_PROVIDER === 'mock' &&
+    raw.SENTIMENT_PROVIDER === 'mock'
+  );
 }

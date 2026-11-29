@@ -1,5 +1,6 @@
-import { IsDefined, IsInt, IsNumber, IsOptional, IsPositive, Max, Min } from 'class-validator';
-import { RequiredEnum, SymbolField } from '../../../common/validators';
+import { IsBoolean, IsDefined, IsInt, IsNumber, IsOptional, IsPositive, Max, Min } from 'class-validator';
+import { RequiredEnum, SymbolField, TextField } from '../../../common/validators';
+import { SOURCE_NAMES, type SourceName } from '../../sources/source.types';
 import { INTERVALS } from '../../market/dto/klines-query.dto';
 import type { Interval } from '../../market/market.types';
 
@@ -23,4 +24,23 @@ export class DisconnectDto {
   @IsInt()
   @IsOptional()
   durationMs?: number;
+}
+
+/** POST /test/sources/state (API.md §3.8) */
+export class SourceStateDto {
+  @RequiredEnum(SOURCE_NAMES) source!: SourceName;
+  @IsBoolean() @IsDefined() failing!: boolean;
+  @IsBoolean() @IsOptional() clearCache?: boolean;
+}
+
+/** POST /test/jobs/run */
+export class RunJobDto {
+  @TextField(1, 64) job!: string;
+}
+
+/** POST /test/market/liquidation */
+export class LiquidationDto {
+  @SymbolField() symbol!: string;
+  @RequiredEnum(['BUY', 'SELL']) side!: 'BUY' | 'SELL';
+  @IsPositive({ context: { code: 'OUT_OF_RANGE' } }) @IsNumber() @IsDefined() usd!: number;
 }

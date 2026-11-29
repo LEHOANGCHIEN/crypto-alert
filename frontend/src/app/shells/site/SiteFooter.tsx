@@ -4,6 +4,12 @@ import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 import { FooterSocial } from '../../../shared/ui/SocialLinks';
 
 const CHARTS_URL = 'https://www.tradingview.com/lightweight-charts/';
+/** Data sources of Phase 7b: attribution required by their terms (docs/DATA-SOURCES.md). */
+const SOURCES = [
+  { id: 'coingecko', url: 'https://www.coingecko.com/', text: 'footer.attrCoingecko', link: 'CoinGecko' },
+  { id: 'alternative', url: 'https://alternative.me/crypto/fear-and-greed-index/', text: 'footer.attrAlternative', link: 'alternative.me' },
+  { id: 'binance-futures', url: 'https://www.binance.com/en/futures', text: 'footer.attrFutures', link: 'Binance Futures' },
+] as const;
 
 /**
  * Full site footer (AC-UI-03, docs/design/v2/01-home.png): brand column + link columns.
@@ -20,8 +26,19 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
       links: [
         { id: 'chart', to: `/chart/${symbol}`, label: 'nav.chart' },
         { id: 'overview', to: `/coin/${symbol}`, label: 'nav.overview' },
+        { id: 'products-screener', to: '/screener', label: 'nav.screener' },
+        { id: 'products-heatmap', to: '/heatmap', label: 'nav.heatmap' },
         { id: 'alerts', to: '/alerts', label: 'nav.alerts' },
         { id: 'notifications', to: '/notifications', label: 'nav.notifications' },
+      ],
+    },
+    {
+      id: 'markets',
+      title: 'footer.colMarkets',
+      links: [
+        { id: 'markets-crypto', to: '/markets/crypto', label: 'nav.crypto' },
+        { id: 'markets-screener', to: '/screener', label: 'nav.screener' },
+        { id: 'markets-heatmap', to: '/heatmap', label: 'nav.heatmap' },
       ],
     },
     {
@@ -60,10 +77,18 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
               {t('footer.chartsLink')}
             </a>
           </p>
+          {SOURCES.map((src) => (
+            <p key={src.id} data-testid={`footer-attribution-${src.id}`}>
+              {t(src.text)}{' '}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid={`footer-link-${src.id}`} className="text-accent hover:underline">
+                {src.link}
+              </a>
+            </p>
+          ))}
           <p data-testid="footer-disclaimer">{t('footer.disclaimer')}</p>
           <p data-testid="footer-copyright">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-5">
           {columns.map((col) => (
             <div key={col.id} data-testid={`footer-col-${col.id}`} className="flex flex-col gap-2">
               <p className="text-meta font-semibold uppercase tracking-wide text-text-faint">{t(col.title)}</p>

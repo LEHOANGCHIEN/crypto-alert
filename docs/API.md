@@ -65,6 +65,7 @@ Examples:
 | `RATE_LIMITED` | 429 | Throttled (`Retry-After` header in seconds) |
 | `INTERNAL_ERROR` | 500 | Unexpected; details logged server-side only |
 | `MARKET_DATA_UNAVAILABLE` | 503 | Provider unreachable / no current price for the symbol; for `kline:subscribe`: global cap of 200 upstream kline streams reached |
+| `SOURCE_UNAVAILABLE` | 503 | An external data source (CoinGecko, Binance Futures, alternative.me) has no cached data yet |
 | `SUBSCRIPTION_LIMIT_REACHED` | — (socket ack only) | `kline:subscribe` when this socket already holds 2 kline subscriptions |
 
 ### 1.3 Field error codes (`details[].code`)
@@ -173,6 +174,18 @@ type NotificationList = { items: Notification[]; unreadCount: number };
 
 type MarketStatus = "connected" | "reconnecting";
 
+type SourceStatus = { provider: string; status: 'ok'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'; lastSuccessAt: string|null; lastErrorCode: string|null };
+type GlobalMarket = { totalMarketCapUsd: number; marketCapChange24hPct: number; totalVolumeUsd: number; volumeChange24hPct: number|null /* vs snapshot 23–25 h old, else null */; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null; stablecoinChange24hPct: number|null; updatedAt: string };
+type GlobalHistoryPoint = { t: number /* epoch ms */; totalMarketCapUsd: number; totalVolumeUsd: number; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null };
+// For coins with a Binance pair, priceUsd and change24hPct are filled from TickerStore at request time (§2.3); the frontend then overlays live ticks.
+type CatalogCoin = { id: string; symbol: string; name: string; rank: number|null; binanceSymbol: string|null; priceUsd: number|null; change24hPct: number|null; change7dPct: number|null; marketCapUsd: number|null; volume24hUsd: number|null; sparkline7d: number[]; categories: string[] };
+type TrendingCoin = { binanceSymbol: string; name: string; rank: number|null };
+type FearGreed = { current: { value: number; classification: FearGreedClass; day: string }; yesterday: number|null; lastWeek: number|null; history: { day: string; value: number }[] /* ascending */ };
+type FearGreedClass = 'EXTREME_FEAR'|'FEAR'|'NEUTRAL'|'GREED'|'EXTREME_GREED';
+type DerivativesSummary = { openInterestUsd: number|null; contractsTracked: number; avgFundingRate: number|null /* fraction per 8h, mean of tracked perps */; liquidations24h: { longUsd: number; shortUsd: number; sampled: true } | null; longShortRatio: { BTCUSDT: number|null; ETHUSDT: number|null }; updatedAt: string|null };
+type TechRating = 'STRONG_SELL'|'SELL'|'NEUTRAL'|'BUY'|'STRONG_BUY';
+type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coingeckoId: string|null; category: string|null; lastPrice: number; change24hPct: number; quoteVolume: number; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; change7dPct: number|null; change30dPct: number|null; change1yPct: number|null; high52w: number|null; low52w: number|null; rsi14: number|null; sma50: number|null; sma200: number|null; techRating: TechRating|null; maRating: TechRating|null; oscRating: TechRating|null; fundingRate: number|null; openInterestUsd: number|null; liquidations24hUsd: number|null };
+
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
   db: "up" | "down";
@@ -181,6 +194,11 @@ type Health = {
     connected: boolean;
     lastMessageAt: string | null; // ISO
     activeStreams: number;
+  };
+  sources: {                   // Phase 7b; does not affect `status`
+    catalog: SourceStatus & { callsToday: number; dailyBudget: number };
+    derivatives: SourceStatus;
+    sentiment: SourceStatus;
   };
   version: string;
   time: string;                // ISO, server now
@@ -255,7 +273,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
-### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** `MARKET_DATA_PROVIDER=mock`; otherwise routes do not exist → `NOT_FOUND`)
+### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
@@ -265,6 +283,42 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 | `POST /test/market/disconnect` | `{ durationMs?: number }` (default 3000) | `{ ok: true }` | Mock goes `reconnecting` for `durationMs`, then `connected` and resumes |
 | `GET /test/market/stats` | — | `{ upstreamStreams: string[], restCalls: { symbols: number, tickers: number, klines: { symbol: string, interval: Interval, limit: number }[] } }` | Inspect subscriptions (e.g. `["!miniTicker@arr","ethusdt@kline_15m"]`, sorted) and provider REST calls since last reset. Note: unsubscribe happens 5 s after a room empties. |
 | `POST /test/worker/reload` | — | `{ activeAlerts: number }` | Clear AlertWorker memory and reload ACTIVE alerts from DB (simulates restart) |
+| `POST /test/sources/state` | `{ source: 'catalog' \| 'derivatives' \| 'sentiment', failing: boolean, clearCache?: boolean }` | `{ ok: true }` | The mock provider of that source throws `HTTP_503` while `failing` is true; `clearCache` deletes that source's cached rows / memory |
+| `POST /test/jobs/run` | `{ job: string }` (names in DATA-SOURCES.md) | `{ ok: true, status: SourceStatus }` | Runs one job now and awaits it; `status` = status of that job's source afterwards |
+| `POST /test/market/liquidation` | `{ symbol: string, side: 'BUY' \| 'SELL', usd: number }` | `{ ok: true }` | Pushes one mock futures force order (a SELL order = a long liquidated) |
+
+`POST /test/reset` additionally: resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
+
+### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
+
+| Method & path | Query | Success | Errors |
+|---|---|---|---|
+| `GET /catalog/global` | — | **200** `GlobalMarket` | `SOURCE_UNAVAILABLE` |
+| `GET /catalog/global/history` | `range` = `1D` \| `1W` \| `1M` \| `ALL` (required) | **200** `GlobalHistoryPoint[]` ascending; ≤ 400 points (bucket-average when more) | `VALIDATION_ERROR` |
+| `GET /catalog/coins` | `limit` int 1–250 (default 100) | **200** `CatalogCoin[]` by rank ascending (coins with a rank only) | `VALIDATION_ERROR`, `SOURCE_UNAVAILABLE` |
+| `GET /catalog/trending` | — | **200** `TrendingCoin[]` (≤ 6, only coins with a Binance pair) | `SOURCE_UNAVAILABLE` |
+
+For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are filled from the `TickerStore` at request time (the frontend then overlays live ticks); CoinGecko values are used only for coins without a pair. `GlobalMarket.volumeChange24hPct` compares with a snapshot 23–25 h old, else `null`.
+
+### 3.10 Sentiment — `/api/v1/sentiment` (public)
+
+| Method & path | Query | Success | Errors |
+|---|---|---|---|
+| `GET /sentiment/fear-greed` | `days` int 1–60 (default 30) | **200** `FearGreed` (`history` ascending) | `VALIDATION_ERROR`, `SOURCE_UNAVAILABLE` |
+
+### 3.11 Derivatives — `/api/v1/derivatives` (public)
+
+| Method & path | Success | Errors |
+|---|---|---|
+| `GET /derivatives/summary` | **200** `DerivativesSummary` | `SOURCE_UNAVAILABLE` |
+
+`liquidations24h.sampled` is always `true`: the Binance force-order stream pushes at most one order per symbol per second, so totals are a sample.
+
+### 3.12 Screener — `/api/v1/screener` (public)
+
+| Method & path | Success | Errors |
+|---|---|---|
+| `GET /screener` | **200** `{ rows: ScreenerRow[]; updatedAt: string }` — one row per TRADING USDT pair; works even when every non-Binance source is down (their fields are `null`); cached in memory 30 s | `MARKET_DATA_UNAVAILABLE` |
 
 ## 4. Socket.IO
 
@@ -320,3 +374,6 @@ Missed notifications: on every socket `connect` (first connect and every reconne
 | `details[].code` | `validation.<CODE>` with interpolation `{{min}}`, `{{max}}`; field label from `fields.<field>` |
 | Notification `ALERT_TRIGGERED` | `notifications.ALERT_TRIGGERED.ABOVE` / `.BELOW` with `{{symbol}}`, `{{targetPrice}}`, `{{triggeredPrice}}` (numbers pre-formatted by locale helpers) |
 | `market:status` | `market.status.connected` / `market.status.reconnecting` |
+| `SOURCE_UNAVAILABLE` | `errors.SOURCE_UNAVAILABLE` (sections use the translated "Temporarily unavailable" state, `data-testid="source-unavailable"`) |
+| `SourceStatus.status` | `sources.status.ok` / `.stale` / `.unavailable` / `.unconfigured` / `.budget_exhausted` |
+| `FearGreedClass`, `TechRating` | `sentiment.class.<CLASS>`, `screener.rating.<RATING>` |

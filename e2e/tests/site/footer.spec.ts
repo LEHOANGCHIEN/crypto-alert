@@ -46,6 +46,7 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(link).toHaveAttribute('aria-label', `${label} of Lê Hoàng Chiến`);
+    await expect(link.locator(`svg[data-icon="${id}"]`)).toHaveCount(1);
     const box = (await link.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(32);
     expect(box.height).toBeGreaterThanOrEqual(32);
@@ -63,6 +64,7 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(link).toContainText(label);
+    await expect(link.locator(`svg[data-icon="${id}"]`)).toHaveCount(1);
   }
   await page.goto('/');
 

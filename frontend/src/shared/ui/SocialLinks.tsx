@@ -1,31 +1,28 @@
 import { useTranslation } from 'react-i18next';
+import linkedinSvg from 'bootstrap-icons/icons/linkedin.svg?raw';
 import { siFacebook, siGithub, siInstagram, siReddit, siThreads, siX } from 'simple-icons';
 import { SOCIAL_LINKS, type SocialId, type SocialLink } from '../config/social';
 
-// Brand icons come from the CC0 `simple-icons` package. LinkedIn is not in the package, so it (like any missing
-// brand) gets a neutral generic link icon — never a hand-drawn logo.
-const ICON_PATHS: Partial<Record<SocialId, string>> = {
-  facebook: siFacebook.path,
-  github: siGithub.path,
-  instagram: siInstagram.path,
-  x: siX.path,
-  reddit: siReddit.path,
-  threads: siThreads.path,
+// Brand icons come from the CC0 `simple-icons` package; LinkedIn (removed from simple-icons in v14) comes from the
+// MIT `bootstrap-icons` package. Never hand-draw a brand logo.
+type Icon = { path: string; viewBox: string };
+const fromSvg = (svg: string): Icon => ({ path: /<path[^>]*\sd="([^"]+)"/.exec(svg)![1], viewBox: /viewBox="([^"]+)"/.exec(svg)![1] });
+const simple = (path: string): Icon => ({ path, viewBox: '0 0 24 24' });
+const ICONS: Record<SocialId, Icon> = {
+  facebook: simple(siFacebook.path),
+  github: simple(siGithub.path),
+  linkedin: fromSvg(linkedinSvg),
+  instagram: simple(siInstagram.path),
+  x: simple(siX.path),
+  reddit: simple(siReddit.path),
+  threads: simple(siThreads.path),
 };
 
 function SocialIcon({ id }: { id: SocialId }) {
-  const path = ICON_PATHS[id];
-  if (path) {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor">
-        <path d={path} />
-      </svg>
-    );
-  }
+  const icon = ICONS[id];
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
-      <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+    <svg aria-hidden="true" data-icon={id} viewBox={icon.viewBox} className="h-5 w-5 shrink-0" fill="currentColor">
+      <path d={icon.path} />
     </svg>
   );
 }

@@ -1,0 +1,60 @@
+{
+ "coins": [
+  {
+   "item": {
+    "id": "pepe",
+    "name": "Pepe",
+    "symbol": "PEPE",
+    "market_cap_rank": 25
+   }
+  },
+  {
+   "item": {
+    "id": "solana",
+    "name": "Solana",
+    "symbol": "SOL",
+    "market_cap_rank": 7
+   }
+  },
+  {
+   "item": {
+    "id": "dogecoin",
+    "name": "Dogecoin",
+    "symbol": "DOGE",
+    "market_cap_rank": 9
+   }
+  },
+  {
+   "item": {
+    "id": "chainlink",
+    "name": "Chainlink",
+    "symbol": "LINK",
+    "market_cap_rank": 11
+   }
+  },
+  {
+   "item": {
+    "id": "ripple",
+    "name": "XRP",
+    "symbol": "XRP",
+    "market_cap_rank": 6
+   }
+  },
+  {
+   "item": {
+    "id": "cardano",
+    "name": "Cardano",
+    "symbol": "ADA",
+    "market_cap_rank": 10
+   }
+  },
+  {
+   "item": {
+    "id": "ethereum",
+    "name": "Ethereum",
+    "symbol": "ETH",
+    "market_cap_rank": 2
+   }
+  }
+ ]
+}

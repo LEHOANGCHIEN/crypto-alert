@@ -44,13 +44,25 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('nav-overview-label')).toHaveText('Tổng quan coin');
   await expect(page.getByTestId('nav-alerts-label')).toHaveText('Cảnh báo giá');
   await expect(page.getByTestId('nav-notifications-label')).toHaveText('Thông báo');
-  await expect(panel.locator('a')).toHaveCount(4);
-  await expect(panel.locator('a svg')).toHaveCount(4);
+  // 7b: Products also lists Screener and Heatmap (4 → 6 items).
+  await expect(page.getByTestId('nav-screener-label')).toHaveText('Bộ lọc coin');
+  await expect(page.getByTestId('nav-heatmap-label')).toHaveText('Bản đồ nhiệt');
+  await expect(page.getByTestId('nav-screener')).toHaveAttribute('href', '/screener');
+  await expect(page.getByTestId('nav-heatmap')).toHaveAttribute('href', '/heatmap');
+  await expect(panel.locator('a')).toHaveCount(6);
+  await expect(panel.locator('a svg')).toHaveCount(6);
   await expect(page.getByTestId('nav-chart')).toContainText('Biểu đồ nến toàn màn hình');
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/BTCUSDT');
   await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/coin/BTCUSDT');
   await expect(page.getByTestId('nav-alerts')).toHaveAttribute('href', '/alerts');
   await expect(page.getByTestId('nav-notifications')).toHaveAttribute('href', '/notifications');
+  // 7b: the Markets menu lists Crypto overview, Screener and Heatmap.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('nav-markets').click();
+  const markets = page.getByTestId('nav-markets-panel');
+  await expect(markets.locator('a')).toHaveCount(3);
+  await expect(page.getByTestId('nav-markets-crypto-label')).toHaveText('Tổng quan crypto');
+  await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   // Keyboard reachable: focus the trigger, Enter opens the panel with focusable links.

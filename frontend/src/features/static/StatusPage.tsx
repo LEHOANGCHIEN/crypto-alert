@@ -53,6 +53,34 @@ export function StatusPage() {
           ))}
         </Card>
       )}
+      {h && (
+        <section data-testid="sys-sources" className="flex flex-col gap-2">
+          <h2 className="text-section font-semibold text-text">{t('static.status.sources')}</h2>
+          <Card className="divide-y divide-border">
+            {(['catalog', 'derivatives', 'sentiment'] as const).map((name) => {
+              const s = h.sources[name];
+              return (
+                <div key={name} data-testid={`sys-source-${name}`} data-status={s.status} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                  <span>
+                    {t(`static.status.source.${name}`)} <span className="text-meta text-text-faint">({s.provider})</span>
+                  </span>
+                  <span className="flex items-center gap-4 font-mono">
+                    <span data-testid={`sys-source-${name}-status`} className="text-text">{t(`sources.status.${s.status}`)}</span>
+                    <span data-testid={`sys-source-${name}-updated`} className="text-text-muted">
+                      {s.lastSuccessAt ? fmt.dateTime(Date.parse(s.lastSuccessAt)) : t('static.status.never')}
+                    </span>
+                    {s.lastErrorCode && (
+                      <span data-testid={`sys-source-${name}-error`} className="text-meta text-text-faint">
+                        {s.lastErrorCode}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </Card>
+        </section>
+      )}
       {health.dataUpdatedAt > 0 && (
         <p className="text-meta text-text-faint">
           {t('static.status.updated')}{' '}
