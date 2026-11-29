@@ -62,7 +62,7 @@ export function ScreenerTable({ rows, tab, sort, dir, onSort, symbols, empty }: 
       columns={columns}
       rows={rows}
       rowKey={(r) => r.symbol}
-      rowHref={(r) => `/coin/${r.symbol}`}
+      rowHref={(r) => `/symbols/${r.symbol}`}
       sort={{ id: sort, dir }}
       onSort={(id) => onSort(id as SortId)}
       empty={empty}

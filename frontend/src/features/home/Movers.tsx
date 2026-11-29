@@ -19,7 +19,7 @@ const DIRECTION_CLASS = { up: 'text-up', down: 'text-down', flat: 'text-text-mut
 
 /**
  * Movers: Gainers / Losers (top 6 USDT pairs by 24h change %) and Trending (`GET /catalog/trending`, live price and change);
- * each row links to `/coin/<SYMBOL>` (AC-SITE-01, AC-OVW-07).
+ * each row links to `/symbols/<SYMBOL>` (AC-SITE-01, AC-OVW-07).
  */
 export function Movers() {
   const { t } = useTranslation();
@@ -64,7 +64,7 @@ export function Movers() {
           {rows.map(({ info, ticker }) => {
             const dir = priceDirection(ticker.priceChangePercent);
             return (
-              <Link key={info.symbol} to={`/coin/${info.symbol}`} data-testid={`mover-row-${info.symbol}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+              <Link key={info.symbol} to={`/symbols/${info.symbol}`} data-testid={`mover-row-${info.symbol}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
                 <CoinAvatar baseAsset={info.baseAsset} size="lg" />
                 <div className="flex flex-1 flex-col leading-tight">
                   <span className="text-section font-semibold text-text">{info.symbol}</span>

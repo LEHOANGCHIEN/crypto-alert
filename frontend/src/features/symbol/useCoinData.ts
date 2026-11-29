@@ -3,7 +3,7 @@ import { request } from '../../shared/api/http';
 import type { Candle } from '../../shared/api/types';
 import type { KlineQuery } from './lib/ranges';
 
-/** Klines of one coin-page query. Key: `['klines', symbol, interval, limit]` (extends the fixed key of frontend/CONTEXT.md). */
+/** Klines of one symbol-page query. Key: `['klines', symbol, interval, limit]` (extends the fixed key of frontend/CONTEXT.md). */
 const fetchKlines = (symbol: string, q: KlineQuery) =>
   request<Candle[]>('GET', `/market/klines?symbol=${encodeURIComponent(symbol)}&interval=${q.interval}&limit=${q.limit}`, undefined, { auth: false });
 

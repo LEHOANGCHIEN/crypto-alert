@@ -25,7 +25,7 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
       title: 'footer.products',
       links: [
         { id: 'chart', to: `/chart/${symbol}`, label: 'nav.chart' },
-        { id: 'overview', to: `/coin/${symbol}`, label: 'nav.overview' },
+        { id: 'overview', to: `/symbols/${symbol}`, label: 'nav.overview' },
         { id: 'products-screener', to: '/screener', label: 'nav.screener' },
         { id: 'products-heatmap', to: '/heatmap', label: 'nav.heatmap' },
         { id: 'alerts', to: '/alerts', label: 'nav.alerts' },

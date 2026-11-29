@@ -834,5 +834,150 @@
       "marketCap": "Vốn hóa",
       "volume": "Khối lượng 24h"
     }
+  },
+  "symbol": {
+    "breadcrumbMarkets": "Thị trường",
+    "breadcrumbCrypto": "Tiền mã hóa",
+    "pairLine": "{{symbol}} · Binance Spot",
+    "trading": "Đang giao dịch",
+    "watchlist": "Theo dõi",
+    "createAlert": "Tạo cảnh báo",
+    "openChart": "Mở siêu biểu đồ",
+    "tabs": {
+      "label": "Các mục của cặp",
+      "overview": "Tổng quan",
+      "technicals": "Kỹ thuật",
+      "seasonals": "Mùa vụ",
+      "pairs": "Cặp giao dịch",
+      "derivatives": "Phái sinh"
+    },
+    "chartMode": {
+      "label": "Loại biểu đồ",
+      "price": "Giá",
+      "cap": "Vốn hóa",
+      "capRangeHint": "Lịch sử vốn hóa chỉ có tối đa 1 năm"
+    },
+    "ranges": {
+      "24h": "24h",
+      "1W": "1T",
+      "1M": "1th",
+      "3M": "3th",
+      "6M": "6th",
+      "YTD": "YTD",
+      "1Y": "1N",
+      "5Y": "5N",
+      "10Y": "10N",
+      "All": "Tất cả"
+    },
+    "stats": {
+      "title": "Số liệu chính",
+      "marketCap": "Vốn hóa",
+      "fdv": "Vốn hóa pha loãng (FDV)",
+      "volume24h": "Khối lượng 24h (USDT)",
+      "supply": "Cung lưu hành / tối đa",
+      "ath": "Đỉnh lịch sử (ATH)",
+      "high52": "Đỉnh 52 tuần",
+      "low52": "Đáy 52 tuần",
+      "high24": "Cao nhất 24h",
+      "low24": "Thấp nhất 24h",
+      "openInterest": "Open interest",
+      "funding": "Funding rate"
+    },
+    "project": {
+      "title": "Thông tin dự án",
+      "none": "Không có thông tin dự án cho cặp này",
+      "category": "Danh mục",
+      "hashing": "Thuật toán băm",
+      "genesis": "Ngày khởi tạo",
+      "website": "Website",
+      "sourceCode": "Mã nguồn",
+      "explorer": "Explorer",
+      "whitepaper": "Whitepaper",
+      "readMore": "Xem thêm",
+      "readLess": "Thu gọn",
+      "attribution": "Dữ liệu: CoinGecko"
+    },
+    "technicals": {
+      "title": "Kỹ thuật",
+      "interval": "Khung thời gian",
+      "oscillators": "Dao động",
+      "summary": "Tổng hợp",
+      "movingAverages": "Đường trung bình",
+      "counts": "Bán {{sell}} · Trung lập {{neutral}} · Mua {{buy}}",
+      "details": "Xem bảng chỉ báo chi tiết",
+      "notEnough": "Chưa đủ dữ liệu",
+      "name": "Tên",
+      "params": "Tham số",
+      "value": "Giá trị",
+      "action": "Tín hiệu",
+      "actions": {
+        "BUY": "Mua",
+        "NEUTRAL": "Trung lập",
+        "SELL": "Bán"
+      }
+    },
+    "derivatives": {
+      "openInterest": "Open interest",
+      "liquidations24h": "Thanh lý 24h",
+      "days30": "30 ngày",
+      "oi30": "Open interest — 30 ngày",
+      "funding30": "Funding rate — 30 ngày (trung bình ngày)",
+      "ratio30": "Tỷ lệ tài khoản Long/Short — 30 ngày",
+      "liq7": "Thanh lý — 7 ngày",
+      "currentFunding": "Funding hiện tại",
+      "nextFunding": "kỳ tiếp theo sau",
+      "source": "Nguồn: Binance Futures",
+      "noFutures": "Cặp này không có thị trường futures"
+    },
+    "seasonals": {
+      "title": "Mùa vụ",
+      "year": "Năm",
+      "average": "Trung bình",
+      "positive": "Tháng dương %",
+      "none": "Chưa đủ lịch sử",
+      "partial": "Tháng đang diễn ra",
+      "note": "Lợi suất theo tháng (%), tháng theo giờ UTC. * = tháng đang diễn ra (không tính vào thống kê).",
+      "months": {
+        "1": "T1",
+        "2": "T2",
+        "3": "T3",
+        "4": "T4",
+        "5": "T5",
+        "6": "T6",
+        "7": "T7",
+        "8": "T8",
+        "9": "T9",
+        "10": "T10",
+        "11": "T11",
+        "12": "T12"
+      }
+    },
+    "pairs": {
+      "pair": "Cặp",
+      "price": "Giá gần nhất",
+      "change": "Thay đổi 24h",
+      "volumeQuote": "KL 24h (đồng định giá)",
+      "volumeUsdt": "KL 24h (USDT)"
+    },
+    "sidebar": {
+      "watchlist": "Danh sách theo dõi",
+      "loginPrompt": "Đăng nhập để xem danh sách theo dõi tại đây.",
+      "login": "Đăng nhập",
+      "volumeTitle": "Khối lượng hôm nay so với TB 30 ngày",
+      "today": "Hôm nay",
+      "average": "TB 30 ngày"
+    },
+    "faq": {
+      "title": "Câu hỏi thường gặp về {{name}}",
+      "what": "{{name}} là gì?",
+      "price": "Giá {{name}} hôm nay là bao nhiêu?",
+      "priceAnswer": "Giá {{name}} hôm nay là {{price}} {{quote}} ({{change}} trong 24 giờ).",
+      "supply": "Nguồn cung tối đa của {{name}} là bao nhiêu?",
+      "supplyAnswer": "Nguồn cung tối đa của {{name}} là {{supply}} {{symbol}}.",
+      "ath": "Đỉnh lịch sử của {{name}} là bao nhiêu?",
+      "athAnswer": "Đỉnh lịch sử của {{name}} là {{ath}} USD (hiện {{change}} so với đỉnh).",
+      "cap": "Vốn hóa hiện tại của {{name}}?",
+      "capAnswer": "Vốn hóa hiện tại của {{name}} là {{cap}}."
+    }
   }
 }

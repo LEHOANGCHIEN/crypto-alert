@@ -834,5 +834,150 @@
       "marketCap": "Market cap",
       "volume": "Volume 24h"
     }
+  },
+  "symbol": {
+    "breadcrumbMarkets": "Markets",
+    "breadcrumbCrypto": "Crypto",
+    "pairLine": "{{symbol}} · Binance Spot",
+    "trading": "Trading",
+    "watchlist": "Watchlist",
+    "createAlert": "Create alert",
+    "openChart": "Open Supercharts",
+    "tabs": {
+      "label": "Symbol sections",
+      "overview": "Overview",
+      "technicals": "Technicals",
+      "seasonals": "Seasonals",
+      "pairs": "Pairs",
+      "derivatives": "Derivatives"
+    },
+    "chartMode": {
+      "label": "Chart type",
+      "price": "Price",
+      "cap": "Market cap",
+      "capRangeHint": "Market cap history is available for up to 1 year"
+    },
+    "ranges": {
+      "24h": "24h",
+      "1W": "1W",
+      "1M": "1M",
+      "3M": "3M",
+      "6M": "6M",
+      "YTD": "YTD",
+      "1Y": "1Y",
+      "5Y": "5Y",
+      "10Y": "10Y",
+      "All": "All"
+    },
+    "stats": {
+      "title": "Key stats",
+      "marketCap": "Market cap",
+      "fdv": "Fully diluted valuation (FDV)",
+      "volume24h": "24h volume (USDT)",
+      "supply": "Circulating / max supply",
+      "ath": "All-time high (ATH)",
+      "high52": "52-week high",
+      "low52": "52-week low",
+      "high24": "24h high",
+      "low24": "24h low",
+      "openInterest": "Open interest",
+      "funding": "Funding rate"
+    },
+    "project": {
+      "title": "Project info",
+      "none": "No project information for this pair",
+      "category": "Category",
+      "hashing": "Hashing algorithm",
+      "genesis": "Genesis date",
+      "website": "Website",
+      "sourceCode": "Source code",
+      "explorer": "Explorer",
+      "whitepaper": "Whitepaper",
+      "readMore": "Read more",
+      "readLess": "Show less",
+      "attribution": "Data: CoinGecko"
+    },
+    "technicals": {
+      "title": "Technicals",
+      "interval": "Timeframe",
+      "oscillators": "Oscillators",
+      "summary": "Summary",
+      "movingAverages": "Moving averages",
+      "counts": "Sell {{sell}} · Neutral {{neutral}} · Buy {{buy}}",
+      "details": "Detailed indicators",
+      "notEnough": "Not enough data",
+      "name": "Name",
+      "params": "Parameters",
+      "value": "Value",
+      "action": "Action",
+      "actions": {
+        "BUY": "Buy",
+        "NEUTRAL": "Neutral",
+        "SELL": "Sell"
+      }
+    },
+    "derivatives": {
+      "openInterest": "Open interest",
+      "liquidations24h": "Liquidations 24h",
+      "days30": "30 days",
+      "oi30": "Open interest — 30 days",
+      "funding30": "Funding rate — 30 days (daily average)",
+      "ratio30": "Long/short account ratio — 30 days",
+      "liq7": "Liquidations — 7 days",
+      "currentFunding": "Current funding",
+      "nextFunding": "next in",
+      "source": "Source: Binance Futures",
+      "noFutures": "No futures market for this pair"
+    },
+    "seasonals": {
+      "title": "Seasonals",
+      "year": "Year",
+      "average": "Average",
+      "positive": "Positive months %",
+      "none": "Not enough history yet",
+      "partial": "Month in progress",
+      "note": "Monthly return in %, UTC months. * = month in progress (left out of the statistics).",
+      "months": {
+        "1": "Jan",
+        "2": "Feb",
+        "3": "Mar",
+        "4": "Apr",
+        "5": "May",
+        "6": "Jun",
+        "7": "Jul",
+        "8": "Aug",
+        "9": "Sep",
+        "10": "Oct",
+        "11": "Nov",
+        "12": "Dec"
+      }
+    },
+    "pairs": {
+      "pair": "Pair",
+      "price": "Last price",
+      "change": "24h change",
+      "volumeQuote": "24h volume (quote)",
+      "volumeUsdt": "24h volume (USDT)"
+    },
+    "sidebar": {
+      "watchlist": "Watchlist",
+      "loginPrompt": "Log in to see your watchlist here.",
+      "login": "Log in",
+      "volumeTitle": "Volume today vs 30-day average",
+      "today": "Today",
+      "average": "30d avg"
+    },
+    "faq": {
+      "title": "Frequently asked questions about {{name}}",
+      "what": "What is {{name}}?",
+      "price": "What is the price of {{name}} today?",
+      "priceAnswer": "The price of {{name}} today is {{price}} {{quote}} ({{change}} in 24 hours).",
+      "supply": "What is the max supply of {{name}}?",
+      "supplyAnswer": "The max supply of {{name}} is {{supply}} {{symbol}}.",
+      "ath": "What is the all-time high of {{name}}?",
+      "athAnswer": "The all-time high of {{name}} is {{ath}} USD ({{change}} from it today).",
+      "cap": "What is the market cap of {{name}}?",
+      "capAnswer": "The market cap of {{name}} is {{cap}}."
+    }
   }
 }
