@@ -257,6 +257,16 @@ test('AC-OVW-06 market cap breakdown and Fear & Greed chart', async ({ page, req
   await expect(page.getByTestId('fg-chart-value')).toHaveText(String(fg.current.value));
   await expect(page.getByTestId('fg-chart-class')).toHaveText('Sợ hãi tột độ');
   expect(fg.history).toHaveLength(30);
+
+  // 7c: fewer than 2 history points → the same "Collecting data since" note as AC-OVW-02 (not "Temporarily unavailable").
+  await request.post('/api/v1/test/sources/state', { data: { source: 'catalog', failing: false, clearCache: true } });
+  await request.post('/api/v1/test/jobs/run', { data: { job: 'catalog-global' } });
+  const snap = await api<Point[]>(request, '/catalog/global/history?range=1M');
+  expect(snap).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByTestId('breakdown-collecting')).toHaveText(`Đang thu thập dữ liệu từ ${vi.dateTime(snap[0].t).slice(0, 10)}`);
+  await expect(page.getByTestId('breakdown-chart')).toHaveCount(0);
+  await expect(page.getByTestId('breakdown-card').getByTestId('source-unavailable')).toHaveCount(0);
 });
 
 test('AC-OVW-07 home v2 widgets, menus, footer and search', async ({ page, request }) => {

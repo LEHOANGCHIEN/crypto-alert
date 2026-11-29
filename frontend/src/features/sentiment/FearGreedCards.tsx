@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '../../shared/format/useFormat';
 import { Card } from '../../shared/ui/Card';
 import { Gauge } from '../../shared/ui/Gauge';
 import { Pill } from '../../shared/ui/Pill';
@@ -65,6 +66,7 @@ export function FearGreedChartCard() {
 /** Market cap breakdown: Total / Excluding BTC / Altcoins over the 1M history (AC-OVW-06). */
 export function BreakdownCard() {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const [mode, setMode] = useState<BreakdownMode>('total');
   const q = useGlobalHistory('1M');
   const modes: BreakdownMode[] = ['total', 'exBtc', 'alts'];
@@ -81,7 +83,15 @@ export function BreakdownCard() {
         </div>
       </div>
       <div className="relative h-60 w-full">
-        {q.isError || (q.isSuccess && q.data.length < 2) ? <SourceUnavailable className="h-full" /> : q.data ? <BreakdownChart points={q.data} mode={mode} /> : null}
+        {q.isError ? (
+          <SourceUnavailable className="h-full" />
+        ) : q.isSuccess && q.data.length < 2 ? (
+          <p data-testid="breakdown-collecting" className="flex h-full items-center justify-center text-center text-body text-text-muted">
+            {t('catalog.collecting', { date: q.data.length === 0 ? '—' : fmt.date(q.data[0].t) })}
+          </p>
+        ) : q.data ? (
+          <BreakdownChart points={q.data} mode={mode} />
+        ) : null}
       </div>
       <UpdatedAt source="catalog" />
     </Card>
