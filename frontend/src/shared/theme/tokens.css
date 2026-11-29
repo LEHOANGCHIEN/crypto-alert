@@ -80,6 +80,7 @@
   --spacing-auth-content: 520px;
   --spacing-auth-group: 1120px;
   --spacing-auth-gap: 80px;
+  --spacing-side-column: 21rem;
   --spacing-dialog: 70vh;
   --spacing-table: 70vh;
   --spacing-heatmap: max(28rem, calc(100vh - 11rem));

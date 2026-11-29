@@ -23,6 +23,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Main column + fixed side column (home overview, /markets/crypto); width from the --spacing-side-column token. */
+@utility grid-cols-main-side {
+  grid-template-columns: minmax(0, 1fr) var(--spacing-side-column);
+}
+
 /* Footer: brand column + link columns (token-based utility, no arbitrary value in components). */
 @utility grid-cols-footer {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 2.6fr);
