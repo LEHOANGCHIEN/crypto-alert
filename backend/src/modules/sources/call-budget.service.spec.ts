@@ -70,4 +70,14 @@ describe('CallBudgetService (daily CoinGecko budget guard)', () => {
     await svc.reset();
     expect(await svc.callsToday()).toBe(0);
   });
+
+  it('a restart on a day whose budget is already used up keeps the catalog `budget_exhausted`', async () => {
+    const { svc, store, registry } = setup(2);
+    const day = new Date().toISOString().slice(0, 10);
+    store.counts.set(`coingecko|${day}`, 2);
+    store.counts.set(`coingecko|2026-11-29`, 2);
+    await svc.onModuleInit();
+    registry.success('catalog', new Date()); // CatalogService.onModuleInit with a cached snapshot
+    expect(registry.get('catalog').status).toBe('budget_exhausted');
+  });
 });

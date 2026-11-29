@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env';
 import { PrismaCallCounterStore, type CallCounterStore } from './call-counter.store';
@@ -15,7 +15,7 @@ export const BUDGET_EXHAUSTED = 'BUDGET_EXHAUSTED';
  * catalog status becomes `budget_exhausted` (cached data keeps being served).
  */
 @Injectable()
-export class CallBudgetService {
+export class CallBudgetService implements OnModuleInit {
   private readonly budget: number;
 
   constructor(
@@ -25,6 +25,15 @@ export class CallBudgetService {
     @Inject(CLOCK) private readonly now: () => Date,
   ) {
     this.budget = config.get('COINGECKO_DAILY_CALL_BUDGET', { infer: true });
+  }
+
+  /** After a restart on a day whose budget is already used up, the catalog stays `budget_exhausted`. */
+  async onModuleInit(): Promise<void> {
+    try {
+      if ((await this.callsToday()) >= this.budget) this.registry.budgetExhausted('catalog');
+    } catch {
+      /* db not ready: consume() flags it later */
+    }
   }
 
   get dailyBudget(): number {

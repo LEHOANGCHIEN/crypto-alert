@@ -57,11 +57,23 @@ describe('SourceStatusRegistry', () => {
     const r = new SourceStatusRegistry(config(mockEnv));
     r.budgetExhausted('catalog');
     expect(r.get('catalog').status).toBe('budget_exhausted');
+    r.success('catalog'); // the same UTC day: still exhausted
+    expect(r.get('catalog').status).toBe('budget_exhausted');
+    jest.useFakeTimers().setSystemTime(Date.now() + 25 * 3_600_000);
     r.success('catalog'); // the next UTC day a call goes through again
+    jest.useRealTimers();
     expect(r.get('catalog').status).toBe('ok');
     r.budgetExhausted('catalog');
     r.reset('catalog');
     expect(r.get('catalog').status).toBe('ok');
+  });
+
+  it('a success never clears the boot-time `unconfigured` block (cache present, no key)', () => {
+    const r = new SourceStatusRegistry(config({ ...mockEnv, CATALOG_PROVIDER: 'coingecko' }));
+    r.success('catalog', new Date()); // what CatalogService.onModuleInit does when a cached snapshot exists
+    expect(r.get('catalog').status).toBe('unconfigured');
+    r.budgetExhausted('catalog');
+    expect(r.get('catalog').status).toBe('unconfigured');
   });
 
   it('get returns a copy', () => {

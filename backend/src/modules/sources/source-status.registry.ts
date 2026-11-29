@@ -9,6 +9,8 @@ type State = {
   blocked: 'unconfigured' | 'budget_exhausted' | null;
   /** `unconfigured` from boot (missing key) survives a test reset. */
   bootBlocked: 'unconfigured' | null;
+  /** UTC day (YYYY-MM-DD) on which `budget_exhausted` was set; it only ends on a later UTC day. */
+  budgetDay: string | null;
   /** Failing jobs of this source by job key; a source is `ok` again when every key has succeeded after its last failure. */
   failures: Map<string, Failure>;
   lastSuccessAt: string | null;
@@ -16,6 +18,7 @@ type State = {
 };
 
 const DEFAULT_KEY = 'default';
+const utcDay = (): string => new Date().toISOString().slice(0, 10);
 
 /** Per-source status shown in `/health` → `sources` and on `/status` (ARCHITECTURE §1). */
 @Injectable()
@@ -35,7 +38,7 @@ export class SourceStatusRegistry {
   }
 
   private initial(provider: string): State {
-    return { provider, blocked: null, bootBlocked: null, failures: new Map(), lastSuccessAt: null, lastErrorCode: null };
+    return { provider, blocked: null, bootBlocked: null, budgetDay: null, failures: new Map(), lastSuccessAt: null, lastErrorCode: null };
   }
 
   get(name: SourceName): SourceStatus {
@@ -54,7 +57,11 @@ export class SourceStatusRegistry {
   success(name: SourceName, at: Date = new Date(), key: string = DEFAULT_KEY): void {
     const s = this.states.get(name)!;
     s.failures.delete(key);
-    s.blocked = null;
+    // A boot-time block (`unconfigured`) never ends by a success; `budget_exhausted` ends only on a later UTC day.
+    if (s.blocked === 'budget_exhausted' && s.budgetDay !== utcDay()) {
+      s.blocked = null;
+      s.budgetDay = null;
+    }
     s.lastSuccessAt = at.toISOString();
     if (s.failures.size === 0) s.lastErrorCode = null;
     this.changed();
@@ -76,7 +83,10 @@ export class SourceStatusRegistry {
   }
 
   budgetExhausted(name: SourceName): void {
-    this.states.get(name)!.blocked = 'budget_exhausted';
+    const s = this.states.get(name)!;
+    if (s.blocked === 'unconfigured') return;
+    s.blocked = 'budget_exhausted';
+    s.budgetDay = utcDay();
     this.changed();
   }
 
