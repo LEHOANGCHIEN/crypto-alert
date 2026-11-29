@@ -92,7 +92,7 @@ test('AC-SCR-01 screener tabs, columns and live prices', async ({ page, request 
 
   // Clicking a row opens the coin page.
   await page.getByTestId('screener-table-row-SOLUSDT').click();
-  await expect(page).toHaveURL(/\/coin\/SOLUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/SOLUSDT$/);
 
   // 390×844: the table scrolls inside its container (Coin column sticky), the page does not.
   await page.setViewportSize({ width: 390, height: 844 });

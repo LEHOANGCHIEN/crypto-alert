@@ -3,14 +3,16 @@ import { resetApp } from '../../helpers/reset';
 import { loginViaUi } from '../../helpers/auth';
 import { pinOpenCandle, pushTick, lastPrice, left, viPrice, type Candle, type Ticker } from '../../helpers/market';
 import { pricePrecision, round, viDateTime } from '../../helpers/alerts';
+import { vi } from '../../helpers/markets';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
 const signed = (v: number, d = 2) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${viPrice(Math.abs(v), d)}`;
 
 const TZ = 'Asia/Ho_Chi_Minh'; // guest timezone
-const RANGES = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y'] as const;
+const RANGES = ['24h', '1W', '1M', '3M', '6M', 'YTD', '1Y', '5Y', '10Y', 'All'] as const;
 type Range = (typeof RANGES)[number];
+const LABEL_VI: Record<Range, string> = { '24h': '24h', '1W': '1T', '1M': '1th', '3M': '3th', '6M': '6th', YTD: 'YTD', '1Y': '1N', '5Y': '5N', '10Y': '10N', All: 'Tất cả' };
 
 /** Whole days since 1 January in the guest timezone (independent of the app's helper). */
 function ytdDays(now = Date.now()): number {
@@ -20,13 +22,16 @@ function ytdDays(now = Date.now()): number {
 
 /** AC-COIN-02: interval × limit the chart requests per range. */
 const CHART_QUERY: Record<Range, () => { interval: string; limit: number }> = {
-  '1D': () => ({ interval: '5m', limit: 288 }),
+  '24h': () => ({ interval: '5m', limit: 288 }),
   '1W': () => ({ interval: '1h', limit: 168 }),
   '1M': () => ({ interval: '4h', limit: 180 }),
   '3M': () => ({ interval: '1d', limit: 90 }),
   '6M': () => ({ interval: '1d', limit: 180 }),
   YTD: () => ({ interval: '1d', limit: Math.max(1, ytdDays()) }),
   '1Y': () => ({ interval: '1d', limit: 365 }),
+  '5Y': () => ({ interval: '1w', limit: 260 }),
+  '10Y': () => ({ interval: '1w', limit: 520 }),
+  All: () => ({ interval: '1w', limit: 1000 }),
 };
 
 const isKlines = (r: Request, q: { interval: string; limit: number }) => {
@@ -50,16 +55,15 @@ const viPercent = (v: number) => {
   const abs = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(v));
   return `${Number(Math.abs(v).toFixed(2)) === 0 ? '' : v > 0 ? '+' : '−'}${abs}%`;
 };
-const viCompact = (v: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** Opens a coin page and waits until the ticker subscription is acknowledged (`data-live`). */
 async function openCoin(page: Page, symbol = 'BTCUSDT') {
-  await page.goto(`/coin/${symbol}`);
+  await page.goto(`/symbols/${symbol}`);
   await expect(page.getByTestId('coin-page')).toHaveAttribute('data-live', 'true');
 }
 
-test('AC-COIN-01 coin header', async ({ page, request }) => {
+test('AC-COIN-01 symbol page header, tabs and redirects', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await pinOpenCandle(request, 'BTCUSDT');
   const precision = await pricePrecision(request, 'BTCUSDT');
@@ -68,8 +72,15 @@ test('AC-COIN-01 coin header', async ({ page, request }) => {
 
   await expect(page.getByTestId('coin-avatar')).toHaveText('B');
   await expect(page.getByTestId('coin-name')).toHaveText('Bitcoin');
-  await expect(page.getByTestId('coin-pair')).toHaveText('BTC/USDT · Binance Spot');
+  await expect(page.getByTestId('coin-pair')).toHaveText('BTCUSDT · Binance Spot · Đang giao dịch');
+  await expect(page.getByTestId('coin-rank')).toHaveText('#1'); // CoinGecko rank badge
+  await expect(page.getByTestId('coin-quote')).toHaveText('USDT');
+  await expect(page.getByTestId('breadcrumb')).toContainText('Thị trường');
+  await expect(page.getByTestId('breadcrumb')).toContainText('Tiền mã hóa');
+  await expect(page.getByTestId('breadcrumb').locator('[aria-current="page"]')).toHaveText('Bitcoin');
   await expect(page.getByTestId('coin-star-BTCUSDT')).toBeVisible();
+  await expect(page.getByTestId('coin-star-BTCUSDT')).toContainText('Theo dõi');
+  await expect(page.getByTestId('coin-create-alert')).toHaveText('Tạo cảnh báo');
   await expect(page.getByTestId('coin-price')).toHaveText(viPrice(ticker.lastPrice, precision));
   await expect(page.getByTestId('coin-change')).toHaveText(viPercent(ticker.priceChangePercent));
   await expect(page.getByTestId('coin-change-abs')).toHaveText(signed(ticker.lastPrice - ticker.openPrice, precision));
@@ -83,6 +94,13 @@ test('AC-COIN-01 coin header', async ({ page, request }) => {
   const deadline = Date.now() + 2000;
   await pushTick(request, 'BTCUSDT', price);
   await expect(page.getByTestId('coin-price')).toHaveText(viPrice(price, precision), { timeout: left(deadline) });
+
+  // Create alert: a guest goes to /login and comes back (return-to).
+  await page.getByTestId('coin-create-alert').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
+  await expect(page.getByTestId('coin-page')).toHaveAttribute('data-live', 'true');
 
   // Star: guest gets the login prompt (nothing saved); logged-in user adds and removes (watchlist rules of F6).
   await page.getByTestId('coin-star-BTCUSDT').click();
@@ -101,21 +119,59 @@ test('AC-COIN-01 coin header', async ({ page, request }) => {
   expect((await added).ok()).toBe(true);
   await expect(page.getByTestId('coin-star-BTCUSDT')).toHaveAttribute('aria-pressed', 'true');
 
-  // "Open full chart" → the chart page; the pair name in the chart header links back here.
+  // Create alert (logged in): the existing new-alert dialog opens with the symbol preselected.
+  await page.getByTestId('coin-create-alert').click();
+  await expect(page.getByTestId('alerts-dialog')).toBeVisible();
+  await expect(page.locator('#dialogSymbol')).toHaveValue('BTCUSDT');
+  await page.getByTestId('dialog-cancel').click();
+  await expect(page.getByTestId('alerts-dialog')).toHaveCount(0);
+
+  // Tabs are links to the sub-routes; the active one has aria-current="page".
+  const tabs = { overview: '/symbols/BTCUSDT', technicals: '/symbols/BTCUSDT/technicals', seasonals: '/symbols/BTCUSDT/seasonals', pairs: '/symbols/BTCUSDT/pairs', derivatives: '/symbols/BTCUSDT/derivatives' };
+  for (const [tab, href] of Object.entries(tabs)) await expect(page.getByTestId(`symbol-tab-${tab}`)).toHaveAttribute('href', href);
+  await expect(page.getByTestId('symbol-tab-overview')).toHaveAttribute('aria-current', 'page');
+  for (const tab of ['technicals', 'seasonals', 'pairs', 'derivatives']) {
+    await page.getByTestId(`symbol-tab-${tab}`).click();
+    await expect(page).toHaveURL(new RegExp(`/symbols/BTCUSDT/${tab}$`));
+    await expect(page.getByTestId(`symbol-tab-${tab}`)).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('symbol-tab-overview')).not.toHaveAttribute('aria-current', 'page');
+  }
+  await page.getByTestId('symbol-tab-overview').click();
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
+
+  // "Open Supercharts" → the chart page; the pair name in the chart header links back here.
+  await expect(page.getByTestId('coin-open-chart')).toContainText('Mở siêu biểu đồ');
   await page.getByTestId('coin-open-chart').click();
   await expect(page).toHaveURL(/\/chart\/BTCUSDT$/);
   await expect(page.getByTestId('chart-root')).toHaveAttribute('data-live', 'BTCUSDT:1h');
   await page.getByTestId('chart-symbol-link').click();
-  await expect(page).toHaveURL(/\/coin\/BTCUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
 
-  // Lower-case URL is normalized; an unknown pair shows a translated message with a link to BTCUSDT.
+  // Old and lower-case URLs: /coin keeps the query string, lower case is normalized (also with a tab), an unknown tab shows the overview.
+  await page.goto('/coin/ETHUSDT?x=1');
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT\?x=1$/);
   await page.goto('/coin/ethusdt');
-  await expect(page).toHaveURL(/\/coin\/ETHUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
+  await page.goto('/symbols/ethusdt');
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
   await expect(page.getByTestId('coin-name')).toHaveText('Ethereum');
-  await page.goto('/coin/FAKEUSDT');
+  await page.goto('/symbols/ethusdt/pairs');
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT\/pairs$/);
+  await page.goto('/symbols/BTCUSDT/nonsense');
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
+  await expect(page.getByTestId('symbol-tab-overview')).toHaveAttribute('aria-current', 'page');
+
+  // Without CoinGecko data the rank badge is hidden (and the name falls back to the built-in one).
+  await request.post('/api/v1/test/sources/state', { data: { source: 'catalog', failing: false, clearCache: true } });
+  await page.goto('/symbols/BTCUSDT');
+  await expect(page.getByTestId('coin-name')).toHaveText('Bitcoin');
+  await expect(page.getByTestId('coin-rank')).toHaveCount(0);
+
+  // An unknown pair shows a translated message with a link to BTCUSDT.
+  await page.goto('/symbols/FAKEUSDT');
   await expect(page.getByTestId('coin-not-found')).toContainText('Không tìm thấy cặp');
   await page.getByTestId('coin-not-found-link').click();
-  await expect(page).toHaveURL(/\/coin\/BTCUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
   await expect(page.getByTestId('coin-name')).toHaveText('Bitcoin');
 });
 
@@ -125,17 +181,19 @@ test('AC-COIN-02 range chart', async ({ page, request }) => {
   const precision = await pricePrecision(request, 'BTCUSDT');
   const chart = page.getByTestId('coin-chart');
 
-  // Default range 1D = 5m × 288.
-  const first = page.waitForRequest((r) => isKlines(r, CHART_QUERY['1D']()));
+  // Default range 1M = 4h × 180 (7c: was 1D = 5m × 288); ten range buttons.
+  const first = page.waitForRequest((r) => isKlines(r, CHART_QUERY['1M']()));
   await openCoin(page);
   await first;
-  await expect(page.getByTestId('coin-range-1D')).toHaveAttribute('aria-pressed', 'true');
-  await expect(chart).toHaveAttribute('data-range', '1D');
-  await expect(chart).toHaveAttribute('data-candle-count', '288');
+  for (const r of RANGES) await expect(page.getByTestId(`coin-range-${r}`)).toBeVisible();
+  await expect(page.locator('[data-testid^="coin-range-"]:not([data-testid^="coin-range-pct-"])')).toHaveCount(10);
+  await expect(page.getByTestId('coin-range-1M')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart).toHaveAttribute('data-range', '1M');
+  await expect(chart).toHaveAttribute('data-candle-count', '180');
   await expect(page.locator('#tv-attr-logo')).toBeVisible(); // attribution logo stays on
 
   // Every range requests exactly its interval × limit; the area is colored by the range's change; the dashed line sits at the first close.
-  for (const range of [...RANGES.slice(1), '1D' as const]) {
+  for (const range of [...RANGES.filter((r) => r !== '1M'), '1M' as const]) {
     const q = CHART_QUERY[range]();
     const requested = page.waitForRequest((r) => isKlines(r, q));
     await page.getByTestId(`coin-range-${range}`).click();
@@ -154,7 +212,7 @@ test('AC-COIN-02 range chart', async ({ page, request }) => {
   }
 
   // Crosshair tooltip shows time + price of the hovered point.
-  const candles = await apiKlines(request, 'BTCUSDT', CHART_QUERY['1D']());
+  const candles = await apiKlines(request, 'BTCUSDT', CHART_QUERY['1M']());
   const box = (await chart.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
   const tip = page.getByTestId('coin-tooltip');
@@ -170,78 +228,129 @@ test('AC-COIN-02 range chart', async ({ page, request }) => {
   await expect(tip).toHaveCount(0);
 });
 
-test('AC-COIN-03 performance tiles', async ({ page, request }) => {
+test('AC-COIN-03 performance in the range buttons', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await pinOpenCandle(request, 'BTCUSDT');
   await openCoin(page);
 
-  // Expected values computed independently from the same klines (e2e checks 24h and 1M exactly; the rest too).
+  // Expected values computed independently from the same klines (e2e checks 24h, 1M and All exactly; the rest too).
   const daily = await apiKlines(request, 'BTCUSDT', { interval: '1d', limit: 365 });
+  const weekly = await apiKlines(request, 'BTCUSDT', { interval: '1w', limit: 1000 });
   const expected: Record<Range, number> = {
-    '1D': changeOf(await apiKlines(request, 'BTCUSDT', { interval: '5m', limit: 288 })),
+    '24h': changeOf(await apiKlines(request, 'BTCUSDT', { interval: '5m', limit: 288 })),
     '1W': changeOf(await apiKlines(request, 'BTCUSDT', { interval: '1h', limit: 168 })),
     '1M': changeOf(await apiKlines(request, 'BTCUSDT', { interval: '4h', limit: 180 })),
     '3M': changeOf(daily.slice(-90)),
     '6M': changeOf(daily.slice(-180)),
     YTD: changeOf(daily.slice(-Math.max(1, ytdDays()))),
     '1Y': changeOf(daily),
+    '5Y': changeOf(weekly.slice(-260)),
+    '10Y': changeOf(weekly.slice(-520)),
+    All: changeOf(weekly),
   };
   for (const range of RANGES) {
-    const tile = page.getByTestId(`coin-tile-value-${range}`);
-    await expect(tile).toHaveText(viPercent(expected[range]));
+    const pct = page.getByTestId(`coin-range-pct-${range}`);
+    await expect(pct).toHaveText(viPercent(expected[range]));
     const sign = Number(Math.abs(expected[range]).toFixed(2)) === 0 ? 'flat' : expected[range] > 0 ? 'up' : 'down';
-    if (sign !== 'flat') await expect(tile).toHaveClass(sign === 'up' ? /text-up/ : /text-down/);
+    if (sign !== 'flat') await expect(pct).toHaveClass(sign === 'up' ? /text-up/ : /text-down/);
+    await expect(page.getByTestId(`coin-range-${range}`)).toContainText(LABEL_VI[range]);
   }
-  await expect(page.getByTestId('coin-tile-1D')).toHaveAttribute('aria-pressed', 'true'); // default range
+  await expect(page.getByTestId('coin-range-1M')).toHaveAttribute('aria-pressed', 'true'); // default range
+  await expect(page.locator('[data-testid^="coin-tile-"]')).toHaveCount(0); // no separate tile row any more
 
-  // Clicking a tile selects that range in the chart (and requests its interval × limit).
-  const q = CHART_QUERY['1M']();
+  // Clicking a button selects that range in the chart (and requests its interval × limit).
+  const q = CHART_QUERY['All']();
   const requested = page.waitForRequest((r) => isKlines(r, q));
-  await page.getByTestId('coin-tile-1M').click();
+  await page.getByTestId('coin-range-All').click();
   await requested;
-  await expect(page.getByTestId('coin-tile-1M')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('coin-tile-1D')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByTestId('coin-range-1M')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('coin-chart')).toHaveAttribute('data-range', '1M');
+  await expect(page.getByTestId('coin-range-All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('coin-range-1M')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('coin-chart')).toHaveAttribute('data-range', 'All');
   await expect(page.getByTestId('coin-chart')).toHaveAttribute('data-candle-count', String(q.limit));
 });
 
-test('AC-COIN-04 key stats', async ({ page, request }) => {
+test('AC-COIN-04 key stats and project info', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await pinOpenCandle(request, 'BTCUSDT');
   await pushTick(request, 'BTCUSDT', (await lastPrice(request, 'BTCUSDT')) + 10); // widens the 24h range a little
   const precision = await pricePrecision(request, 'BTCUSDT');
   const ticker = await apiTicker(request, 'BTCUSDT');
-  const daily = await apiKlines(request, 'BTCUSDT', { interval: '1d', limit: 365 });
+  const o = ((await (await request.get('/api/v1/symbols/BTCUSDT/overview')).json()) as { data: Record<string, number | null> }).data as Record<string, number>;
+  const profile = ((await (await request.get('/api/v1/symbols/BTCUSDT/profile')).json()) as { data: Record<string, string> }).data;
   await openCoin(page); // guest: the page works without login
 
+  // Key stats: CoinGecko, 52-week, 24h range, Binance Futures; the values equal the API.
   const stat = (key: string) => page.getByTestId(`coin-stat-${key}`);
-  await expect(stat('open')).toHaveText(viPrice(ticker.openPrice, precision));
-  await expect(stat('high')).toHaveText(viPrice(ticker.highPrice, precision));
-  await expect(stat('low')).toHaveText(viPrice(ticker.lowPrice, precision));
-  await expect(stat('volBase')).toHaveText(viPrice(ticker.volume, 2));
-  await expect(stat('volQuote')).toHaveText(viCompact(ticker.quoteVolume));
-  await expect(stat('high52')).toHaveText(viPrice(Math.max(...daily.map((c) => c.high)), precision));
-  await expect(stat('low52')).toHaveText(viPrice(Math.min(...daily.map((c) => c.low)), precision));
-  await expect(page.getByTestId('coin-stats')).toContainText('Thống kê chính');
+  await expect(page.getByTestId('coin-stats')).toContainText('Số liệu chính');
+  await expect(stat('marketCap')).toHaveText(vi.usd(o.marketCapUsd));
+  await expect(stat('fdv')).toHaveText(vi.usd(o.fdvUsd));
+  await expect(stat('volQuote')).toHaveText(vi.usd(ticker.quoteVolume));
+  await expect(stat('supply')).toHaveText(`${vi.compact(o.circulatingSupply)} / ${vi.compact(o.maxSupply)}`);
+  await expect(stat('ath')).toContainText(vi.autoPrice(o.athUsd));
+  await expect(stat('ath')).toContainText(vi.percent(o.athChangePct));
+  await expect(stat('high52')).toHaveText(viPrice(o.high52w, precision));
+  await expect(stat('low52')).toHaveText(viPrice(o.low52w, precision));
+  await expect(stat('high24')).toHaveText(viPrice(ticker.highPrice, precision));
+  await expect(stat('low24')).toHaveText(viPrice(ticker.lowPrice, precision));
+  await expect(stat('openInterest')).toHaveText(vi.usd(o.openInterestUsd));
+  await expect(stat('funding')).toHaveText(vi.funding(o.fundingRate));
 
-  // Desktop: chart and stats side by side.
+  // Project info: category, external links (new tab, noopener noreferrer), hashing algorithm, plain-text description with "Read more".
+  const project = page.getByTestId('coin-project');
+  await expect(project).toContainText('Thông tin dự án');
+  for (const [id, url] of [['website', profile.homepageUrl], ['source', profile.sourceCodeUrl], ['explorer', profile.explorerUrl], ['whitepaper', profile.whitepaperUrl]]) {
+    const link = page.getByTestId(`coin-link-${id}`);
+    await expect(link).toHaveAttribute('href', url);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  }
+  await expect(page.getByTestId('coin-project-hashing')).toHaveText('SHA-256');
+  const desc = page.getByTestId('coin-description');
+  await expect(desc).toContainText('Bitcoin is the first successful internet money');
+  expect(await desc.locator('a, script').count()).toBe(0); // plain text, no HTML
+  const shortText = (await desc.innerText()).replace(/Xem thêm$/, '').trim();
+  expect(shortText.length).toBeLessThanOrEqual(601);
+  expect(shortText.endsWith('…')).toBe(true);
+  await expect(page.getByTestId('coin-description-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await page.getByTestId('coin-description-toggle').click();
+  await expect(page.getByTestId('coin-description-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(desc).toContainText('Fees & rewards <halve> every 210,000 blocks'); // the stored text, entities decoded, shown as text
+  await expect(page.getByTestId('coin-attribution')).toHaveText('Dữ liệu: CoinGecko');
+
+  // A coin CoinGecko has no project info for: the translated message; missing values "—".
+  await page.goto('/symbols/LINKUSDT');
+  await expect(page.getByTestId('coin-project-empty')).toHaveText('Không có thông tin dự án cho cặp này');
+  await expect(page.getByTestId('coin-attribution')).toBeVisible();
+  await page.goto('/symbols/BTCUSDT');
+  await request.post('/api/v1/test/sources/state', { data: { source: 'catalog', failing: false, clearCache: true } });
+  await page.reload();
+  await expect(stat('marketCap')).toHaveText('—');
+  await expect(stat('fdv')).toHaveText('—');
+  await expect(stat('supply')).toHaveText('—');
+  await expect(stat('ath')).toHaveText('—');
+  await expect(page.getByTestId('coin-project-empty')).toBeVisible();
+
+  // Desktop: key stats and project info side by side under the chart.
   const chartBox = (await page.getByTestId('coin-chart').boundingBox())!;
   const statsBox = (await page.getByTestId('coin-stats').boundingBox())!;
-  expect(statsBox.x).toBeGreaterThanOrEqual(chartBox.x + chartBox.width);
-  expect(statsBox.y).toBeLessThan(chartBox.y + chartBox.height);
+  const projectBox = (await page.getByTestId('coin-project').boundingBox())!;
+  expect(statsBox.y).toBeGreaterThanOrEqual(chartBox.y + chartBox.height);
+  expect(projectBox.x).toBeGreaterThanOrEqual(statsBox.x + statsBox.width - 1);
+  expect(Math.abs(projectBox.y - statsBox.y)).toBeLessThanOrEqual(2);
 
-  // Mobile 390×844: single column (stats below the chart and the tiles), no horizontal scroll.
+  // Mobile 390×844: single column (project info below the stats below the chart), no horizontal scroll.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByTestId('coin-chart')).toHaveAttribute('data-candle-count', '288');
-  const tilesBox = (await page.getByTestId('coin-tile-1Y').boundingBox())!;
+  await expect(page.getByTestId('coin-chart')).toHaveAttribute('data-candle-count', '180');
   const m = {
     chart: (await page.getByTestId('coin-chart').boundingBox())!,
     stats: (await page.getByTestId('coin-stats').boundingBox())!,
+    project: (await page.getByTestId('coin-project').boundingBox())!,
   };
-  expect(m.stats.y).toBeGreaterThanOrEqual(tilesBox.y + tilesBox.height);
+  expect(m.stats.y).toBeGreaterThanOrEqual(m.chart.y + m.chart.height);
+  expect(m.project.y).toBeGreaterThanOrEqual(m.stats.y + m.stats.height);
   expect(m.stats.x).toBeLessThan(m.chart.x + m.chart.width / 2);
   expect(m.stats.x + m.stats.width).toBeLessThanOrEqual(390);
+  expect(m.project.x + m.project.width).toBeLessThanOrEqual(390);
   const overflow = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     main: (document.querySelector('main') as HTMLElement).scrollWidth - (document.querySelector('main') as HTMLElement).clientWidth,

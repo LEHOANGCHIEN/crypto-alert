@@ -21,7 +21,7 @@ test('AC-SITE-04 /trade redirects to /chart; shells never mix', async ({ page })
   await expect(page.getByTestId('site-footer')).toHaveCount(0);
 
   // Site pages: site header + footer; never the pulse bar, the status bar or the chart header.
-  for (const path of ['/', '/coin/BTCUSDT', '/login', '/abc']) {
+  for (const path of ['/', '/symbols/BTCUSDT', '/coin/BTCUSDT', '/symbols/BTCUSDT/technicals', '/login', '/abc']) {
     await page.goto(path);
     await expect(page.getByTestId('site-header'), path).toBeVisible();
     await expect(page.getByTestId('site-footer'), path).toBeVisible();

@@ -53,7 +53,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(panel.locator('a svg')).toHaveCount(6);
   await expect(page.getByTestId('nav-chart')).toContainText('Biểu đồ nến toàn màn hình');
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/BTCUSDT');
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/coin/BTCUSDT');
+  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/BTCUSDT');
   await expect(page.getByTestId('nav-alerts')).toHaveAttribute('href', '/alerts');
   await expect(page.getByTestId('nav-notifications')).toHaveAttribute('href', '/notifications');
   // 7b: the Markets menu lists Crypto overview, Screener and Heatmap.
@@ -87,7 +87,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page).toHaveURL(/:\/\/[^/]+\/$/);
   await openProducts(page);
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/coin/ETHUSDT');
+  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/ETHUSDT');
 
   // An unknown pair is not remembered.
   await page.goto('/chart/FAKEUSDT');
@@ -99,7 +99,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   // The memory survives a reload (localStorage).
   await page.reload();
   await openProducts(page);
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/coin/ETHUSDT');
+  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/ETHUSDT');
 
   // Guest: Notifications goes to /login; Alerts goes to /login and comes back after login (return-to).
   await page.getByTestId('nav-notifications').click();
@@ -135,7 +135,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('site-header')).toHaveCount(0); // the chart page uses the chart shell
 
   // Below 1024 px the menus move into a menu button (drawer).
-  await page.goto('/coin/ETHUSDT');
+  await page.goto('/symbols/ETHUSDT');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('nav-main')).toHaveCount(0);
   await expect(page.getByTestId('nav-menu-button')).toBeVisible();

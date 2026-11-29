@@ -58,7 +58,7 @@ test('AC-SITE-02 search dialog (Ctrl+K)', async ({ page }) => {
   await input.fill('eth');
   await expect(options.first()).toContainText('ETH/USDT');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/coin\/ETHUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
   await expect(dialog).toHaveCount(0);
 
   // Enter on a page: "bieu" → Supercharts (last opened symbol = ETHUSDT).
@@ -75,7 +75,7 @@ test('AC-SITE-02 search dialog (Ctrl+K)', async ({ page }) => {
   await expect(page.getByTestId('search-result-recent-ETHUSDT')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('crypto-alert.recent-symbols'))).toBe('["ETHUSDT"]');
   await page.keyboard.press('Escape');
-  await page.goto('/coin/SOLUSDT');
+  await page.goto('/symbols/SOLUSDT');
   await expect(page.getByTestId('coin-page')).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('crypto-alert.recent-symbols'))).toBe('["SOLUSDT","ETHUSDT"]');
   await page.getByTestId('search-trigger').click();

@@ -53,7 +53,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
     await expect(page.getByTestId(`summary-price-${s}`)).toHaveText(viPrice(t.lastPrice, precision(s)));
     await expect(page.getByTestId(`summary-change-${s}`)).toHaveText(viPercent(t.priceChangePercent));
     await expect(page.getByTestId(`summary-change-${s}`)).toHaveClass(colorClass[direction(t.priceChangePercent)]);
-    await expect(card).toHaveAttribute('href', `/coin/${s}`);
+    await expect(card).toHaveAttribute('href', `/symbols/${s}`);
 
     // Sparkline: 24 hourly candles, colored by its own change (last close vs first close of those candles).
     const candles = await api<Candle[]>(request, `/market/klines?symbol=${s}&interval=1h&limit=24`);
@@ -66,7 +66,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
     expect(new URL(mine[0]!).searchParams.get('interval')).toBe('1h');
   }
 
-  // Movers: Gainers (default) = top 6 by 24h change % descending; Losers = ascending; rows link to /coin/<SYMBOL>.
+  // Movers: Gainers (default) = top 6 by 24h change % descending; Losers = ascending; rows link to /symbols/<SYMBOL>.
   const order = (kind: 'gainers' | 'losers') =>
     tickers
       .map((t, i) => ({ t, i }))
@@ -82,7 +82,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   await expect(rows.first()).toHaveAttribute('data-testid', `mover-row-${order('losers')[0]!.symbol}`);
   expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(order('losers').map((t) => `mover-row-${t.symbol}`));
   for (const t of order('losers')) {
-    await expect(page.getByTestId(`mover-row-${t.symbol}`)).toHaveAttribute('href', `/coin/${t.symbol}`);
+    await expect(page.getByTestId(`mover-row-${t.symbol}`)).toHaveAttribute('href', `/symbols/${t.symbol}`);
     await expect(page.getByTestId(`mover-change-${t.symbol}`)).toHaveText(viPercent(t.priceChangePercent));
   }
 
