@@ -63,7 +63,7 @@ Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, 
 Among CoinGecko coins of pages 1–2 whose `symbol` equals the base asset (case-insensitive) pick the one with the lowest `market_cap_rank`; explicit overrides in `backend/src/modules/catalog/symbol-overrides.ts` win. Unmapped pairs have `null` market fields ("—" in the UI). Futures symbols match spot symbols exactly; others (e.g. `1000PEPEUSDT`) are ignored.
 
 ### 1.3b Global market-cap 24h change
-24h change = CoinGecko `/global` `market_cap_change_percentage_24h_usd` (verification result of Phase 7c follow-up §7.3 is added in PROGRESS and here when done).
+24h change = CoinGecko `/global` `market_cap_change_percentage_24h_usd`, stored as is by `parseGlobal`; it may differ from the coingecko.com header. Verified 2026-11-30 (Phase 7c follow-up §7.3) with the keyless public endpoint: the raw value (−2.7679…) and `parseGlobal` of the same response are identical, so the parser is correct and was left unchanged.
 
 ### 1.4 Price precedence
 Any row/tile that has a Binance USDT pair shows the **Binance** last price and 24h change (live via `tickers:update`); CoinGecko price/24h change only for coins without a pair (e.g. USDT, USDC). Market cap, 7d/30d/1y %, supply and the 7d sparkline always come from CoinGecko.
