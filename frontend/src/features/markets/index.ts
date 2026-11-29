@@ -1,0 +1,1 @@
+export { MarketsCryptoPage } from './MarketsCryptoPage';

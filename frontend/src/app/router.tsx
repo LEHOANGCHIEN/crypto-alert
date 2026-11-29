@@ -11,6 +11,9 @@ import { ChartPage } from './pages/ChartPage';
 import { HomePage } from './pages/HomePage';
 import { AlertsPage } from './pages/AlertsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { MarketsCryptoPage } from './pages/MarketsCryptoPage';
+import { ScreenerPage } from './pages/ScreenerPage';
+import { HeatmapPage } from './pages/HeatmapPage';
 import { CoinPage } from '../features/coin';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
         element: <SiteShell />,
         children: [
           { path: '/', element: <HomePage /> },
+          { path: '/markets/crypto', element: <MarketsCryptoPage /> },
+          { path: '/screener', element: <ScreenerPage /> },
+          { path: '/heatmap', element: <HeatmapPage /> },
           { path: '/trade/:symbol', element: <TradeRedirect /> },
           { path: '/coin/:symbol', element: <CoinRoute /> },
           { element: <GuestOnly />, children: [{ path: '/login', element: <LoginPage /> }, { path: '/register', element: <RegisterPage /> }] },
