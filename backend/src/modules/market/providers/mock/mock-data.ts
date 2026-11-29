@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INTERVAL_MS } from '../../intervals';
+import { alignOpen, INTERVAL_MS } from '../../intervals';
 import type { Candle, Interval } from '../../market.types';
 
 /** ARCHITECTURE §8 symbols. ETHBTC and BTCUSDC are NOT USDT pairs and must be filtered out by the app. */
@@ -71,9 +71,10 @@ function dailyTrend(symbol: string, distance: number): number {
 /** Seeded candles for (symbol, interval) ending at the open candle containing `now`. */
 export function generateCandles(symbol: string, interval: Interval, lastPrice: number, limit: number, endOpenTime: number, now: number): Candle[] {
   const ms = INTERVAL_MS[interval];
-  const currentOpen = Math.floor(now / ms) * ms;
+  const currentOpen = alignOpen(interval, now);
   const decimals = lastPrice >= 1000 ? 2 : lastPrice >= 10 ? 3 : 6;
-  const daily = interval === '1d';
+  // 1w follows the 1d rules: a curve that depends on the distance to the current candle, not on the calendar.
+  const daily = interval === '1d' || interval === '1w';
   const out: Candle[] = [];
   for (let i = limit - 1; i >= 0; i--) {
     const openTime = endOpenTime - i * ms;

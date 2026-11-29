@@ -1,4 +1,4 @@
-import { INTERVAL_MS } from './intervals';
+import { alignOpen, INTERVAL_MS } from './intervals';
 import type { Candle, Interval } from './market.types';
 
 /** Expected shape of a request window (SPEC §4 / ARCHITECTURE §3.2). All times epoch ms. */
@@ -15,7 +15,7 @@ export type WindowBounds = {
 
 export function windowBounds(interval: Interval, limit: number, now: number): WindowBounds {
   const ms = INTERVAL_MS[interval];
-  const currentOpen = Math.floor(now / ms) * ms;
+  const currentOpen = alignOpen(interval, now);
   return { currentOpen, firstOpen: currentOpen - (limit - 1) * ms, lastClosedOpen: currentOpen - ms, closedCount: limit - 1 };
 }
 

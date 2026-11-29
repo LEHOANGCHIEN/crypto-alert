@@ -3,7 +3,7 @@ import { parseExchangeInfo, parseTickers } from '../binance/binance-rest';
 import type { MarketDataProvider, ProviderStatus } from '../market-data-provider.interface';
 import type { Candle, Interval, SymbolInfo, Ticker } from '../../market.types';
 import type { PriceBus } from '../../price-bus';
-import { INTERVAL_MS } from '../../intervals';
+import { alignOpen, INTERVAL_MS } from '../../intervals';
 import { fixtureCandles, generateCandles, loadBtcFixture, MOCK_SYMBOLS } from './mock-data';
 
 const HEARTBEAT_MS = 10_000;
@@ -250,8 +250,7 @@ export class MockProvider implements MarketDataProvider {
   }
 
   private generated(symbol: string, interval: Interval, limit: number, endOpen: number | undefined, now: number): Candle[] {
-    const ms = INTERVAL_MS[interval];
-    const currentOpen = Math.floor(now / ms) * ms;
+    const currentOpen = alignOpen(interval, now);
     const end = endOpen === undefined ? currentOpen : Math.min(currentOpen, endOpen);
     if (symbol === 'BTCUSDT' && interval === '1h') return fixtureCandles(limit, end, now);
     return generateCandles(symbol, interval, this.basePrice(symbol), limit, end, now);
@@ -259,8 +258,7 @@ export class MockProvider implements MarketDataProvider {
 
   /** Generated history with the test-endpoint candles laid over it; the mock's open candle is always last. */
   private klinesFor(symbol: string, interval: Interval, limit: number, endTime: number | undefined, now: number): Candle[] {
-    const ms = INTERVAL_MS[interval];
-    const endOpen = endTime === undefined ? undefined : Math.floor(endTime / ms) * ms;
+    const endOpen = endTime === undefined ? undefined : alignOpen(interval, endTime);
     const ov = this.overrides.get(key(symbol, interval));
     if (!ov) return this.generated(symbol, interval, limit, endOpen, now);
     const lastOpen = ov[ov.length - 1].openTime;

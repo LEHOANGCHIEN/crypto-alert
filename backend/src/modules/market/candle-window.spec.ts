@@ -1,4 +1,5 @@
 import { isWindowComplete, mergeCandles, windowBounds } from './candle-window';
+import { alignOpen, INTERVAL_MS } from './intervals';
 import type { Candle } from './market.types';
 
 const H = 3_600_000;
@@ -34,5 +35,27 @@ describe('mergeCandles', () => {
     expect(out.map((x) => x.openTime / H)).toEqual([98, 99, 100]);
     expect(out[1].close).toBe(33);
     expect(out[2].isClosed).toBe(false);
+  });
+});
+
+describe('weekly interval (1w, Monday 00:00 UTC)', () => {
+  const W = INTERVAL_MS['1w'];
+  const MONDAY = Date.UTC(2026, 10, 23); // Monday 2026-11-23 00:00 UTC
+  const WEDNESDAY = Date.UTC(2026, 10, 25, 13, 30);
+
+  it('aligns to Monday, not to the Thursday epoch', () => {
+    expect(new Date(alignOpen('1w', WEDNESDAY)).getUTCDay()).toBe(1);
+    expect(alignOpen('1w', WEDNESDAY)).toBe(MONDAY);
+    expect(alignOpen('1w', MONDAY)).toBe(MONDAY);
+    expect(alignOpen('1w', MONDAY - 1)).toBe(MONDAY - W);
+  });
+
+  it('leaves the other intervals epoch-aligned', () => {
+    expect(alignOpen('1d', WEDNESDAY)).toBe(Date.UTC(2026, 10, 25));
+    expect(alignOpen('1h', WEDNESDAY)).toBe(Date.UTC(2026, 10, 25, 13));
+  });
+
+  it('windowBounds uses the Monday open', () => {
+    expect(windowBounds('1w', 3, WEDNESDAY)).toEqual({ currentOpen: MONDAY, firstOpen: MONDAY - 2 * W, lastClosedOpen: MONDAY - W, closedCount: 2 });
   });
 });

@@ -60,7 +60,7 @@ describe('MockProvider', () => {
     expect(t.priceChangePercent).toBeCloseTo(((4000 - before.openPrice) / before.openPrice) * 100, 10);
     expect(events).toEqual([
       'ticker ETHUSDT 4000',
-      ...['1m', '5m', '15m', '1h', '4h', '1d'].map((i) => `kline ${i} 4000 false`),
+      ...['1m', '5m', '15m', '1h', '4h', '1d', '1w'].map((i) => `kline ${i} 4000 false`),
     ]);
     expect((await m.get24hTickers()).find((x) => x.symbol === 'ETHUSDT')?.lastPrice).toBe(4000);
     const k = await m.getKlines('ETHUSDT', '1h', { limit: 1000 });

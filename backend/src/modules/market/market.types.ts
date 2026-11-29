@@ -1,5 +1,6 @@
 // Mirrors docs/API.md §2 (canonical types).
-export type Interval = '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
+// '1w' is accepted by the klines endpoint and symbol technicals only (API.md §1); sockets and test endpoints use the six others.
+export type Interval = '1m' | '5m' | '15m' | '1h' | '4h' | '1d' | '1w';
 export type MarketStatus = 'connected' | 'reconnecting';
 
 export type SymbolInfo = {

@@ -247,6 +247,40 @@ model IndicatorSnapshot {
   @@map("indicator_snapshots")
 }
 
+model CoinProfile {
+  coingeckoId      String    @id @map("coingecko_id") @db.VarChar(100)
+  description      String?
+  homepageUrl      String?   @map("homepage_url") @db.VarChar(500)
+  sourceCodeUrl    String?   @map("source_code_url") @db.VarChar(500)
+  explorerUrl      String?   @map("explorer_url") @db.VarChar(500)
+  whitepaperUrl    String?   @map("whitepaper_url") @db.VarChar(500)
+  hashingAlgorithm String?   @map("hashing_algorithm") @db.VarChar(100)
+  genesisDate      DateTime? @map("genesis_date") @db.Date
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  @@map("coin_profiles")
+}
+
+model CoinMarketCapDaily {
+  coingeckoId  String   @map("coingecko_id") @db.VarChar(100)
+  day          DateTime @db.Date
+  marketCapUsd Decimal  @map("market_cap_usd") @db.Decimal(38, 12)
+
+  @@id([coingeckoId, day])
+  @@map("coin_market_cap_daily")
+}
+
+model DerivativesDaily {
+  symbol          String   @db.VarChar(20)
+  day             DateTime @db.Date
+  openInterestUsd Decimal? @map("open_interest_usd") @db.Decimal(38, 12)
+  fundingRateAvg  Float?   @map("funding_rate_avg") @db.DoublePrecision
+  longShortRatio  Float?   @map("long_short_ratio") @db.DoublePrecision
+
+  @@id([symbol, day])
+  @@map("derivatives_daily")
+}
+
 model SourceCallCounter {
   source String   @db.VarChar(30)
   day    DateTime @db.Date
