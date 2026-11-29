@@ -223,16 +223,22 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
     const batch = [...this.pending.values()];
     this.pending = new Map();
     try {
-      for (const b of batch) {
-        await this.prisma.$executeRaw(Prisma.sql`
+      // One transaction: either the whole batch is committed or nothing is, so a retry can never double-count.
+      await this.prisma.$transaction(
+        batch.map(
+          (b) => this.prisma.$executeRaw(Prisma.sql`
           INSERT INTO liquidation_buckets (symbol, hour_start, long_usd, short_usd) VALUES (${b.symbol}, ${b.hourStart}, ${b.longUsd}, ${b.shortUsd})
-          ON CONFLICT (symbol, hour_start) DO UPDATE SET long_usd = liquidation_buckets.long_usd + EXCLUDED.long_usd, short_usd = liquidation_buckets.short_usd + EXCLUDED.short_usd`);
-      }
+          ON CONFLICT (symbol, hour_start) DO UPDATE SET long_usd = liquidation_buckets.long_usd + EXCLUDED.long_usd, short_usd = liquidation_buckets.short_usd + EXCLUDED.short_usd`),
+        ),
+      );
     } catch (e) {
-      // Put the batch back so nothing is lost; the next flush retries.
+      // Nothing was committed: put the batch back unchanged (merged with events that arrived meanwhile); the next flush retries.
       for (const b of batch) {
-        this.onLiquidation({ symbol: b.symbol, side: 'SELL', usd: b.longUsd, at: b.hourStart.getTime() });
-        this.onLiquidation({ symbol: b.symbol, side: 'BUY', usd: b.shortUsd, at: b.hourStart.getTime() });
+        const cur = this.pending.get(`${b.symbol}|${b.hourStart.getTime()}`);
+        if (cur) {
+          cur.longUsd += b.longUsd;
+          cur.shortUsd += b.shortUsd;
+        } else this.pending.set(`${b.symbol}|${b.hourStart.getTime()}`, b);
       }
       throw e;
     }
