@@ -119,7 +119,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 | price_usd, market_cap_usd, fdv_usd, volume_24h_usd, circulating_supply, total_supply, max_supply, ath_usd | decimal(38,12) | NULL |
 | change_24h_pct, change_7d_pct, change_30d_pct, change_1y_pct | double precision | NULL |
 | sparkline_7d | jsonb | NOT NULL, default `[]` (number[]) |
-| categories | text[] | NOT NULL, default `{}` (our category keys) |
+| categories | text[] | NULL allowed (Prisma list default `{}`); the app always writes an array (our category keys) |
 | updated_at | timestamptz(3) | NOT NULL, auto-updated |
 
 ### market_snapshots (Phase 7b — own market history, one row per `/global` refresh, kept forever, ~17.5k rows/year)
