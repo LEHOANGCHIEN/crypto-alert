@@ -684,6 +684,8 @@
     "custom": "Custom screen",
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
+    "resultsHidden": "{{count}} results · {{hidden}} low-liquidity pairs hidden",
+    "showLowLiquidity": "Show low-liquidity pairs",
     "empty": "No coins match the filters.",
     "clearFilters": "Clear filters",
     "removeFilter": "Remove filter {{name}}",

@@ -24,6 +24,10 @@ export const RATING_VALUES = ['STRONG_SELL', 'SELL', 'NEUTRAL', 'BUY', 'STRONG_B
 
 export type Filters = { [K in SingleFilterKey]?: (typeof FILTER_VALUES)[K][number] } & { [K in MultiFilterKey]?: string[] };
 
+/** AC-SCR-01 (7c): pairs below this 24h quote volume (USDT) are hidden unless `liquidity=all`. */
+export const LOW_LIQUIDITY_USDT = 100_000;
+export const isLowLiquidity = (r: ScreenerRow): boolean => r.quoteVolume < LOW_LIQUIDITY_USDT;
+
 const M = 1e6;
 const B = 1e9;
 const inRange = (v: number | null, test: (x: number) => boolean) => v !== null && test(v);

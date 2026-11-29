@@ -25,7 +25,8 @@ export const PRESETS: Record<PresetId, Preset> = {
 };
 export const PRESET_IDS: readonly PresetId[] = PRESET_ID_LIST;
 
-export type ScreenerState = { tab: TabId; preset: PresetId | null; filters: Filters; sort: SortId; dir: Dir };
+/** `liquidity`: true = `?liquidity=all` (low-liquidity pairs shown); it is a view option, not a filter, so it never leaves a preset. */
+export type ScreenerState = { tab: TabId; preset: PresetId | null; filters: Filters; sort: SortId; dir: Dir; liquidity: boolean };
 
 const isPreset = (v: string | null): v is PresetId => v !== null && v in PRESETS;
 const SORT_IDS = new Set<string>([...Object.values(TAB_COLUMNS).flat(), 'absChange24h', 'absFunding']);
@@ -39,6 +40,7 @@ const sortFor = (preset: PresetId): { sort: SortId; dir: Dir } => ({ sort: PRESE
 export function parseState(params: URLSearchParams): ScreenerState {
   const tabParam = params.get('tab');
   const tab: TabId = (TABS as string[]).includes(tabParam ?? '') ? (tabParam as TabId) : 'overview';
+  const liquidity = params.get('liquidity') === 'all';
   const presetParam = params.get('preset');
   const preset: PresetId | null = isPreset(presetParam) ? presetParam : null;
   const filters: Filters = {};
@@ -54,15 +56,16 @@ export function parseState(params: URLSearchParams): ScreenerState {
   const dirParam = params.get('dir');
   const explicitSort = sortParam !== null && SORT_IDS.has(sortParam);
   const hasExplicit = explicitSort || hasFilters(filters);
-  if (preset && !hasExplicit) return { tab, preset, filters: { ...PRESETS[preset].filters }, ...sortFor(preset) };
-  if (!preset && !hasExplicit && dirParam === null) return { tab, preset: 'all', filters: {}, ...sortFor('all') };
-  return { tab, preset: null, filters, sort: explicitSort ? (sortParam as SortId) : 'marketCap', dir: dirParam === 'asc' || dirParam === 'desc' ? dirParam : 'desc' };
+  if (preset && !hasExplicit) return { tab, preset, filters: { ...PRESETS[preset].filters }, ...sortFor(preset), liquidity };
+  if (!preset && !hasExplicit && dirParam === null) return { tab, preset: 'all', filters: {}, ...sortFor('all'), liquidity };
+  return { tab, preset: null, filters, sort: explicitSort ? (sortParam as SortId) : 'marketCap', dir: dirParam === 'asc' || dirParam === 'desc' ? dirParam : 'desc', liquidity };
 }
 
 /** State → URL (defaults are not written; `preset` only while nothing was changed after choosing it). */
 export function toSearchParams(state: ScreenerState): URLSearchParams {
   const p = new URLSearchParams();
   if (state.tab !== 'overview') p.set('tab', state.tab);
+  if (state.liquidity) p.set('liquidity', 'all');
   if (state.preset && state.preset !== 'all') {
     p.set('preset', state.preset);
     return p;
@@ -81,7 +84,7 @@ export function customize(state: ScreenerState, change: Partial<Pick<ScreenerSta
 }
 
 export function withPreset(state: ScreenerState, preset: PresetId): ScreenerState {
-  return { tab: state.tab, preset, filters: { ...PRESETS[preset].filters }, ...sortFor(preset) };
+  return { tab: state.tab, preset, filters: { ...PRESETS[preset].filters }, ...sortFor(preset), liquidity: state.liquidity };
 }
 
 /** Header click: first click sorts descending, a second click on the same column ascending, a third descending again. */

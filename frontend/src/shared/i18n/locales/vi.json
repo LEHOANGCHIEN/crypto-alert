@@ -684,6 +684,8 @@
     "custom": "Bộ lọc tùy chỉnh",
     "results_one": "{{count}} kết quả",
     "results_other": "{{count}} kết quả",
+    "resultsHidden": "{{count}} kết quả · đã ẩn {{hidden}} cặp thanh khoản thấp",
+    "showLowLiquidity": "Hiện cặp thanh khoản thấp",
     "empty": "Không có coin nào khớp với bộ lọc.",
     "clearFilters": "Xóa bộ lọc",
     "removeFilter": "Bỏ bộ lọc {{name}}",
