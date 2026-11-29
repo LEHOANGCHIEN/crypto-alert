@@ -324,7 +324,7 @@ Checklist and ACs: added by reviews/phase-7f-*.decision.md.
 - [ ] Accessibility pass: focus ring, contrast of tokens, `+`/`−` signs on changes
 - [ ] All ACs passing (all IDs in TRACEABILITY); CI green
 - [ ] Production check from `main` after merge (autodeploy); seed demo data (incl. community samples) on production, smoke-check each feature on the live URL
-- [ ] README final: title, features, screenshots, live URL, demo account, how to run, architecture summary
+- [ ] README final: title, features, screenshots, live URL, demo account, how to run, architecture summary; licence note for icons: simple-icons (CC0) + bootstrap-icons (MIT, LinkedIn icon)
 - [ ] Screenshots for the report in `docs/screenshots/` (dashboard dark/light, chart with indicators, alerts, notifications, mobile, EN)
 - [ ] Throttle GET /market/klines per client IP (@nestjs/throttler, RATE_LIMITED + Retry-After; update API.md §3.3 errors and ARCHITECTURE security row) — from reviews/phase-2-review.decision.md R4
 - [ ] TRACEABILITY; log line (tags `v0.8` **and** `v1.0`)
