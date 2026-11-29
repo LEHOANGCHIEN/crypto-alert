@@ -10,7 +10,7 @@ import { ScreenerService } from './screener.service';
 
 const CONCURRENCY = 2;
 const SPACING_MS = 100;
-const DAILY_LIMIT = 365;
+const DAILY_LIMIT = 1000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Hourly technical indicators of every TRADING USDT pair from 1d klines (SPEC §4.2), stored in `indicator_snapshots`. */
