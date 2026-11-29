@@ -19,7 +19,7 @@
 | 6b | Pages (nav, bottom panel, /alerts, /notifications, /coin) | `phase-6b-pages` | Sonnet 5.5 + Medium | Dec 7 | done |
 | 7a | Foundation (site shell, home, `/chart`, static pages, black tokens) | `phase-7a-foundation` | Sonnet 5.5 + Medium | — | done |
 | 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | v0.7.2 | done |
-| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | not started |
+| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | in progress |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
@@ -297,7 +297,22 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 ---
 
 ## Phase 7c — Symbol page
-Checklist and ACs: added by reviews/phase-7c-*.decision.md.
+**Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=7c) · source of truth: `reviews/phase-7c-symbol.decision.md` (wins over older docs for this phase)
+**ACs:** AC-SYM-01…08 (new, F16); AC-COIN-01…04, AC-OVW-06, AC-SCR-01 (edited 7c); AC-SCR-04 affected (7 oscillators, klines limit 1000); path rename `/coin/` → `/symbols/` in AC-UI-09, AC-SITE-01/02, AC-OVW-01/04/05, AC-SCR-01, AC-HEAT-02
+
+- [ ] Doc edits of reviews/phase-7c-symbol.decision.md §3 + this decision (`docs: open phase 7c symbol page`)
+- [ ] Follow-ups §7.1–7.4 (one commit each)
+- [ ] Interval `1w` (API, candle cache, mock) + SPEC §4.2 oscillators (shared rating code, unit tests vs technicalindicators; screener ratings now use 7 oscillators and 1d × 1000; AC-SCR-04 test updated with the same strictness)
+- [ ] Backend `symbols/` module: overview, profile, market-cap history, technicals, seasonals, derivatives, pairs (`AllPairsStore`) + migration + 3 jobs + budget change + fixtures + test-support
+- [ ] Route `/symbols/:symbol` + tabs + `/coin` redirect + all internal links (AC-COIN-01)
+- [ ] Overview: chart ranges with % and market-cap mode, key stats, project info (AC-COIN-02…04, AC-SYM-01)
+- [ ] Technicals summary + tab (AC-SYM-02, AC-SYM-03)
+- [ ] Derivatives cards + tab (AC-SYM-04, AC-SYM-05)
+- [ ] Seasonals (AC-SYM-06), Pairs tab (AC-SYM-07), sidebar + FAQ (AC-SYM-08)
+- [ ] Playwright for every new/edited AC, full regression, TRACEABILITY, CONTEXT testids, log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session (docs/PROMPTS.md section c) — "Check specifically": decision §9
+**Log:**
 
 ---
 

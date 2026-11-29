@@ -129,6 +129,24 @@ flowchart LR
 3. The browser polls these endpoints every 60 s and overlays live ticks from the existing tickers store.
 4. When a source fails: `stale` (cache exists, still served) or `unavailable` (no cache → `SOURCE_UNAVAILABLE`; the UI shows the translated "Temporarily unavailable" state for that section only).
 
+### 3.6 Symbol page (7c)
+```mermaid
+flowchart LR
+  UP["Binance !miniTicker@arr (the one existing upstream stream)"] --> BUS["PriceBus"]
+  BUS --> TS["TickerStore (USDT)"]
+  BUS --> AP["AllPairsStore (every quote asset, memory)"]
+  K["MarketService / candle cache (spot klines, incl. 1w)"] --> SY["symbols/ module"]
+  TS --> SY
+  AP --> SY
+  DB[(coin_catalog · coin_profiles · coin_market_cap_daily · derivatives_daily · liquidation_buckets)] --> SY
+  SY --> R["REST /symbols/:symbol/*"]
+  JP["Jobs: coin-profiles · coin-market-cap-history · derivatives-daily"] --> DB
+```
+1. `GET /symbols/:symbol/*` reads only the DB, memory stores or the candle cache; it never calls CoinGecko or Binance Futures. The three new jobs (budget guard for CoinGecko, source status as in 3.5) fill the tables.
+2. `AllPairsStore` is fed by a second `PriceBus` event emitted from the same `!miniTicker@arr` message handler (no new connection, no extra polling); the non-USDT symbol list comes from the exchange-info response the `SymbolRegistry` already fetches.
+3. Technicals use the single SPEC §4.2 implementation of `screener/rating.ts` (screener job: 1d × 1000; symbol page: 1000 klines of the chosen interval).
+4. The page overlays live ticks from the `['tickers']` cache; derivatives, seasonals, technicals and project info are polled (≤ 60 s) and never block the header and chart.
+
 ## 4. Real-time relay design (BinanceProvider)
 
 | Concern | Design |
@@ -198,6 +216,7 @@ flowchart LR
       sentiment/      (7b, built) providers alternative-me | mock; community votes in 7e
       jobs/           (7b, built) @nestjs/schedule, one class per job
       screener/       (7b, built) indicators.ts · rating.ts · screener.service
+      symbols/        (7c) overview · profile · market-cap history · technicals · seasonals · derivatives · pairs (AllPairsStore)
       news/           (phase 7d) providers rss | mock
       ai/             (phase 7d/7f) llm/{gemini,mock} · embeddings/ · tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
       community/      (phase 7e)
@@ -209,9 +228,9 @@ flowchart LR
       shells/
         site/         SiteHeader · SiteShell · MegaMenu · MobileDrawer · SiteFooter
         chart/        DashboardLayout · SidePanel · BottomPanel · MobileTabBar · PulseBar · StatusBar · ChartHeader (compact) · mobile disclaimer line (`chart-disclaimer-mobile`)
-    app/pages/        thin route components: home · chart · coin · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (later: symbol · news · ideas · users)
+    app/pages/        thin route components: home · chart · symbol · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (later: symbol · news · ideas · users)
     features/
-      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · coin/ · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
+      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · symbol/ (7c: SymbolPage + Overview/Technicals/Seasonals/Pairs/Derivatives tabs; was coin/) · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
     shared/
       api/            http client · envelope & error types · DTO types (mirror API.md)
       socket/         socket client · useSocketEvent · connection status
@@ -283,7 +302,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `CATALOG_PROVIDER` | `coingecko` | `coingecko` \| `mock` |
 | `COINGECKO_API_KEY` | *(empty)* | CoinGecko Demo key; empty with `CATALOG_PROVIDER=coingecko` → source status `unconfigured` + one warning log, never a crash. Never commit or log it |
 | `COINGECKO_BASE_URL` | `https://api.coingecko.com/api/v3` | |
-| `COINGECKO_DAILY_CALL_BUDGET` | `300` | Max CoinGecko calls per UTC day (guard in DB); plan ≈ 230/day |
+| `COINGECKO_DAILY_CALL_BUDGET` | `300` | Max CoinGecko calls per UTC day (guard in DB); plan ≈ 250/day after 7c (248) |
 | `DERIVATIVES_PROVIDER` | `binance-futures` | `binance-futures` \| `mock` |
 | `BINANCE_FUTURES_REST_BASE_URL` | `https://fapi.binance.com` | |
 | `BINANCE_FUTURES_WS_BASE_URL` | `wss://fstream.binance.com` | |
@@ -307,7 +326,7 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 |---|---|---|
 | Site header (site pages, 64 px) | Logo → `/` · search button (Ctrl+K) · menus Products / Markets / Community / News with mega-menu panels · (spacer) · language · theme · bell · avatar menu or Login/Register | Menu button opens a drawer; bell + avatar stay |
 | `/chart/:symbol` (former `/trade`, 04-chart.png; chart shell: compact header, pulse bar, 3 columns, bottom panel, status bar with disclaimer) | Compact chart header 44–56 · market pulse bar 32 · 3 columns: **Market list** (default 240 px; search, All/Watchlist tabs, two-line rows 48 px) · **Chart flex** (header with avatar, pair, name, last price 24 px and 24h stats → toolbar 40 px: timeframes, chart type, Indicators, screenshot, maximize → price pane with volume overlay → RSI pane → MACD pane) · **Right panel** (default 320 px) tabs *Watchlist / Alerts*; left and right columns are resizable (left 180–480, right 260–520) and collapsible to a ≤ 24 px rail, state in localStorage `crypto-alert.layout` · status bar 28 (with disclaimer; no site footer) | Bottom tab bar *Markets / Chart / Watchlist / Alerts* (56 px); one panel at a time; chart fills height; no pulse bar, no resize handles |
-| `/coin/:symbol` (Phase 6b) | Coin overview: header (avatar, name, pair, star, large price, 24h change, updated-at, "Open full chart") · range area chart (1D…1Y) + performance tiles + key stats card (AC-COIN-01…04); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Single column |
+| `/symbols/:symbol[/technicals\|/seasonals\|/pairs\|/derivatives]` (Phase 7c, 03-symbol-overview.png; `/coin/:symbol` redirects here) | Breadcrumb · header (avatar + rank badge, name, pair line, large price, 24h change, updated-at, Watchlist / Create alert / Open Supercharts) · tabs Overview / Technicals / Seasonals / Pairs / Derivatives · overview: price \| market-cap chart with range buttons showing %, key stats + project info, technicals gauges, open-interest + liquidation cards, seasonals table, FAQ · right sidebar: watchlist mini list, volume vs 30-day average. News, Community, Ideas, AI sections arrive in 7d/7e/7f (absent, no placeholders) | Single column; tabs scroll inside their bar; sidebar below the main column; tables scroll inside their container |
 | `/alerts` (Phase 6b) | Table of all alerts, Status filter + symbol search, New alert button (AC-ALERT-12); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/notifications` (Phase 6b) | Latest 100 notifications, All/Unread filter, mark all as read (AC-NOTIF-06); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/chart/:symbol` bottom panel (Phase 6b) | Tabs Active alerts / Triggered / Notifications under the chart (AC-ALERT-11); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Not shown |

@@ -28,12 +28,14 @@
 | Job name (`/test/jobs/run`) | Schedule | Calls/day |
 |---|---|---|
 | `catalog-global` (also writes one snapshot) | 30 min | 48 |
-| `catalog-markets-1` (`/coins/markets` page 1, 250 coins) | 15 min | 96 |
+| `catalog-markets-1` (`/coins/markets` page 1, 250 coins) | 20 min (was 15 until 7b) | 72 |
 | `catalog-markets-2` (page 2, ranks 251–500) | 60 min | 24 |
 | `catalog-categories` (`/coins/categories`) | 60 min | 24 |
 | `catalog-trending` | 60 min | 24 |
 | `catalog-category-members` (≤ 11 categories) | 24 h | ≤ 11 |
-| **Total** | | **≈ 227/day ≈ 6.8k/month** (limit 10k) |
+| `coin-profiles` (`/coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`; coins with a Binance pair and rank ≤ 200, oldest/never first, refresh after 7 days; description stored as plain text) — Phase 7c | 1 h job, daily cap (rows with `updated_at` today) | ≤ 25 |
+| `coin-market-cap-history` (`/coins/{id}/market_chart?vs_currency=usd&days=…`; top 20 coins with a Binance pair; first run `days=365`, then `days=2`) — Phase 7c | 24 h | 20 |
+| **Total** | | **≈ 248/day ≈ 7.4k/month** (limit 10k; guard `COINGECKO_DAILY_CALL_BUDGET` stays 300) |
 
 ### 1.2 Category keys
 Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, `COINGECKO_CATEGORY_IDS`), in priority order — a coin's primary category (`ScreenerRow.category`, `categories[0]`) = first match:
@@ -60,6 +62,9 @@ Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, 
 ### 1.3 Symbol mapping (Binance base asset → CoinGecko coin)
 Among CoinGecko coins of pages 1–2 whose `symbol` equals the base asset (case-insensitive) pick the one with the lowest `market_cap_rank`; explicit overrides in `backend/src/modules/catalog/symbol-overrides.ts` win. Unmapped pairs have `null` market fields ("—" in the UI). Futures symbols match spot symbols exactly; others (e.g. `1000PEPEUSDT`) are ignored.
 
+### 1.3b Global market-cap 24h change
+24h change = CoinGecko `/global` `market_cap_change_percentage_24h_usd` (verification result of Phase 7c follow-up §7.3 is added in PROGRESS and here when done).
+
 ### 1.4 Price precedence
 Any row/tile that has a Binance USDT pair shows the **Binance** last price and 24h change (live via `tickers:update`); CoinGecko price/24h change only for coins without a pair (e.g. USDT, USDC). Market cap, 7d/30d/1y %, supply and the 7d sparkline always come from CoinGecko.
 
@@ -79,6 +84,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | `derivatives-funding` | 5 min |
 | `derivatives-tickers` (24h tickers + OI + long/short) | 15 min |
 | liquidation stream | continuous (one WS connection, existing backoff helper) |
+| `derivatives-daily` (Phase 7c: `/futures/data/openInterestHist` period 1d, `/fapi/v1/fundingRate`, `/futures/data/globalLongShortAccountRatio` period 1d for the top 100 perps, first run 30 days back → `derivatives_daily`) | 24 h |
 | `liquidations-cleanup` | 24 h |
 
 ## 3. alternative.me Fear & Greed — source `sentiment`
@@ -92,7 +98,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Attribution | "Fear & Greed Index: alternative.me" |
 
 ## 3b. Job names (`POST /test/jobs/run`)
-`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators`. Jobs bound to a source return that source's status; `liquidations-cleanup` and `screener-indicators` return the market-data provider status.
+`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators`. Jobs bound to a source return that source's status; `liquidations-cleanup` and `screener-indicators` return the market-data provider status.
 
 ## 4. Binance spot (existing `MarketDataProvider`)
-Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Job `screener-indicators`: 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).
+Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).

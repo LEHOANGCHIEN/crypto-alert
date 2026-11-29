@@ -99,7 +99,7 @@ INDEX (user_id, created_at DESC); INDEX (user_id, read_at).
 | Column | Type | Constraints |
 |---|---|---|
 | symbol | varchar(20) | PK part |
-| interval | varchar(3) | PK part, CHECK `interval IN ('1m','5m','15m','1h','4h','1d')` |
+| interval | varchar(3) | PK part, CHECK `interval IN ('1m','5m','15m','1h','4h','1d','1w')` (`1w` since Phase 7c; weeks open Monday 00:00 UTC) |
 | open_time | timestamptz(3) | PK part (UTC, aligned to interval) |
 | close_time | timestamptz(3) | NOT NULL |
 | open, high, low, close | decimal(24,8) | NOT NULL |
@@ -162,6 +162,32 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 | calls | integer | NOT NULL, default 0 |
 
 Seed: no change (no sample data in the real market-data tables).
+
+### coin_profiles (Phase 7c — CoinGecko project info, plain text, filled by job `coin-profiles`)
+| Column | Type | Constraints |
+|---|---|---|
+| coingecko_id | varchar(100) | PK, FK → coin_catalog(coingecko_id) |
+| description | text | NULL (HTML stripped on the server, ≤ 3000 chars, English) |
+| homepage_url, source_code_url, explorer_url, whitepaper_url | varchar(500) | NULL |
+| hashing_algorithm | varchar(100) | NULL |
+| genesis_date | date | NULL |
+| updated_at | timestamptz(3) | NOT NULL |
+
+### coin_market_cap_daily (Phase 7c — job `coin-market-cap-history`, top 20 coins with a Binance pair)
+| Column | Type | Constraints |
+|---|---|---|
+| coingecko_id | varchar(100) | PK part, FK → coin_catalog |
+| day | date | PK part (UTC) |
+| market_cap_usd | decimal(38,12) | NOT NULL |
+
+### derivatives_daily (Phase 7c — job `derivatives-daily`, top 100 perpetuals, Binance Futures)
+| Column | Type | Constraints |
+|---|---|---|
+| symbol | varchar(20) | PK part |
+| day | date | PK part (UTC) |
+| open_interest_usd | decimal(38,12) | NULL |
+| funding_rate_avg | double precision | NULL (daily mean of the funding rates) |
+| long_short_ratio | double precision | NULL (global account ratio, period 1d) |
 
 ## 3. Prisma schema (authoritative)
 
@@ -415,6 +441,40 @@ model IndicatorSnapshot {
   @@map("indicator_snapshots")
 }
 
+model CoinProfile {
+  coingeckoId      String    @id @map("coingecko_id") @db.VarChar(100)
+  description      String?
+  homepageUrl      String?   @map("homepage_url") @db.VarChar(500)
+  sourceCodeUrl    String?   @map("source_code_url") @db.VarChar(500)
+  explorerUrl      String?   @map("explorer_url") @db.VarChar(500)
+  whitepaperUrl    String?   @map("whitepaper_url") @db.VarChar(500)
+  hashingAlgorithm String?   @map("hashing_algorithm") @db.VarChar(100)
+  genesisDate      DateTime? @map("genesis_date") @db.Date
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  @@map("coin_profiles")
+}
+
+model CoinMarketCapDaily {
+  coingeckoId  String   @map("coingecko_id") @db.VarChar(100)
+  day          DateTime @db.Date
+  marketCapUsd Decimal  @map("market_cap_usd") @db.Decimal(38, 12)
+
+  @@id([coingeckoId, day])
+  @@map("coin_market_cap_daily")
+}
+
+model DerivativesDaily {
+  symbol          String   @db.VarChar(20)
+  day             DateTime @db.Date
+  openInterestUsd Decimal? @map("open_interest_usd") @db.Decimal(38, 12)
+  fundingRateAvg  Float?   @map("funding_rate_avg") @db.DoublePrecision
+  longShortRatio  Float?   @map("long_short_ratio") @db.DoublePrecision
+
+  @@id([symbol, day])
+  @@map("derivatives_daily")
+}
+
 model SourceCallCounter {
   source String   @db.VarChar(30)
   day    DateTime @db.Date
@@ -442,6 +502,15 @@ ALTER TABLE "candles" ADD CONSTRAINT "candles_interval_valid" CHECK ("interval" 
 ALTER TABLE "fear_greed_daily" ADD CONSTRAINT "fear_greed_daily_value_range" CHECK ("value" BETWEEN 0 AND 100);
 ```
 
+### 3.3 Raw SQL in the `phase7c_symbol` migration
+The `candles_interval_valid` constraint of §3.1 is replaced so the candle cache accepts weekly candles (the schema declares no Prisma relations, so the two foreign keys are raw SQL too):
+```sql
+ALTER TABLE "candles" DROP CONSTRAINT "candles_interval_valid";
+ALTER TABLE "candles" ADD CONSTRAINT "candles_interval_valid" CHECK ("interval" IN ('1m','5m','15m','1h','4h','1d','1w'));
+ALTER TABLE "coin_profiles" ADD CONSTRAINT "coin_profiles_coin_fk" FOREIGN KEY ("coingecko_id") REFERENCES "coin_catalog"("coingecko_id") ON DELETE CASCADE;
+ALTER TABLE "coin_market_cap_daily" ADD CONSTRAINT "coin_market_cap_daily_coin_fk" FOREIGN KEY ("coingecko_id") REFERENCES "coin_catalog"("coingecko_id") ON DELETE CASCADE;
+```
+
 ## 4. Relations
 
 ```mermaid
@@ -465,7 +534,7 @@ The Phase 7b market-data tables (`coin_catalog`, `market_snapshots`, `fear_greed
 | Every change | Edit `schema.prisma` → `npx prisma migrate dev --name <snake_case_description>` → commit the schema **and** the new `prisma/migrations/<timestamp>_<name>/` folder together. Update this file in the same commit. |
 | Forbidden | `prisma db push` (anywhere), editing or deleting an already-committed migration, manual DDL on the deployed DB. |
 | Local dev DB | `crypto_alert` (docker-compose). `prisma migrate dev` allowed. |
-| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
+| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
 | Production | `prisma migrate deploy` runs in the start command before the app boots. |
 | Rollback | Never "down" migrate. Fix forward with a new migration. |
 
