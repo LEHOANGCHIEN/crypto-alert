@@ -1,5 +1,5 @@
 import { SourceError } from '../../../sources/source.types';
-import type { CategorySummary, GlobalData, MarketCoin, TrendingItem } from '../../catalog.types';
+import type { CategorySummary, CoinProfileData, GlobalData, MarketCapPoint, MarketCoin, TrendingItem } from '../../catalog.types';
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
@@ -83,6 +83,67 @@ export function parseTrending(body: unknown): TrendingItem[] {
     const name = str(item?.name);
     const symbol = str(item?.symbol);
     if (item && id && name && symbol) out.push({ id, name, symbol, rank: num(item.market_cap_rank) });
+  }
+  return out;
+}
+
+export const MAX_DESCRIPTION_CHARS = 3000;
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' };
+
+/** CoinGecko descriptions contain HTML: tags are removed, entities decoded, the result is plain text (≤ 3000 chars). It is only ever rendered as text. */
+export function htmlToPlainText(html: string): string {
+  const text = html
+    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+    .replace(/<\s*\/\s*p\s*>/gi, '\n\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => ENTITIES[m] ?? m)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text.length > MAX_DESCRIPTION_CHARS ? `${text.slice(0, MAX_DESCRIPTION_CHARS - 1).trimEnd()}…` : text;
+}
+
+/** Only http(s) links are kept (a `javascript:` URL from upstream never reaches the page). */
+const url = (v: unknown): string | null => {
+  const s = str(Array.isArray(v) ? v.find((x) => typeof x === 'string' && x.length > 0) : v);
+  if (!s || s.length > 500) return null;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? s : null;
+  } catch {
+    return null;
+  }
+};
+
+/** `GET /coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false` */
+export function parseCoinProfile(body: unknown): CoinProfileData {
+  const c = obj(body);
+  if (!c || !str(c.id)) throw new SourceError('INVALID_RESPONSE');
+  const links = obj(c.links);
+  const description = str(obj(c.description)?.en);
+  const plain = description ? htmlToPlainText(description) : '';
+  const genesis = str(c.genesis_date);
+  return {
+    description: plain.length > 0 ? plain : null,
+    homepageUrl: url(links?.homepage),
+    sourceCodeUrl: url(obj(links?.repos_url)?.github),
+    explorerUrl: url(links?.blockchain_site),
+    whitepaperUrl: url(links?.whitepaper),
+    hashingAlgorithm: str(c.hashing_algorithm),
+    genesisDate: genesis && /^\d{4}-\d{2}-\d{2}$/.test(genesis) ? genesis : null,
+  };
+}
+
+/** `GET /coins/{id}/market_chart?vs_currency=usd&days=…` → `{ market_caps: [[ms, usd], …] }` */
+export function parseMarketCapChart(body: unknown): MarketCapPoint[] {
+  const rows = obj(body)?.market_caps;
+  if (!Array.isArray(rows)) throw new SourceError('INVALID_RESPONSE');
+  const out: MarketCapPoint[] = [];
+  for (const r of rows) {
+    if (Array.isArray(r) && num(r[0]) !== null && num(r[1]) !== null && (r[1] as number) > 0) out.push({ t: r[0] as number, marketCapUsd: r[1] as number });
   }
   return out;
 }

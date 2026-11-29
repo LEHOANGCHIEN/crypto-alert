@@ -177,6 +177,11 @@ export class CatalogService implements OnModuleInit {
   }
 
   /** Catalog rows by Binance symbol, for the screener. */
+  /** The CoinGecko row mapped to a Binance USDT pair, or null (unmapped pair / empty cache). */
+  coinOf(symbol: string) {
+    return this.prisma.coinCatalog.findUnique({ where: { binanceSymbol: symbol } });
+  }
+
   async byBinanceSymbol() {
     const rows = await this.prisma.coinCatalog.findMany({ where: { binanceSymbol: { not: null } } });
     return new Map(rows.map((r) => [r.binanceSymbol!, r]));

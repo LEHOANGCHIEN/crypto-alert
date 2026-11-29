@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CatalogService } from '../catalog/catalog.service';
+import { CoinProfileService } from '../catalog/coin-profile.service';
 import type { Job } from './job';
 import { JobsService } from './jobs.service';
 
@@ -35,11 +36,11 @@ export class CatalogGlobalJob extends CatalogJob {
   }
 }
 
-/** /coins/markets page 1 (ranks 1–250) every 15 min. */
+/** /coins/markets page 1 (ranks 1–250) every 20 min (was 15 until 7b: 72 calls/day, Phase 7c budget). */
 @Injectable()
 export class CatalogMarkets1Job extends CatalogJob {
   readonly name = 'catalog-markets-1';
-  readonly intervalMs = 15 * MIN_MS;
+  readonly intervalMs = 20 * MIN_MS;
   constructor(
     private readonly catalog: CatalogService,
     jobs: JobsService,
@@ -132,5 +133,46 @@ export class CatalogTrendingJob extends CatalogJob {
   }
   run() {
     return this.catalog.refreshTrending();
+  }
+}
+
+/** Phase 7c: project info of up to 25 coins per UTC day (coins with a Binance pair, rank ≤ 200, oldest first, refresh after 7 days). */
+@Injectable()
+export class CoinProfilesJob extends CatalogJob {
+  readonly name = 'coin-profiles';
+  readonly intervalMs = HOUR_MS;
+  constructor(
+    private readonly profiles: CoinProfileService,
+    jobs: JobsService,
+  ) {
+    super();
+    jobs.register(this);
+  }
+  async isStale() {
+    return (await this.profiles.profilesDue()).length > 0;
+  }
+  run() {
+    return this.profiles.refreshProfiles();
+  }
+}
+
+/** Phase 7c: market-cap history of the top 20 coins with a Binance pair, once a day (first run 365 days, then 2 days; 20 calls). */
+@Injectable()
+export class CoinMarketCapHistoryJob extends CatalogJob {
+  readonly name = 'coin-market-cap-history';
+  readonly intervalMs = 24 * HOUR_MS;
+  constructor(
+    private readonly profiles: CoinProfileService,
+    jobs: JobsService,
+  ) {
+    super();
+    jobs.register(this);
+  }
+  /** Stale when there is no row of yesterday (newest row older than 2 days) or none at all. */
+  async isStale() {
+    return (await this.profiles.capHistoryAgeMs()) >= 2 * this.intervalMs;
+  }
+  run() {
+    return this.profiles.refreshMarketCapHistory();
   }
 }

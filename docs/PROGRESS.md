@@ -303,7 +303,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Doc edits of reviews/phase-7c-symbol.decision.md §3 + this decision (`docs: open phase 7c symbol page`)
 - [x] Follow-ups §7.1–7.4 (one commit each) — 7.1 ✓ 7.2 ✓ 7.3 ✓ (parser verified, doc only) 7.4 ✓
 - [x] Interval `1w` (API, candle cache, mock) + SPEC §4.2 oscillators (shared rating code, unit tests vs technicalindicators; screener ratings now use 7 oscillators and 1d × 1000; AC-SCR-04 test updated with the same strictness)
-- [ ] Backend `symbols/` module: overview, profile, market-cap history, technicals, seasonals, derivatives, pairs (`AllPairsStore`) + migration + 3 jobs + budget change + fixtures + test-support
+- [x] Backend `symbols/` module: overview, profile, market-cap history, technicals, seasonals, derivatives, pairs (`AllPairsStore`) + migration + 3 jobs + budget change + fixtures + test-support
 - [ ] Route `/symbols/:symbol` + tabs + `/coin` redirect + all internal links (AC-COIN-01)
 - [ ] Overview: chart ranges with % and market-cap mode, key stats, project info (AC-COIN-02…04, AC-SYM-01)
 - [ ] Technicals summary + tab (AC-SYM-02, AC-SYM-03)

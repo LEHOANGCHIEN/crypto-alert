@@ -1,4 +1,4 @@
-import { downsample, parseCategories, parseGlobal, parseMarkets, parseTrending } from './coingecko.parsers';
+import { downsample, htmlToPlainText, MAX_DESCRIPTION_CHARS, parseCategories, parseCoinProfile, parseGlobal, parseMarketCapChart, parseMarkets, parseTrending } from './coingecko.parsers';
 
 describe('CoinGecko parsers', () => {
   it('parseGlobal reads cap, volume, dominance and 24h change; a gap is INVALID_RESPONSE', () => {
@@ -36,5 +36,33 @@ describe('CoinGecko parsers', () => {
     expect(parseCategories([{ id: 'meme-token', market_cap: 5e10, market_cap_change_24h: 1.5 }, { name: 'x' }])).toEqual([{ id: 'meme-token', marketCapUsd: 5e10, marketCapChange24hPct: 1.5 }]);
     expect(parseTrending({ coins: [{ item: { id: 'pepe', name: 'Pepe', symbol: 'PEPE', market_cap_rank: 25 } }, { item: {} }] })).toEqual([{ id: 'pepe', name: 'Pepe', symbol: 'PEPE', rank: 25 }]);
     expect(() => parseTrending({})).toThrow('INVALID_RESPONSE');
+  });
+});
+
+describe('project info parsers (Phase 7c)', () => {
+  it('htmlToPlainText removes tags and script bodies, decodes entities, keeps paragraphs, caps at 3000 characters', () => {
+    expect(htmlToPlainText('A <a href="https://x.test">link</a> &amp; <b>bold</b><script>alert(1)</script>.<br/>Next&nbsp;line&lt;3&gt;')).toBe('A link & bold.\nNext line<3>');
+    expect(htmlToPlainText('One.\r\n\r\n\r\n\r\nTwo.')).toBe('One.\n\nTwo.');
+    const long = htmlToPlainText('x'.repeat(5000));
+    expect(long.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it('parseCoinProfile keeps http(s) links only and the first non-empty value; a gap becomes null', () => {
+    const p = parseCoinProfile({
+      id: 'x',
+      description: { en: '<p>Hello</p>' },
+      hashing_algorithm: 'SHA-256',
+      genesis_date: '2009-01-03',
+      links: { homepage: ['', 'https://x.test'], blockchain_site: ['javascript:alert(1)'], repos_url: { github: [] }, whitepaper: 'ftp://x.test/w.pdf' },
+    });
+    expect(p).toEqual({ description: 'Hello', homepageUrl: 'https://x.test', sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, hashingAlgorithm: 'SHA-256', genesisDate: '2009-01-03' });
+    expect(parseCoinProfile({ id: 'y', description: { en: '' }, genesis_date: 'soon' })).toMatchObject({ description: null, genesisDate: null, homepageUrl: null });
+    expect(() => parseCoinProfile({})).toThrow('INVALID_RESPONSE');
+  });
+
+  it('parseMarketCapChart reads [ms, usd] rows and drops bad ones', () => {
+    expect(parseMarketCapChart({ market_caps: [[1, 100], [2, null], ['x', 3], [3, 0], [4, 5]] })).toEqual([{ t: 1, marketCapUsd: 100 }, { t: 4, marketCapUsd: 5 }]);
+    expect(() => parseMarketCapChart({})).toThrow('INVALID_RESPONSE');
   });
 });

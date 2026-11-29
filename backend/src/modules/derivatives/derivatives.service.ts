@@ -79,7 +79,7 @@ export class DerivativesService implements OnModuleInit, OnApplicationBootstrap,
   onModuleInit(): void {
     this.registry.registerCacheClearer('derivatives', async () => {
       this.clearMemory();
-      await this.prisma.liquidationBucket.deleteMany();
+      await this.prisma.$transaction([this.prisma.liquidationBucket.deleteMany(), this.prisma.derivativesDaily.deleteMany()]);
     });
     this.resets.register(async () => {
       this.clearMemory();

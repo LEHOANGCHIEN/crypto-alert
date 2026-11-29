@@ -192,7 +192,7 @@ type SymbolOverview = Ticker & { name: string|null; rank: number|null; category:
 type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
 type MarketCapPoint = { t: number /* epoch ms */; marketCapUsd: number };
 type TechAction = 'BUY'|'NEUTRAL'|'SELL';
-type TechGroup = { rating: TechRating|null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number|null; action: TechAction|null }[] };
+type TechGroup = { score: number|null /* −1…1: mean of the group's signals; summary = (MA score + oscillator score) / 2 */; rating: TechRating|null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number|null; action: TechAction|null }[] };
 type Technicals = { interval: '1h'|'4h'|'1d'|'1w'; summary: TechGroup; movingAverages: TechGroup; oscillators: TechGroup; computedAt: number /* epoch ms */ };
 type Seasonals = { years: { year: number; months: (number|null)[] /* 12, % */; partialMonth: number|null /* 0-based index of the current month, else null */ }[] /* newest first, ≤ 5 */; average: (number|null)[]; positiveShare: (number|null)[] };
 type SymbolDerivatives = { hasPerp: boolean; openInterestUsd: number|null; oiChange30dPct: number|null; fundingRate: number|null; nextFundingTime: number|null; oiHistory: { t: number; value: number }[]; fundingHistory: { t: number; value: number }[]; longShortHistory: { t: number; value: number }[]; liquidations24hHourly: { t: number; longUsd: number; shortUsd: number }[]; liquidations7dDaily: { t: number; longUsd: number; shortUsd: number }[] };
@@ -338,10 +338,10 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | Method & path | Query | Success | Errors |
 |---|---|---|---|
 | `GET /symbols/:symbol/overview` | — | **200** `SymbolOverview` | `SYMBOL_NOT_FOUND` |
-| `GET /symbols/:symbol/profile` | — | **200** `SymbolProfile` (all fields `null` when unmapped or not yet fetched) | `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/profile` | — | **200** `SymbolProfile` (all fields `null` when unmapped or not yet fetched; a coin CoinGecko does not know has `updatedAt` set and every other field `null`) | `SYMBOL_NOT_FOUND` |
 | `GET /symbols/:symbol/market-cap-history` | `range` = `1M` \| `3M` \| `6M` \| `YTD` \| `1Y` (required) | **200** `MarketCapPoint[]` ascending (`[]` when none) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND` |
 | `GET /symbols/:symbol/technicals` | `interval` = `1h` \| `4h` \| `1d` \| `1w` (required) | **200** `Technicals` — SPEC §4.2 on 1000 klines of that interval (same code as the screener); cached 60 s per (symbol, interval) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
-| `GET /symbols/:symbol/seasonals` | — | **200** `Seasonals` (month return = last daily close of the month / last daily close of the previous month − 1, UTC months; first listed month from its first open; cached 1 h) | `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
+| `GET /symbols/:symbol/seasonals` | — | **200** `Seasonals` (month return in %, = last daily close of the month / last daily close of the previous month − 1, UTC months; first listed month from its first open; the month in progress is flagged in `partialMonth` and left out of `average` / `positiveShare`; cached 1 h) | `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
 | `GET /symbols/:symbol/derivatives` | — | **200** `SymbolDerivatives` (`hasPerp=false` → everything else `null`/empty) | `SYMBOL_NOT_FOUND` |
 | `GET /symbols/:symbol/pairs` | — | **200** `PairTicker[]` — every TRADING spot pair with the same base asset, sorted by `quoteVolumeUsdt` desc (null last); `quoteVolumeUsdt` = own volume for USDT quote, else volume × last price of the `<QUOTE>USDT` pair, `null` when no such pair | `SYMBOL_NOT_FOUND` |
 
