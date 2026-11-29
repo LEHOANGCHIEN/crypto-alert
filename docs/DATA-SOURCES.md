@@ -52,10 +52,10 @@ Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, 
 | `exchange` | `exchange-based-tokens` |
 | `stablecoin` | `stablecoins` |
 
-**Not verified against the live API yet** (the builder has no CoinGecko key). The first real `catalog-categories` run compares these ids with the category list CoinGecko returns (no extra call) and logs one warning naming every key that has no match; fix the id in `COINGECKO_CATEGORY_IDS` then. A key without a matching category simply gives no coins that category.
+**Verified 2026-11-29 against `/coins/categories/list`** (keyless public endpoint, one call): all 11 ids in the table above exist; none needed a correction. The first real `catalog-categories` run still compares them with the category list CoinGecko returns (no extra call) and logs one warning naming every key that has no match. A key without a matching category simply gives no coins that category.
 
 ### 1.2b What is persisted
-`coin_catalog` (markets pages 1–2, category membership) and `market_snapshots` (global + stablecoin cap) survive a redeploy. **Trending ids and the stablecoin 24h change are kept in memory** (no table in the schema) and refetched once at boot (2 calls); the stablecoin cap itself is restored from the last snapshot.
+`coin_catalog` (markets pages 1–2, category membership) and `market_snapshots` (global + stablecoin cap) survive a redeploy. **Trending ids and the stablecoin 24h change are kept in memory** (no table in the schema) and refetched once at boot (2 calls); the stablecoin cap itself is restored from the last snapshot. *Accepted exception (reviews/phase-7b-review.decision.md #2)* to phase-7b-market-data.decision.md §2.4: costs ≤ 2 CoinGecko calls per boot; a failure degrades only the Trending tab; the stablecoin change has the snapshot fallback.
 
 ### 1.3 Symbol mapping (Binance base asset → CoinGecko coin)
 Among CoinGecko coins of pages 1–2 whose `symbol` equals the base asset (case-insensitive) pick the one with the lowest `market_cap_rank`; explicit overrides in `backend/src/modules/catalog/symbol-overrides.ts` win. Unmapped pairs have `null` market fields ("—" in the UI). Futures symbols match spot symbols exactly; others (e.g. `1000PEPEUSDT`) are ignored.
