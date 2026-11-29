@@ -67,6 +67,9 @@ function SearchPanel() {
     const pages = [
       { id: 'chart', label: t('nav.chart'), to: `/chart/${lastSymbol}` },
       { id: 'overview', label: t('nav.overview'), to: `/coin/${lastSymbol}` },
+      { id: 'crypto', label: t('nav.crypto'), to: '/markets/crypto' },
+      { id: 'screener', label: t('nav.screener'), to: '/screener' },
+      { id: 'heatmap', label: t('nav.heatmap'), to: '/heatmap' },
       { id: 'alerts', label: t('nav.alerts'), to: '/alerts' },
       { id: 'notifications', label: t('nav.notifications'), to: '/notifications' },
     ];

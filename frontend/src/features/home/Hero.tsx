@@ -21,13 +21,22 @@ export function Hero() {
         onChange={(e) => show(e.currentTarget, e.target.value)}
         className="h-12 w-full max-w-xl rounded-full border border-border bg-surface px-6 text-section text-text placeholder:text-text-faint"
       />
-      <Link
-        to="/chart/BTCUSDT"
-        data-testid="home-open-chart"
-        className="flex h-11 items-center rounded-full bg-accent px-6 text-section font-semibold text-bg"
-      >
-        {t('home.openChart')}
-      </Link>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Link
+          to="/chart/BTCUSDT"
+          data-testid="home-open-chart"
+          className="flex h-11 items-center rounded-full bg-accent px-6 text-section font-semibold text-bg"
+        >
+          {t('home.openChart')}
+        </Link>
+        <Link
+          to="/markets/crypto"
+          data-testid="home-view-markets"
+          className="flex h-11 items-center rounded-full border border-border px-6 text-section font-semibold text-text hover:bg-surface-2"
+        >
+          {t('home.viewMarkets')}
+        </Link>
+      </div>
     </section>
   );
 }

@@ -26,8 +26,40 @@ export function formatPercent(value: number, locale: FormatLocale): string {
   return `${sign}${abs}%`;
 }
 
+/** Decimals for a USD price without a pair precision (coins that only exist on CoinGecko, e.g. USDT): 1.00 / 0.0123 / 0.000012. */
+export function adaptivePrecision(value: number): number {
+  const v = Math.abs(value);
+  return v >= 1 ? 2 : v >= 0.01 ? 4 : 6;
+}
+
 export function formatCompact(value: number, locale: FormatLocale): string {
   return new Intl.NumberFormat(INTL_LOCALE[locale], { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+}
+
+/** 2.04e12 → "2 NT USD" (vi) / "2T USD" (en): the compact formatter of the 24h volume, then " USD" (SPEC §4). */
+export function formatUsd(value: number, locale: FormatLocale): string {
+  return `${formatCompact(value, locale)} USD`;
+}
+
+/** Fixed decimals in the locale ("1,84" / "1.84"): ratios, RSI, scores. */
+export function formatDecimal(value: number, decimals: number, locale: FormatLocale): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+}
+
+/** Funding rate (fraction per 8 h) as a signed percent with 4 decimals: 0.0001 → "+0,0100%", −0.00031 → "−0,0310%". */
+export function formatFundingRate(fraction: number, locale: FormatLocale): string {
+  const pct = fraction * 100;
+  const abs = formatDecimal(Math.abs(pct), 4, locale);
+  const rounded = Number(Math.abs(pct).toFixed(4));
+  const sign = rounded === 0 ? '' : pct > 0 ? '+' : '−';
+  return `${sign}${abs}%`;
+}
+
+/** epoch ms → "29/11/2026" (vi) / "11/29/2026" (en) in the given IANA timezone. */
+export function formatDate(epochMs: number, locale: FormatLocale, timeZone: string): string {
+  if (locale === 'en') return new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(epochMs);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(epochMs).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year}`;
 }
 
 /** epoch ms → "21/11/2026 14:05" (vi) / "11/21/2026, 2:05 PM" (en) in the given IANA timezone. */

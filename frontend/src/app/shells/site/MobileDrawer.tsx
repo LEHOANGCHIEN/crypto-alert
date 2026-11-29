@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useProductItems } from './menuItems';
+import { itemTestId, useMenuItems } from './menuItems';
 import { MenuLink } from './MegaMenu';
 
 /** Below 1024 px the menus move into a menu button that opens a drawer (AC-UI-09). */
 export function MobileDrawer() {
   const { t } = useTranslation();
-  const items = useProductItems();
+  const { products, markets } = useMenuItems();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -41,8 +41,12 @@ export function MobileDrawer() {
         <div className="fixed inset-0 top-site-header z-30 flex">
           <nav aria-label={t('nav.main')} data-testid="nav-main" className="flex h-full w-72 max-w-full flex-col gap-1 overflow-auto border-r border-border bg-surface p-3">
             <span className="px-3 pb-1 text-meta font-semibold uppercase tracking-wide text-text-faint">{t('nav.products')}</span>
-            {items.map((i) => (
-              <MenuLink key={i.id} item={i} onNavigate={() => setOpen(false)} />
+            {products.map((i) => (
+              <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
+            ))}
+            <span className="px-3 pb-1 pt-3 text-meta font-semibold uppercase tracking-wide text-text-faint">{t('nav.markets')}</span>
+            {markets.map((i) => (
+              <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
             ))}
           </nav>
           <button type="button" aria-label={t('nav.close')} className="flex-1 bg-bg/60" onClick={() => setOpen(false)} />
