@@ -281,11 +281,11 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Derivatives module (Binance Futures REST + liquidation stream + mock) + `GET /derivatives/summary`
 - [x] Indicators + technical rating (unit tests vs technicalindicators) + `GET /screener`
 - [x] docs/DATA-SOURCES.md complete; API.md/DATABASE.md match the code
-- [ ] Home v2 widgets + menus/footer/search (AC-OVW-07)
-- [ ] `/markets/crypto` (AC-OVW-01…06)
-- [ ] `/screener` (AC-SCR-01…04)
-- [ ] `/heatmap` (AC-HEAT-01…02)
-- [ ] Degraded states + `/status` sources + external-request guard (AC-SRC-01…02)
+- [x] Home v2 widgets + menus/footer/search (AC-OVW-07)
+- [x] `/markets/crypto` (AC-OVW-01…06)
+- [x] `/screener` (AC-SCR-01…04)
+- [x] `/heatmap` (AC-HEAT-01…02)
+- [x] Degraded states + `/status` sources + external-request guard (AC-SRC-01…02)
 - [ ] Playwright for every new AC, full regression, TRACEABILITY, CONTEXT testids, log line
 
 **Review settings:** Review: docs/PROMPTS.md section c, pasted into the Claude Code project 'Đồ án chuyên ngành - Review' (Opus 5.5 + High, ask before edits); "Check specifically" list in the decision §10. If FAIL → the coordinator writes reviews/phase-7b-review.decision.md.
