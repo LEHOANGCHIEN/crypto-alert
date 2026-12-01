@@ -1,4 +1,4 @@
-import { parseForceOrder, parseFuturesTickers, parseLongShortRatio, parseOpenInterest, parsePremiumIndex } from './binance-futures.parsers';
+import { parseForceOrder, parseFundingHistory, parseFuturesTickers, parseLongShortRatio, parseOpenInterest, parsePremiumIndex } from './binance-futures.parsers';
 
 describe('Binance Futures parsers', () => {
   it('premiumIndex: strings → numbers, invalid rows dropped, non-array rejected', () => {
@@ -63,5 +63,52 @@ describe('history parsers (Phase 7c)', () => {
     const { parseLongShortHistory, parsePremiumIndex } = jest.requireActual('./binance-futures.parsers');
     expect(parseLongShortHistory([{ longShortRatio: '1.84', timestamp: D1 }, { longShortRatio: '0', timestamp: D2 }])).toEqual([{ day: '2026-11-28', value: 1.84 }]);
     expect(parsePremiumIndex([{ symbol: 'BTCUSDT', markPrice: '1', lastFundingRate: '0.0001', nextFundingTime: 123 }])).toEqual([{ symbol: 'BTCUSDT', markPrice: 1, fundingRate: 0.0001, nextFundingTime: 123 }]);
+  });
+
+  describe('funding history by start time', () => {
+    const H = 3_600_000;
+    const DAY = 24 * H;
+    const T0 = Date.UTC(2026, 10, 20); // 00:00 UTC of the oldest day
+    // `perDay` settlements per day for `nDays` days from T0; the rate of settlement k of day d is 0.0001·(d+1) + 0.00001·k.
+    const series = (perDay: number, nDays: number, from = T0) =>
+      Array.from({ length: perDay * nDays }, (_, i) => {
+        const d = Math.floor(i / perDay);
+        const k = i % perDay;
+        return { fundingTime: from + d * DAY + k * (DAY / perDay), fundingRate: String(0.0001 * (d + 1) + 0.00001 * k) };
+      });
+    const mean = (perDay: number, d: number) => 0.0001 * (d + 1) + (0.00001 * ((perDay - 1) * perDay)) / 2 / perDay;
+
+    it.each([3, 6, 24])('%i settlements per day → correct daily averages', (perDay) => {
+      const out = parseFundingHistory(series(perDay, 5), { windowStartMs: T0 });
+      expect(out.map((p) => p.day)).toEqual(['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24']);
+      out.forEach((p, d) => expect(p.value).toBeCloseTo(mean(perDay, d), 10));
+    });
+
+    it('a window that starts after the first settlement of the oldest day never writes that day', () => {
+      const rows = series(24, 3, T0 + 5 * H); // starts at 05:00 of day 1
+      const out = parseFundingHistory(rows, { windowStartMs: T0 + 5 * H });
+      expect(out[0].day).toBe('2026-11-21'); // 20 Nov is partial → dropped (a stored full day is never overwritten by it)
+    });
+
+    it('a full response (cut at the limit) drops its last, possibly partial day', () => {
+      const rows = series(6, 4);
+      const out = parseFundingHistory(rows, { windowStartMs: T0, limit: rows.length });
+      expect(out.map((p) => p.day)).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
+    });
+
+    it('the provider asks by startTime with limit 1000 (not by a row count)', async () => {
+      const { BinanceFuturesProvider } = jest.requireActual('./binance-futures.provider');
+      const spy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, json: async () => [] } as unknown as Response);
+      try {
+        await new BinanceFuturesProvider('https://f.example', 'wss://f.example').getFundingHistory('ETHUSDT', 3);
+        const url = new URL(String(spy.mock.calls[0][0]));
+        const start = Math.floor(Date.now() / DAY) * DAY - 2 * DAY;
+        expect(url.pathname).toBe('/fapi/v1/fundingRate');
+        expect(Number(url.searchParams.get('startTime'))).toBe(start);
+        expect(url.searchParams.get('limit')).toBe('1000');
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MockSourceControl } from '../../../sources/mock-source-control';
-import { parseFundingHistory, parseFuturesTickers, parseLongShortHistory, parseLongShortRatio, parseOpenInterest, parseOpenInterestHist, parsePremiumIndex } from '../binance-futures/binance-futures.parsers';
+import { FUNDING_LIMIT, fundingWindowStart, parseFundingHistory, parseFuturesTickers, parseLongShortHistory, parseLongShortRatio, parseOpenInterest, parseOpenInterestHist, parsePremiumIndex } from '../binance-futures/binance-futures.parsers';
 import type { DailyPoint, DerivativesProvider, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(join(__dirname, 'fixtures', file), 'utf8')) as T;
@@ -14,6 +14,9 @@ const seed = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + 
  * Raw Binance-shaped history rows for the last `days` UTC days (today included), a deterministic function of the symbol and
  * the distance to today — so the shown values never depend on the calendar. The first row is the oldest day.
  */
+/** Funding cadence per contract (hours between settlements; default 8): `fixtures/derivatives-history.json`. */
+const FUNDING_HOURS = read<{ fundingIntervalHours: Record<string, number> }>('derivatives-history.json').fundingIntervalHours;
+
 function rawHistory(kind: 'oi' | 'funding' | 'ratio', symbol: string, days: number): unknown[] {
   const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
   const base = (seed(symbol) % 90) + 10;
@@ -23,7 +26,10 @@ function rawHistory(kind: 'oi' | 'funding' | 'ratio', symbol: string, days: numb
     const wave = Math.sin((d + base) / 4);
     if (kind === 'oi') rows.push({ symbol, sumOpenInterest: '1', sumOpenInterestValue: String(base * 1e8 * (1 + 0.1 * wave) * (1 - d * 0.002)), timestamp: t });
     else if (kind === 'ratio') rows.push({ symbol, longShortRatio: String((1.2 + 0.4 * wave).toFixed(4)), longAccount: '0.5', shortAccount: '0.5', timestamp: t });
-    else for (let k = 0; k < 3; k++) rows.push({ symbol, fundingTime: t + k * FUNDING_MS, fundingRate: String((0.0001 * wave + 0.00002 * (k - 1)).toFixed(8)) });
+    else {
+      const hours = FUNDING_HOURS[symbol] ?? 8;
+      for (let k = 0; k < 24 / hours; k++) rows.push({ symbol, fundingTime: t + k * hours * 3_600_000, fundingRate: String((0.0001 * wave + 0.00002 * (k - 1)).toFixed(8)) });
+    }
   }
   return rows;
 }
@@ -76,7 +82,7 @@ export class MockDerivativesProvider implements DerivativesProvider {
   async getFundingHistory(symbol: string, days: number): Promise<DailyPoint[]> {
     this.control.assertWorking('derivatives');
     this.assertContract(symbol);
-    return parseFundingHistory(rawHistory('funding', symbol, days));
+    return parseFundingHistory(rawHistory('funding', symbol, days), { windowStartMs: fundingWindowStart(days), limit: FUNDING_LIMIT });
   }
 
   async getLongShortHistory(symbol: string, days: number): Promise<DailyPoint[]> {

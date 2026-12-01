@@ -1,6 +1,6 @@
 import { SourceError } from '../../../sources/source.types';
 import type { DailyPoint, DerivativesProvider, ForceOrder, FuturesTicker, PremiumIndexItem } from '../../derivatives.types';
-import { parseFundingHistory, parseFuturesTickers, parseLongShortHistory, parseLongShortRatio, parseOpenInterest, parseOpenInterestHist, parsePremiumIndex } from './binance-futures.parsers';
+import { FUNDING_LIMIT, fundingWindowStart, parseFundingHistory, parseFuturesTickers, parseLongShortHistory, parseLongShortRatio, parseOpenInterest, parseOpenInterestHist, parsePremiumIndex } from './binance-futures.parsers';
 import { ForceOrderStream } from './force-order.stream';
 
 const TIMEOUT_MS = 10_000;
@@ -55,7 +55,9 @@ export class BinanceFuturesProvider implements DerivativesProvider {
   }
 
   async getFundingHistory(symbol: string, days: number): Promise<DailyPoint[]> {
-    return parseFundingHistory(await this.get('/fapi/v1/fundingRate', { symbol, limit: Math.min(days * 3 + 3, 1000) }));
+    // Funding cadence differs per contract (8h, 4h, 1h): ask by time (00:00 UTC of the oldest day), not by a count of rows.
+    const startTime = fundingWindowStart(days);
+    return parseFundingHistory(await this.get('/fapi/v1/fundingRate', { symbol, startTime, limit: FUNDING_LIMIT }), { windowStartMs: startTime, limit: FUNDING_LIMIT });
   }
 
   async getLongShortHistory(symbol: string, days: number): Promise<DailyPoint[]> {

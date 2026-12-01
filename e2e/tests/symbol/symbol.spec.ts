@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { api, parseVi, vi, waitLive } from '../../helpers/markets';
@@ -257,6 +259,18 @@ test('AC-SYM-05 derivatives tab charts', async ({ page, request }) => {
     await expect(page.getByTestId(`deriv-funding-chart-bar-${i}`)).toHaveAttribute('data-sign', p.value > 0 ? 'positive' : p.value < 0 ? 'negative' : 'zero');
   }
   expect(d.fundingHistory.some((p) => p.value > 0) && d.fundingHistory.some((p) => p.value < 0)).toBe(true);
+  // ETHUSDT has a 4h funding cadence in the mock (6 settlements per UTC day): its daily average is the mean of the six values computed here from the fixture rule
+  // (rate of settlement k of the day d days ago = 0.0001·sin((d+base)/4) + 0.00002·(k−1), base = hash(symbol) % 90 + 10), not read back from the API.
+  const hours = (JSON.parse(readFileSync(join(__dirname, '../../../backend/src/modules/derivatives/providers/mock/fixtures/derivatives-history.json'), 'utf8')) as { fundingIntervalHours: Record<string, number> }).fundingIntervalHours.ETHUSDT;
+  expect(hours).toBe(4);
+  const eth = await derivOf(request, 'ETHUSDT');
+  expect(eth.fundingHistory).toHaveLength(30);
+  const base = ([...'ETHUSDT'].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 90) + 10;
+  for (const [i, p] of eth.fundingHistory.entries()) {
+    const wave = Math.sin((29 - i + base) / 4);
+    const rates = Array.from({ length: 24 / hours }, (_, k) => Number((0.0001 * wave + 0.00002 * (k - 1)).toFixed(8)));
+    expect(p.value).toBeCloseTo(rates.reduce((a, b) => a + b, 0) / rates.length, 9);
+  }
   // Liquidations — 7 days: daily long/short bars.
   await expect(page.getByTestId('deriv-liq-chart')).toHaveAttribute('data-points', '7');
   expect(await json(page.getByTestId('deriv-liq-chart'), 'data-long')).toEqual(d.liquidations7dDaily.map((p) => p.longUsd));
