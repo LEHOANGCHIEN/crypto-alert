@@ -1,6 +1,6 @@
 import { test, expect, type APIRequestContext, type Page, type Request } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
-import { loginViaUi } from '../../helpers/auth';
+import { DEMO } from '../../helpers/auth';
 import { pinOpenCandle, pushTick, lastPrice, left, viPrice, type Candle, type Ticker } from '../../helpers/market';
 import { pricePrecision, round, viDateTime } from '../../helpers/alerts';
 import { vi } from '../../helpers/markets';
@@ -106,7 +106,16 @@ test('AC-COIN-01 symbol page header, tabs and redirects', async ({ page, request
   await page.getByTestId('coin-star-BTCUSDT').click();
   await expect(page.getByTestId('watchlist-login-prompt')).toBeVisible();
   await expect(page.getByTestId('coin-star-BTCUSDT')).toHaveAttribute('aria-pressed', 'false');
-  await loginViaUi(page);
+  // Create alert as a guest, log in on the login page: the user returns to the symbol page (return-to).
+  await openCoin(page); // closes the watchlist login prompt (still a guest)
+  await page.getByTestId('coin-create-alert').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByTestId('field-email').fill(DEMO.email);
+  await page.getByTestId('field-password').fill(DEMO.password);
+  await page.getByTestId('submit-login').click();
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
+  await expect(page.getByTestId('coin-page')).toHaveAttribute('data-live', 'true');
   await openCoin(page);
   // The demo user already watches BTCUSDT (seed): the star is filled; click removes, click again adds.
   await expect(page.getByTestId('coin-star-BTCUSDT')).toHaveAttribute('aria-pressed', 'true');
@@ -288,8 +297,15 @@ test('AC-COIN-04 key stats and project info', async ({ page, request }) => {
   await expect(stat('supply')).toHaveText(`${vi.compact(o.circulatingSupply)} / ${vi.compact(o.maxSupply)}`);
   await expect(stat('ath')).toContainText(vi.autoPrice(o.athUsd));
   await expect(stat('ath')).toContainText(vi.percent(o.athChangePct));
-  await expect(stat('high52')).toHaveText(viPrice(o.high52w, precision));
-  await expect(stat('low52')).toHaveText(viPrice(o.low52w, precision));
+  // 52-week high/low: computed here from the daily candles (max high / min low of the last 365), then compared with the API and the page.
+  const daily = ((await (await request.get('/api/v1/market/klines?symbol=BTCUSDT&interval=1d&limit=365')).json()) as { data: { high: number; low: number }[] }).data;
+  expect(daily.length).toBeGreaterThan(0);
+  const high52 = Math.max(...daily.map((c) => c.high));
+  const low52 = Math.min(...daily.map((c) => c.low));
+  expect(o.high52w).toBe(high52);
+  expect(o.low52w).toBe(low52);
+  await expect(stat('high52')).toHaveText(viPrice(high52, precision));
+  await expect(stat('low52')).toHaveText(viPrice(low52, precision));
   await expect(stat('high24')).toHaveText(viPrice(ticker.highPrice, precision));
   await expect(stat('low24')).toHaveText(viPrice(ticker.lowPrice, precision));
   await expect(stat('openInterest')).toHaveText(vi.usd(o.openInterestUsd));
