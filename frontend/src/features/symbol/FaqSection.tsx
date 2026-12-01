@@ -4,18 +4,19 @@ import type { SymbolInfo, SymbolOverview, Ticker } from '../../shared/api/types'
 import { useFormat } from '../../shared/format/useFormat';
 import { coinName } from '../chart';
 import { firstSentences } from './lib/faq';
+import type { PickedDescription } from './lib/description';
 
-type Item = { id: string; question: string; answer: string };
+type Item = { id: string; question: string; answer: string; original?: boolean };
 
 /** Accordion of templated questions (AC-SYM-08); answers use the same numbers as the page, unknown ones are omitted, no "where to buy". */
-export function FaqSection({ info, ticker, overview, description }: { info: SymbolInfo; ticker: Ticker | undefined; overview: SymbolOverview | undefined; description: string | null }) {
+export function FaqSection({ info, ticker, overview, description }: { info: SymbolInfo; ticker: Ticker | undefined; overview: SymbolOverview | undefined; description: PickedDescription | null }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const [open, setOpen] = useState<string | null>(null);
   const name = overview?.name ?? coinName(info.baseAsset) ?? info.baseAsset;
   const o = overview;
   const items: Item[] = [];
-  if (description) items.push({ id: 'what', question: t('symbol.faq.what', { name }), answer: firstSentences(description, 2) });
+  if (description) items.push({ id: 'what', question: t('symbol.faq.what', { name }), answer: firstSentences(description.text, 2), original: description.original });
   if (ticker) items.push({ id: 'price', question: t('symbol.faq.price', { name }), answer: t('symbol.faq.priceAnswer', { name, price: fmt.price(ticker.lastPrice, info.pricePrecision), quote: info.quoteAsset, change: fmt.percent(ticker.priceChangePercent) }) });
   if (o?.maxSupply != null) items.push({ id: 'supply', question: t('symbol.faq.supply', { name }), answer: t('symbol.faq.supplyAnswer', { name, supply: fmt.compact(o.maxSupply), symbol: info.baseAsset }) });
   if (o?.athUsd != null) items.push({ id: 'ath', question: t('symbol.faq.ath', { name }), answer: t('symbol.faq.athAnswer', { name, ath: fmt.autoPrice(o.athUsd), change: o.athChangePct === null ? '—' : fmt.percent(o.athChangePct) }) });
@@ -38,6 +39,11 @@ export function FaqSection({ info, ticker, overview, description }: { info: Symb
             <div id={`faq-a-${i.id}`} data-testid={`faq-a-${i.id}`} role="region" hidden={open !== i.id} className="px-5 pb-4 text-body text-text-muted">
               {i.answer}
             </div>
+            {i.original && (
+              <p data-testid="faq-description-lang" hidden={open !== i.id} className="px-5 pb-4 text-meta text-text-faint">
+                {t('symbol.project.originalEnglish')}
+              </p>
+            )}
           </div>
         ))}
       </div>

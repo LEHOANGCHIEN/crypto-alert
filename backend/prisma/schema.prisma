@@ -274,6 +274,7 @@ model IndicatorSnapshot {
 model CoinProfile {
   coingeckoId      String    @id @map("coingecko_id") @db.VarChar(100)
   description      String?
+  descriptionVi    String?   @map("description_vi")
   homepageUrl      String?   @map("homepage_url") @db.VarChar(500)
   sourceCodeUrl    String?   @map("source_code_url") @db.VarChar(500)
   explorerUrl      String?   @map("explorer_url") @db.VarChar(500)

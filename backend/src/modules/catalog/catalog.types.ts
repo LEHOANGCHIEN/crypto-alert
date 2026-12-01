@@ -33,6 +33,8 @@ export type TrendingItem = { id: string; name: string; symbol: string; rank: num
 /** Project info of one coin (`/coins/{id}`), description already plain text (Phase 7c). */
 export type CoinProfileData = {
   description: string | null;
+  /** Vietnamese `description.vi` (plain text, same rules); null when CoinGecko has none (Phase 7c2, O1). */
+  descriptionVi: string | null;
   homepageUrl: string | null;
   sourceCodeUrl: string | null;
   explorerUrl: string | null;

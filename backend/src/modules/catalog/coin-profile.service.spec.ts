@@ -78,4 +78,15 @@ describe('CoinProfileService.refreshProfiles daily cap', () => {
     expect(getCoinProfile.mock.calls.length).toBe(PROFILES_PER_DAY);
     expect(prisma.coinProfile.upsert).toHaveBeenCalledTimes(PROFILES_PER_DAY);
   });
+
+  it('stores the Vietnamese description next to the English one; a coin without it (or unknown) stores null (Phase 7c2)', async () => {
+    const getCoinProfile = jest.fn().mockResolvedValueOnce({ description: 'en', descriptionVi: 'vi' }).mockResolvedValueOnce({ description: 'en only', descriptionVi: null }).mockResolvedValueOnce(null).mockResolvedValue({ description: 'x' });
+    const { svc, prisma } = setup(getCoinProfile);
+    await svc.refreshProfiles();
+    const calls = prisma.coinProfile.upsert.mock.calls.map((c: [{ create: { description: string | null; descriptionVi: string | null }; update: { descriptionVi: string | null } }]) => c[0]);
+    expect(calls[0].create).toMatchObject({ description: 'en', descriptionVi: 'vi' });
+    expect(calls[0].update).toMatchObject({ descriptionVi: 'vi' });
+    expect(calls[1].create).toMatchObject({ description: 'en only', descriptionVi: null });
+    expect(calls[2].create).toMatchObject({ description: null, descriptionVi: null });
+  });
 });

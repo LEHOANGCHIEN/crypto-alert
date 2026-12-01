@@ -118,16 +118,20 @@ const url = (v: unknown): string | null => {
   }
 };
 
-/** `GET /coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false` */
+/** `GET /coins/{id}?localization=true&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false` */
 export function parseCoinProfile(body: unknown): CoinProfileData {
   const c = obj(body);
   if (!c || !str(c.id)) throw new SourceError('INVALID_RESPONSE');
   const links = obj(c.links);
-  const description = str(obj(c.description)?.en);
-  const plain = description ? htmlToPlainText(description) : '';
+  const plainOf = (v: unknown): string | null => {
+    const text = typeof v === 'string' && v.trim().length > 0 ? htmlToPlainText(v) : '';
+    return text.length > 0 ? text : null;
+  };
+  const descriptions = obj(c.description);
   const genesis = str(c.genesis_date);
   return {
-    description: plain.length > 0 ? plain : null,
+    description: plainOf(descriptions?.en),
+    descriptionVi: plainOf(descriptions?.vi),
     homepageUrl: url(links?.homepage),
     sourceCodeUrl: url(obj(links?.repos_url)?.github),
     explorerUrl: url(links?.blockchain_site),

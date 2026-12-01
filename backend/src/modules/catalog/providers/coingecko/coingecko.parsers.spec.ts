@@ -56,9 +56,22 @@ describe('project info parsers (Phase 7c)', () => {
       genesis_date: '2009-01-03',
       links: { homepage: ['', 'https://x.test'], blockchain_site: ['javascript:alert(1)'], repos_url: { github: [] }, whitepaper: 'ftp://x.test/w.pdf' },
     });
-    expect(p).toEqual({ description: 'Hello', homepageUrl: 'https://x.test', sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, hashingAlgorithm: 'SHA-256', genesisDate: '2009-01-03' });
+    expect(p).toEqual({ description: 'Hello', descriptionVi: null, homepageUrl: 'https://x.test', sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, hashingAlgorithm: 'SHA-256', genesisDate: '2009-01-03' });
     expect(parseCoinProfile({ id: 'y', description: { en: '' }, genesis_date: 'soon' })).toMatchObject({ description: null, genesisDate: null, homepageUrl: null });
     expect(() => parseCoinProfile({})).toThrow('INVALID_RESPONSE');
+  });
+
+  it('parseCoinProfile reads description.vi with the same plain-text rules; empty or missing → null (Phase 7c2)', () => {
+    const vi = parseCoinProfile({ id: 'x', description: { en: 'English', vi: '<p>Xin &amp; chào <script>alert(1)</script><a href="https://x.test">bạn</a></p>' } });
+    expect(vi.description).toBe('English');
+    expect(vi.descriptionVi).toBe('Xin & chào bạn');
+    expect(parseCoinProfile({ id: 'x', description: { en: 'English', vi: '' } }).descriptionVi).toBeNull();
+    expect(parseCoinProfile({ id: 'x', description: { en: 'English', vi: '  <br> ' } }).descriptionVi).toBeNull();
+    expect(parseCoinProfile({ id: 'x', description: { en: 'English' } }).descriptionVi).toBeNull();
+    expect(parseCoinProfile({ id: 'x', description: { vi: 'Chỉ tiếng Việt' } })).toMatchObject({ description: null, descriptionVi: 'Chỉ tiếng Việt' });
+    const long = parseCoinProfile({ id: 'x', description: { vi: 'á'.repeat(5000) } }).descriptionVi!;
+    expect(long.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    expect(long.endsWith('…')).toBe(true);
   });
 
   it('parseMarketCapChart reads [ms, usd] rows and drops bad ones', () => {

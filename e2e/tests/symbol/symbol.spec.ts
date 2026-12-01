@@ -412,7 +412,7 @@ test('AC-SYM-08 sidebar and FAQ', async ({ page, request }) => {
   await pinOpenCandle(request, 'BTCUSDT');
   await openSymbol(page);
   const ov = await api<{ volumeTodayQuote: number; volumeAvg30dQuote: number; name: string; lastPrice: number; priceChangePercent: number; maxSupply: number; athUsd: number; athChangePct: number; marketCapUsd: number }>(request, '/symbols/BTCUSDT/overview');
-  const profile = await api<{ description: string }>(request, '/symbols/BTCUSDT/profile');
+  const profile = await api<{ description: string; descriptionVi: string }>(request, '/symbols/BTCUSDT/profile');
 
   // Layout: sidebar right of the main column on desktop; below it under 1024 px.
   const main = (await page.getByTestId('coin-header').boundingBox())!;
@@ -471,7 +471,8 @@ test('AC-SYM-08 sidebar and FAQ', async ({ page, request }) => {
   const ids = ['what', 'price', 'supply', 'ath', 'cap'];
   await expect(page.locator('[data-testid^="faq-q-"]')).toHaveCount(ids.length);
   await expect(page.getByTestId('faq')).not.toContainText('Mua Bitcoin ở đâu');
-  const sentences = profile.description.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+  // Vietnamese UI: the Vietnamese description (BTC has one), no "original" label
+  const sentences = profile.descriptionVi.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
   const answers: Record<string, [string, string]> = {
     what: ['Bitcoin là gì?', sentences],
     price: ['Giá Bitcoin hôm nay là bao nhiêu?', `Giá Bitcoin hôm nay là ${vi.price(ov.lastPrice, 2)} USDT (${vi.percent(ov.priceChangePercent)} trong 24 giờ).`],
@@ -491,6 +492,25 @@ test('AC-SYM-08 sidebar and FAQ', async ({ page, request }) => {
   }
   await page.getByTestId('faq-q-cap').click();
   await expect(page.getByTestId('faq-q-cap')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('faq-description-lang')).toHaveCount(0);
+
+  // O1: ETH has no Vietnamese text → the English first two sentences plus the translated "original" label (shown with the answer).
+  const ethProfile = await api<{ description: string }>(request, '/symbols/ETHUSDT/profile');
+  const ethSentences = ethProfile.description.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+  await openSymbol(page, 'ETHUSDT');
+  await expect(page.getByTestId('faq-description-lang')).toBeHidden();
+  await page.getByTestId('faq-q-what').click();
+  await expect(page.getByTestId('faq-a-what')).toHaveText(ethSentences);
+  await expect(page.getByTestId('faq-description-lang')).toHaveText('Mô tả gốc bằng tiếng Anh');
+  // English UI: always the English text, never the label (BTC has both languages).
+  await openSymbol(page, 'BTCUSDT');
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('faq-q-what')).toContainText('What is Bitcoin?');
+  await page.getByTestId('faq-q-what').click();
+  await expect(page.getByTestId('faq-a-what')).toHaveText(profile.description.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(0, 2).join(' '));
+  await expect(page.getByTestId('faq-description-lang')).toHaveCount(0);
+  await page.getByTestId('lang-vi').click();
+  await expect(page.getByTestId('faq-q-what')).toContainText('Bitcoin là gì?');
 
   // Unknown values are omitted (no CoinGecko data): only the price question remains.
   await request.post('/api/v1/test/sources/state', { data: { source: 'catalog', failing: false, clearCache: true } });

@@ -62,10 +62,18 @@ describe('symbols API (mock providers, real DB)', () => {
     expect(p.description).not.toMatch(/<\/?(a|script|p|br)[\s>]|alert\(1\)|&amp;|&nbsp;|&lt;/i); // tags and the script body are gone, entities decoded
     expect(p.description).toContain('Fees & rewards <halve> every 210,000 blocks'); // entities decoded, kept as text
     expect(p.description.length).toBeLessThanOrEqual(3000);
+    // Phase 7c2 (O1): Vietnamese text next to the English one, same plain-text rules; ETH has none
+    expect(p.descriptionVi).toContain('Bitcoin là đồng tiền điện tử thành công đầu tiên');
+    expect(p.descriptionVi).not.toMatch(/<\/?(a|script|p|br)[\s>]|&amp;|&nbsp;|&lt;/i);
+    expect(p.descriptionVi).toContain('Phí & phần thưởng <halve> giảm một nửa');
+    expect(p.descriptionVi.length).toBeLessThanOrEqual(3000);
+    expect(p.description).toContain('Bitcoin is the first successful internet money'); // English stays English
+    expect((await get('ETHUSDT/profile').expect(200)).body.data).toMatchObject({ descriptionVi: null });
+    expect((await get('ETHUSDT/profile').expect(200)).body.data.description).toContain('Ethereum is a global');
     expect((await get('ETHUSDT/profile').expect(200)).body.data.whitepaperUrl).toBeNull(); // javascript: URL dropped
-    expect((await get('LINKUSDT/profile').expect(200)).body.data).toMatchObject({ coingeckoId: 'chainlink', description: null, homepageUrl: null, hashingAlgorithm: null, updatedAt: expect.any(String) }); // an empty row marks "asked, CoinGecko has nothing"
+    expect((await get('LINKUSDT/profile').expect(200)).body.data).toMatchObject({ coingeckoId: 'chainlink', description: null, descriptionVi: null, homepageUrl: null, hashingAlgorithm: null, updatedAt: expect.any(String) }); // an empty row marks "asked, CoinGecko has nothing"
     await state({ source: 'catalog', failing: false, clearCache: true });
-    expect((await get('BTCUSDT/profile').expect(200)).body.data).toEqual({ coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null });
+    expect((await get('BTCUSDT/profile').expect(200)).body.data).toEqual({ coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null });
     expect((await get('BTCUSDT/overview').expect(200)).body.data).toMatchObject({ name: null, rank: null, marketCapUsd: null, hasMarketCapHistory: false });
   });
 

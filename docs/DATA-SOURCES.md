@@ -33,7 +33,7 @@
 | `catalog-categories` (`/coins/categories`) | 60 min | 24 |
 | `catalog-trending` | 60 min | 24 |
 | `catalog-category-members` (≤ 11 categories) | 24 h | ≤ 11 |
-| `coin-profiles` (`/coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`; coins with a Binance pair and rank ≤ 200, oldest/never first, refresh after 7 days; description stored as plain text) — Phase 7c | 1 h job; daily cap = every attempt (success or failure) counted in `source_call_counters` key `coingecko:coin-profiles`, 25 per UTC day; a non-404 error stops the job for the rest of the UTC day | ≤ 25 |
+| `coin-profiles` (`/coins/{id}?localization=true&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`; coins with a Binance pair and rank ≤ 200, oldest/never first, refresh after 7 days; description stored as plain text) — Phase 7c | 1 h job; daily cap = every attempt (success or failure) counted in `source_call_counters` key `coingecko:coin-profiles`, 25 per UTC day; a non-404 error stops the job for the rest of the UTC day | ≤ 25 |
 | `coin-market-cap-history` (`/coins/{id}/market_chart?vs_currency=usd&days=…`; top 20 coins with a Binance pair; first run `days=365`, then `days=2`) — Phase 7c | 24 h | 20 |
 | **Total** | | **≈ 248/day ≈ 7.4k/month** (limit 10k; guard `COINGECKO_DAILY_CALL_BUDGET` stays 300) |
 
