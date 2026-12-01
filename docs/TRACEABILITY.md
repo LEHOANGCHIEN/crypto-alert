@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 127 ACs · passing 122 · failing 0 · pending 5 (AC-OAUTH-01…05, phase 7c2) · last CI run: see PROGRESS log (phase-7c-symbol)
+**Summary:** 127 ACs · passing 127 · failing 0 · pending 0 · last CI run: see PROGRESS log (phase-7c-symbol)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -23,11 +23,11 @@
 | AC-AUTH-08 | 1 | core/auth.spec.ts | AC-AUTH-08 protected route redirects to login | passing | |
 | AC-AUTH-09 | 1 | core/auth.spec.ts | AC-AUTH-09 no password hash in responses | passing | |
 | AC-AUTH-10 | 1 | core/auth.spec.ts | AC-AUTH-10 login rate limit | passing | |
-| AC-OAUTH-01 | 7c2 | core/oauth.spec.ts | AC-OAUTH-01 continue with Google creates an account and returns to the requested page | pending | |
-| AC-OAUTH-02 | 7c2 | core/oauth.spec.ts | AC-OAUTH-02 verified email links to the existing account, unverified is refused | pending | |
-| AC-OAUTH-03 | 7c2 | core/oauth.spec.ts | AC-OAUTH-03 state, cookie, returnTo and rate-limit protections | pending | |
-| AC-OAUTH-04 | 7c2 | core/oauth.spec.ts | AC-OAUTH-04 Google-only account: no password login, set password | pending | |
-| AC-OAUTH-05 | 7c2 | core/oauth.spec.ts | AC-OAUTH-05 provider off hides the button and refuses start | pending | |
+| AC-OAUTH-01 | 7c2 | core/oauth.spec.ts | AC-OAUTH-01 continue with Google creates an account and returns to the requested page | passing | button on /login and /register (`google-button`, `svg[data-icon=google]`, vi label); guest /alerts → /login → Google (mock) → back on /alerts, header name, `/users/me` `hasPassword:false` `identities:["google"]`, final URL without query/hash/code/token, reload keeps the session. Integration: oauth.int-spec.ts (new user, displayName fallbacks, refresh rotation + grace window unchanged) |
+| AC-OAUTH-02 | 7c2 | core/oauth.spec.ts | AC-OAUTH-02 verified email links to the existing account, unverified is refused | passing | demo email in another letter case → same id, 3 alerts + 3 watchlist items intact, `hasPassword:true`, `identities:["google"]`; same sub + other email → still demo; unverified unknown email → vi message, no cookie, register with that email still 201; unverified demo email → not linked (`identities:[]`), password login unchanged. Integration: link/rollback/race, takeover mitigation (earlier password sessions revoked on the first link only) |
+| AC-OAUTH-03 | 7c2 | core/oauth.spec.ts | AC-OAUTH-03 state, cookie, returnTo and rate-limit protections | passing | cookie flags (HttpOnly, SameSite=Lax, Path, Max-Age ≤ 600) and cleared by the callback; wrong state, no cookie, fail-next → vi message, no refresh cookie; `returnTo` https://evil.example and //evil.example end on `/` of the app; 5 starts ok, 6th → `/login?error=RATE_LIMITED` + vi message. Unit: id-token, state-cookie, return-to, google.provider; integration: state/signature/expiry/replay/log checks |
+| AC-OAUTH-04 | 7c2 | core/oauth.spec.ts | AC-OAUTH-04 Google-only account: no password login, set password | passing | Google-only account: password login → vi INVALID_CREDENTIALS; `/account` shows `set-password-form` (no current-password field) + `account-identity-google`; set password → toast, `password-form`; API: change-password before → `PASSWORD_NOT_SET`, set-password again → `PASSWORD_ALREADY_SET`; login with the new password; responses without `passwordHash`/hash (AC-AUTH-09 extended; its own test now ignores only the `hasPassword` flag). Unit: auth.service.spec (equal verification path) |
+| AC-OAUTH-05 | 7c2 | core/oauth.spec.ts | AC-OAUTH-05 provider off hides the button and refuses start | passing | mock switched off: `/auth/providers` = `{google:false}`, no button on /login and /register (after the providers response), `/api/v1/auth/google/start` → /login + vi `GOOGLE_NOT_CONFIGURED`. Vitest: LoginPage.test.tsx (button hidden/shown, returnTo, `?error=`) |
 | AC-PROF-01 | 1 | core/account.spec.ts | AC-PROF-01 update display name | passing | |
 | AC-PROF-02 | 1 | core/account.spec.ts | AC-PROF-02 display name validation | passing | |
 | AC-PROF-03 | 1 | core/account.spec.ts | AC-PROF-03 change password | passing | |
