@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { request } from '../../shared/api/http';
@@ -13,6 +13,12 @@ import { withAllRead, withRead } from './lib/cache';
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 /** API maximum (API.md §3.6): the bell panel and the /notifications page (AC-NOTIF-06) share this list. */
 export const NOTIFICATIONS_LIMIT = 100;
+/**
+ * A fetch that started before a change (mark read, socket event) would return the old state and, arriving later, overwrite
+ * the newer cache. Drop such in-flight fetches once the list is loaded (an initial fetch is kept: there is nothing to protect).
+ */
+export const dropStaleFetch = (qc: QueryClient): Promise<void> => (qc.getQueryData(NOTIFICATIONS_KEY) === undefined ? Promise.resolve() : qc.cancelQueries({ queryKey: NOTIFICATIONS_KEY }));
+
 export const fetchNotifications = () => request<NotificationList>('GET', `/notifications?limit=${NOTIFICATIONS_LIMIT}`);
 
 export const useNotifications = () => {
@@ -25,6 +31,7 @@ export function useMarkRead() {
   const { t } = useTranslation();
   return useMutation({
     mutationFn: (id: number) => request<Notification>('POST', `/notifications/${id}/read`),
+    onMutate: () => dropStaleFetch(qc),
     onSuccess: (n) =>
       qc.setQueryData<NotificationList>(NOTIFICATIONS_KEY, (old) => {
         const wasUnread = old?.items.some((x) => x.id === n.id && x.readAt === null) ?? false;
@@ -39,6 +46,7 @@ export function useMarkAllRead() {
   const { t } = useTranslation();
   return useMutation({
     mutationFn: () => request<{ updated: number }>('POST', '/notifications/read-all'),
+    onMutate: () => dropStaleFetch(qc),
     onSuccess: () => qc.setQueryData<NotificationList>(NOTIFICATIONS_KEY, (old) => withAllRead(old)),
     onError: (err) => toast.error(errorText(t, err)),
   });

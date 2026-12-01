@@ -37,6 +37,7 @@ test('AC-SRC-01 source status and degraded states', async ({ page, request }) =>
 
   // Catalog failing, jobs run: status stale; home and /markets/crypto still show the cached values + "Cập nhật HH:mm".
   await page.goto('/markets/crypto');
+  await expect(page.getByTestId('global-cap')).not.toHaveText('—'); // wait until the catalog has loaded, then read the value
   const cap = await page.getByTestId('global-cap').innerText();
   await fail(request, 'catalog', false, CATALOG_JOBS);
   const stale = await api<Health>(request, '/health');
