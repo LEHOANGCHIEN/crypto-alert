@@ -66,6 +66,7 @@ export class CoinProfileService implements OnModuleInit {
       this.haltedDay = null;
       this.failedAt.clear();
       await this.refreshProfiles();
+      await this.prisma.sourceCallCounter.deleteMany({ where: { source: PROFILE_COUNTER_KEY } }); // a reset leaves no counters behind
       await this.refreshMarketCapHistory();
     });
   }
