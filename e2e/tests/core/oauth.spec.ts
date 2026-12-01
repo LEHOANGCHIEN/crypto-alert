@@ -133,6 +133,18 @@ test('AC-OAUTH-03 state, cookie, returnTo and rate-limit protections', async ({ 
   expect(setCookieHeaders(refused).some((c) => c.startsWith('refresh_token='))).toBe(false);
   expect(setCookieHeaders(refused).find((c) => c.startsWith('oauth_google='))).toMatch(/^oauth_google=;/);
 
+  // Wrong state in a real browser (valid cookie, tampered state): the translated message on /login, no session.
+  // page.request shares the browser's cookie jar, so the oauth_google cookie of this start belongs to the page.
+  const s3 = await page.request.get(GOOGLE_START, { maxRedirects: 0 });
+  const a3 = await page.request.get(s3.headers().location, { maxRedirects: 0 });
+  const tampered = new URL(a3.headers().location, 'http://app.test');
+  tampered.searchParams.set('state', 'not-the-state');
+  await page.goto(tampered.pathname + tampered.search);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('form-error')).toHaveText(VI_OAUTH.GOOGLE_AUTH_FAILED);
+  await expect(page.getByTestId('user-menu')).toHaveCount(0);
+  expect(await hasRefreshCookie(page)).toBe(false);
+
   // No oauth_google cookie at all (fresh browser): translated message on /login, no session.
   await page.goto('/api/v1/auth/google/callback?code=mock-0000000000000000&state=whatever');
   await expect(page).toHaveURL(/\/login$/);
@@ -147,6 +159,9 @@ test('AC-OAUTH-03 state, cookie, returnTo and rate-limit protections', async ({ 
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByTestId('user-menu')).toHaveCount(0);
   expect(await hasRefreshCookie(page)).toBe(false);
+  // Nothing was written: registering with the mock's default email still succeeds (no account, no identity exists).
+  const reg = await request.post('/api/v1/auth/register', { data: { email: 'google.user@gmail.com', password: 'Passw0rdX1', displayName: 'Google User' } });
+  expect(reg.status()).toBe(201);
 
   // returnTo can never leave the site: an absolute URL and a protocol-relative one both end on /.
   await resetApp(request);
