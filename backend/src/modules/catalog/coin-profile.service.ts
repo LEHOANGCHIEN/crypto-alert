@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BUDGET_EXHAUSTED } from '../sources/call-budget.service';
+import { PrismaCallCounterStore, type CallCounterStore } from '../sources/call-counter.store';
 import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { errorCode } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
@@ -10,6 +11,8 @@ import { CATALOG_PROVIDER, type CatalogProvider } from './catalog.types';
 const DAY_MS = 86_400_000;
 /** Phase 7c budget (docs/DATA-SOURCES.md §1.1): ≤ 25 profile calls and 20 market-chart calls per day. */
 export const PROFILES_PER_DAY = 25;
+/** `source_call_counters` key of the profile job: every attempt (success or failure) counts toward `PROFILES_PER_DAY`. */
+export const PROFILE_COUNTER_KEY = 'coingecko:coin-profiles';
 export const PROFILE_MAX_RANK = 200;
 export const PROFILE_REFRESH_DAYS = 7;
 export const CAP_HISTORY_COINS = 20;
@@ -43,6 +46,10 @@ export type MarketCapHistoryPoint = { t: number; marketCapUsd: number };
 @Injectable()
 export class CoinProfileService implements OnModuleInit {
   private readonly logger = new Logger('CoinProfiles');
+  /** UTC day on which a (non-404) error stopped the profile job; it resumes the next UTC day. */
+  private haltedDay: string | null = null;
+  /** Last failed attempt per coin: a failing coin goes to the back of the queue. */
+  private readonly failedAt = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,11 +57,14 @@ export class CoinProfileService implements OnModuleInit {
     private readonly registry: SourceStatusRegistry,
     private readonly catalog: CatalogService, // also guarantees CatalogService (and its test-reset hook) initialises first
     private readonly resets: TestResetRegistry,
+    @Inject(PrismaCallCounterStore) private readonly counters: CallCounterStore,
   ) {}
 
   onModuleInit(): void {
     // POST /test/reset (mock only): runs after the catalog reset has loaded the coins, so profiles and caps exist for the mock pairs.
     this.resets.register(async () => {
+      this.haltedDay = null;
+      this.failedAt.clear();
       await this.refreshProfiles();
       await this.refreshMarketCapHistory();
     });
@@ -99,10 +109,15 @@ export class CoinProfileService implements OnModuleInit {
 
   // ---------------------------------------------------------------- staleness (boot catch-up)
 
-  /** Coins that still need a profile call today: never fetched or older than 7 days, oldest first, within today's allowance. */
+  /**
+   * Coins that still need a profile call today: never fetched or older than 7 days, oldest first (a coin whose last attempt failed goes
+   * to the back), within today's allowance — `PROFILES_PER_DAY` minus every attempt already counted today, failures included.
+   * Empty for the rest of the UTC day after a non-404 error.
+   */
   async profilesDue(): Promise<{ coingeckoId: string }[]> {
-    const doneToday = await this.prisma.coinProfile.count({ where: { updatedAt: { gte: new Date(dayStart(Date.now())) } } });
-    const remaining = PROFILES_PER_DAY - doneToday;
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.haltedDay === today) return [];
+    const remaining = PROFILES_PER_DAY - (await this.counters.get(PROFILE_COUNTER_KEY, today));
     if (remaining <= 0) return [];
     const coins = await this.prisma.coinCatalog.findMany({
       where: { binanceSymbol: { not: null }, marketCapRank: { not: null, lte: PROFILE_MAX_RANK } },
@@ -114,7 +129,8 @@ export class CoinProfileService implements OnModuleInit {
     return coins
       .map((c) => ({ coingeckoId: c.coingeckoId, at: profiles.get(c.coingeckoId) ?? -Infinity, rank: c.marketCapRank! }))
       .filter((c) => c.at < staleBefore)
-      .sort((a, b) => a.at - b.at || a.rank - b.rank)
+      .map((c) => ({ ...c, order: Math.max(c.at, this.failedAt.get(c.coingeckoId) ?? -Infinity) }))
+      .sort((a, b) => a.order - b.order || a.rank - b.rank)
       .slice(0, remaining);
   }
 
@@ -143,8 +159,17 @@ export class CoinProfileService implements OnModuleInit {
   refreshProfiles(): Promise<void> {
     return this.guarded('coin-profiles', async () => {
       const due = await this.profilesDue();
+      const today = new Date().toISOString().slice(0, 10);
       for (const { coingeckoId } of due) {
-        const p = await this.provider.getCoinProfile(coingeckoId);
+        if (!(await this.counters.tryIncrement(PROFILE_COUNTER_KEY, today, PROFILES_PER_DAY))) break; // the attempt is counted before the call
+        let p: Awaited<ReturnType<CatalogProvider['getCoinProfile']>>;
+        try {
+          p = await this.provider.getCoinProfile(coingeckoId); // null = CoinGecko does not know the coin (404)
+        } catch (e) {
+          this.failedAt.set(coingeckoId, Date.now());
+          if (errorCode(e) !== BUDGET_EXHAUSTED) this.haltedDay = today; // stop for the rest of the UTC day
+          throw e;
+        }
         const data = {
           description: p?.description ?? null,
           homepageUrl: p?.homepageUrl ?? null,
