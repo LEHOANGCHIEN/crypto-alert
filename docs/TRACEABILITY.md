@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 127 ACs · passing 127 · failing 0 · pending 0 · last CI run: see PROGRESS log (phase-7c-symbol)
+**Summary:** 128 ACs · passing 126 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7c2-google-auth)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -112,6 +112,7 @@
 | AC-SITE-03 | 7a | site/static.spec.ts | AC-SITE-03 static pages and live status | passing | one test: 9 pages in vi + en (breadcrumb, h1, body, footer, no raw keys, no Vietnamese diacritics in EN), FAQ pairs, /contact repo link, 390 px no horizontal scroll, /status values equal the page own /health response and refresh at 30 s (Playwright clock) |
 | AC-SITE-04 | 7a | site/routes.spec.ts | AC-SITE-04 /trade redirects to /chart; shells never mix | passing | redirect keeps query, upper-casing, chart shell vs site shell element checks, back/forward |
 | AC-SITE-05 | 7a | site/tokens.spec.ts | AC-SITE-05 dark theme is black and text tokens keep 4.5:1 contrast in both themes | passing | computes WCAG contrast from computed CSS variables, 3 text tokens × 3 surfaces, dark + light |
+| AC-SITE-06 | 7c2 | site/scroll.spec.ts | AC-SITE-06 footer link resets scroll, Back restores it, footer hit areas are large enough | passing | 390×844 and 1440×900; `site-shell` scrollTop, h1 in viewport, `#site-footer` hash target, hit areas ≥ 44 px (mobile) / ≥ 24 px (desktop) |
 | AC-OVW-01 | 7b | markets/overview.spec.ts | AC-OVW-01 markets overview header and summary chips | passing | breadcrumb, subtitle, h1 dropdown (3 links, Esc), 4 chips with live price/change (tick ≤ 2 s), logged-in view, 390×844 one column. Unit: format.test.ts |
 | AC-OVW-02 | 7b | markets/overview.spec.ts | AC-OVW-02 global market cap card and history chart | passing | values equal `GET /catalog/global`, pills 1D/1W/1M/All (one request per range, point counts equal the API), crosshair tooltip (time + values), "collecting data" note after clearCache + one job run. Integration: catalog.int-spec.ts |
 | AC-OVW-03 | 7b | markets/overview.spec.ts | AC-OVW-03 stablecoin, dominance and derivatives cards | passing | stablecoin cap/change, dominance widths ±2 px, derivatives card vs `/derivatives/summary`, mock liquidation appears after the 60 s refetch (Playwright clock). Integration: derivatives.int-spec.ts |
