@@ -23,14 +23,14 @@
 | C2 | Backend Node.js + Express ("subject to change") | NestJS | Structure; see ADR-01 in ARCHITECTURE.md |
 | C3 | "WebSocket" to browsers | Raw WS to Binance, **Socket.IO** to browsers | Rooms, reconnect; ADR-02 |
 | C4 | Extensions: paper trading, market overview | Market overview, news, community and AI assistant are **in scope** since 2026-11-28 (owner request, reviews/phase-7a-foundation.decision.md); paper trading stays out | Owner request |
-| C5 | "Quản lý tài khoản" (unspecified) | Register, login (email + password or **Google**), logout, change/set password, update profile. **No forgot-password** (no email sending) | Scope |
+| C5 | "Quản lý tài khoản" (unspecified) | Register, login (email + password or **Google**), logout, change/set password, **forgot/reset password by email, email verification (soft)**, update profile. Account emails only through Brevo's HTTPS API. | Scope |
 | C6 | 15-week plan | 2–3 weeks, phases in PROGRESS.md | Real deadline |
 
 ## 1. Scope
 
 **In scope:** F1 Account · F2 Market list · F3 Candlestick chart · F4 Real-time updates · F5 Indicators · F6 Watchlist · F7 Price alerts · F8 Notifications · F9 i18n · F10 Themes · F11 Layout · F12 Operations · F13 Coin overview (becomes the symbol page in 7c) · **F14 Site shell & home (7a)** · F15 Markets, screener, heatmap (7b) · F16 Symbol page (7c) · F17 News (7d) · F18 Community (7e) · F19 AI assistant & AI features (7d, 7f). ACs of F15–F19 are added by their phase decision files.
 
-**Out of scope — MUST NOT be built:** real-money trading, order entry, wallets, exchange account linking, paper trading, backtesting, drawing tools, email/Telegram/push notifications, forgot/reset password, other sign-in providers than Google, unlinking Google, admin pages, on-chain metrics, ETF data, analyst ratings/price targets, copying full news articles (title + source summary + link only), Pine-like scripting, ads/broker/affiliate content, infinite scroll-back of chart history, chart range shortcuts on the trading chart.
+**Out of scope — MUST NOT be built:** real-money trading, order entry, wallets, exchange account linking, paper trading, backtesting, drawing tools, email/Telegram/push **alert** notifications, other sign-in providers than Google, unlinking Google, admin pages, on-chain metrics, ETF data, analyst ratings/price targets, copying full news articles (title + source summary + link only), Pine-like scripting, ads/broker/affiliate content, infinite scroll-back of chart history, chart range shortcuts on the trading chart.
 
 ## 2. Roles and access
 
@@ -105,7 +105,7 @@ RSI/EMA/MACD formulas as §4.1. Translated labels: vi Bán mạnh / Bán / Trung
 
 Notation: "mock" = test-mode MockProvider controlled by test-only endpoints (see ARCHITECTURE §8). "within N s" is measured from the mock push. Every visible text in every AC is translated (F9).
 
-### F1 Account — `AC-AUTH`, `AC-PROF`, `AC-OAUTH`
+### F1 Account — `AC-AUTH`, `AC-PROF`, `AC-OAUTH`, `AC-EMAIL`
 
 | ID | Steps → expected result |
 |---|---|
@@ -124,6 +124,13 @@ Notation: "mock" = test-mode MockProvider controlled by test-only endpoints (see
 | AC-OAUTH-03 | Security: a callback with a wrong `state`, without the `oauth_google` cookie, or after `fail-next` → `/login` with translated `GOOGLE_AUTH_FAILED`, no refresh cookie set, no account written. `returnTo=https://evil.example` and `returnTo=//evil.example` both end on `/`. The `oauth_google` cookie is httpOnly, `SameSite=Lax`, Path `/api/v1/auth/google`, Max-Age ≤ 600, and is cleared by the callback. `/auth/google/start` counts toward the login rate limit (AC-AUTH-10 limit → `RATE_LIMITED` → `/login?error=RATE_LIMITED`). |
 | AC-OAUTH-04 | Google-only account: password login with its email → the same translated `INVALID_CREDENTIALS` as a wrong password. `/account` shows "Set password" (no current-password field) and "Signed in with Google"; setting a valid password → success toast, form becomes "Change password", email + password login now works; `POST /auth/set-password` again → `PASSWORD_ALREADY_SET`; `POST /auth/change-password` before a password exists → `PASSWORD_NOT_SET`. Responses never contain `passwordHash` (AC-AUTH-09 extended to `/auth/set-password` and the new `UserMe` fields). |
 | AC-OAUTH-05 | Provider off (test: `POST /test/oauth/google/enabled {enabled:false}`): `GET /auth/providers` → `{google:false}`; no Google button on `/login` and `/register`; opening `/api/v1/auth/google/start` → `/login` with translated `GOOGLE_NOT_CONFIGURED`. |
+| AC-EMAIL-01 | Mock email on. `/login` shows "Quên mật khẩu?" → `/forgot-password` → enter `Demo@Example.com` → translated generic sent message. Outbox: exactly 1 message to `demo@example.com`, purpose `RESET_PASSWORD`, Vietnamese subject, link `<APP_PUBLIC_URL>/reset-password#token=<43 chars>`. Open the link → the address bar no longer contains the token → new password + confirm → `/login` with translated success toast; old password → `INVALID_CREDENTIALS`; new password logs in; a session opened before in browser B is logged out at its next authenticated action. |
+| AC-EMAIL-02 | No existence leak: an unknown email gets the same message and the same `200 null` response as AC-EMAIL-01 and nothing in the outbox. A Google-only account (AC-OAUTH-01 identity) gets a reset email; after resetting, `hasPassword:true` and password login works. A second request for the same address within 60 s → same message, no second email. 6 requests within 1 minute from one client (test limit 5) → translated `RATE_LIMITED`; password login still works (separate bucket). Responses of the four new endpoints contain no token, hash or `passwordHash`. |
+| AC-EMAIL-03 | Token rules: a used reset link opened again → translated `EMAIL_TOKEN_INVALID`, password unchanged; after `POST /test/email/expire-tokens` the link → `EMAIL_TOKEN_INVALID`; requesting a second reset makes the first link invalid and the second valid; a verification link pasted as a reset token → `EMAIL_TOKEN_INVALID`; a weak new password → inline field error and the same link still works afterwards. |
+| AC-EMAIL-04 | Register a new user with locale `en` → lands on `/`, `verify-email-banner` visible (translated); outbox has 1 `VERIFY_EMAIL` message in English with `/verify-email#token=`. Opening the link logged out → translated "Email verified", token removed from the URL; logging in → no banner; `GET /users/me` → `emailVerified:true`; `/account` `email-verified-status` = verified. Opening the same link again → `EMAIL_TOKEN_INVALID`. |
+| AC-EMAIL-05 | Unverified user on `/account`: status "not verified" + resend button → success toast, a new outbox message, the previous verification link now `EMAIL_TOKEN_INVALID`; pressing again within 60 s → translated `RATE_LIMITED`. Soft verification: the unverified user can add a watchlist symbol and create an alert. Demo account (verified): no banner, no resend button; `POST /auth/resend-verification` → `EMAIL_ALREADY_VERIFIED`. |
+| AC-EMAIL-06 | Provider off (`POST /test/email/enabled {enabled:false}`): `GET /auth/providers` → `email:false`; no "Quên mật khẩu?" link; `/forgot-password` shows the translated `EMAIL_UNAVAILABLE` message instead of the form; no banner for an unverified user; register still works and the outbox stays empty; `POST /auth/forgot-password` → `EMAIL_UNAVAILABLE`. |
+| AC-EMAIL-07 | Google link on an unverified account: register `victim@gmail.com` with a password (unverified) and keep that session → Google identity `{sub:"g-victim", email:"victim@gmail.com", emailVerified:true}` → logged into that same account with `hasPassword:false`, `emailVerified:true`, `identities:["google"]`; the old password → `INVALID_CREDENTIALS`; the earlier password session is logged out at its next authenticated action. A new Google user (AC-OAUTH-01) is `emailVerified:true` with no banner. |
 | AC-PROF-01 | On `/account` change display name → save → success toast; header shows the new name; reload → still the new name. Email is shown read-only. |
 | AC-PROF-02 | Display name of 1 char or 51 chars → translated validation error; nothing saved. |
 | AC-PROF-03 | Change password with wrong current password → translated `WRONG_CURRENT_PASSWORD`. With correct current password → success toast; logout; login with old password fails, new password succeeds. |
@@ -319,7 +326,7 @@ Notation: "mock" = test-mode MockProvider controlled by test-only endpoints (see
 |---|---|
 | Latency | Tick → browser ≤ 2 s; alert trigger → toast ≤ 5 s (normal conditions). |
 | Load | Designed for ≤ 50 concurrent users, single backend instance. |
-| Security | Passwords hashed (argon2id); refresh token httpOnly cookie, hashed in DB; never return hashes; login rate limit; all inputs validated server-side; test endpoints disabled in production. |
+| Security | Passwords hashed (argon2id); refresh token httpOnly cookie, hashed in DB; never return hashes; login rate limit; all inputs validated server-side; test endpoints disabled in production; email tokens hashed (SHA-256), single-use, short-lived, sent in the URL fragment. |
 | Browsers | Latest Chrome/Edge/Firefox; Playwright runs Chromium. |
 | Accessibility | Visible focus ring; text contrast ≥ 4.5:1 in both themes; up/down not conveyed by color alone (`+`/`−` sign). |
 | Compliance | Lightweight Charts attribution logo enabled; disclaimer in footer (site footer on every site page; status bar on the chart page). |

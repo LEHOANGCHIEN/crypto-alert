@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 128 ACs · passing 126 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7c2-google-auth)
+**Summary:** 135 ACs · passing 126 · failing 0 · pending 9 · last CI run: see PROGRESS log (phase-7c2-google-auth)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -28,6 +28,13 @@
 | AC-OAUTH-03 | 7c2 | core/oauth.spec.ts | AC-OAUTH-03 state, cookie, returnTo and rate-limit protections | passing | cookie flags (HttpOnly, SameSite=Lax, Path, Max-Age ≤ 600) and cleared by the callback; wrong state, no cookie, fail-next → vi message, no refresh cookie; `returnTo` https://evil.example and //evil.example end on `/` of the app; 5 starts ok, 6th → `/login?error=RATE_LIMITED` + vi message. Unit: id-token, state-cookie, return-to, google.provider; integration: state/signature/expiry/replay/log checks |
 | AC-OAUTH-04 | 7c2 | core/oauth.spec.ts | AC-OAUTH-04 Google-only account: no password login, set password | passing | Google-only account: password login → vi INVALID_CREDENTIALS; `/account` shows `set-password-form` (no current-password field) + `account-identity-google`; set password → toast, `password-form`; API: change-password before → `PASSWORD_NOT_SET`, set-password again → `PASSWORD_ALREADY_SET`; login with the new password; responses without `passwordHash`/hash (AC-AUTH-09 extended; its own test now ignores only the `hasPassword` flag). Unit: auth.service.spec (equal verification path) |
 | AC-OAUTH-05 | 7c2 | core/oauth.spec.ts | AC-OAUTH-05 provider off hides the button and refuses start | passing | mock switched off: `/auth/providers` = `{google:false}`, no button on /login and /register (after the providers response), `/api/v1/auth/google/start` → /login + vi `GOOGLE_NOT_CONFIGURED`. Vitest: LoginPage.test.tsx (button hidden/shown, returnTo, `?error=`) |
+| AC-EMAIL-01 | 7c3 | core/email.spec.ts | AC-EMAIL-01 reset password by email, link in fragment, old sessions logged out | pending | |
+| AC-EMAIL-02 | 7c3 | core/email.spec.ts | AC-EMAIL-02 no existence leak, Google-only reset, 60 s window, separate rate-limit bucket | pending | |
+| AC-EMAIL-03 | 7c3 | core/email.spec.ts | AC-EMAIL-03 token rules: used, expired, superseded, wrong purpose, weak password | pending | |
+| AC-EMAIL-04 | 7c3 | core/email.spec.ts | AC-EMAIL-04 register shows banner, verification link verifies once | pending | |
+| AC-EMAIL-05 | 7c3 | core/email.spec.ts | AC-EMAIL-05 resend verification, soft verification, demo already verified | pending | |
+| AC-EMAIL-06 | 7c3 | core/email.spec.ts | AC-EMAIL-06 provider off hides forgot link and banner, forgot-password refused | pending | |
+| AC-EMAIL-07 | 7c3 | core/email.spec.ts | AC-EMAIL-07 Google link on an unverified account clears the password | pending | |
 | AC-PROF-01 | 1 | core/account.spec.ts | AC-PROF-01 update display name | passing | |
 | AC-PROF-02 | 1 | core/account.spec.ts | AC-PROF-02 display name validation | passing | |
 | AC-PROF-03 | 1 | core/account.spec.ts | AC-PROF-03 change password | passing | |

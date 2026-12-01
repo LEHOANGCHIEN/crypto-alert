@@ -62,6 +62,9 @@ Examples:
 | `EMAIL_TAKEN` | 409 | Register with existing email (case-insensitive) |
 | `PASSWORD_ALREADY_SET` | 409 | `POST /auth/set-password` on an account that already has a password |
 | `PASSWORD_NOT_SET` | 409 | `POST /auth/change-password` on an account without a password (Google-only) |
+| `EMAIL_TOKEN_INVALID` | 400 | Reset/verify token unknown, of the other purpose, already used or expired (one code, no detail) — Phase 7c3 |
+| `EMAIL_ALREADY_VERIFIED` | 409 | `POST /auth/resend-verification` for an already verified account — Phase 7c3 |
+| `EMAIL_UNAVAILABLE` | 503 | Account email is off (`EMAIL_PROVIDER=off`), or for resend also the daily budget is used up — Phase 7c3 |
 | `WATCHLIST_LIMIT_REACHED` | 409 | Adding a 51st symbol |
 | `ALERT_LIMIT_REACHED` | 409 | Creating a 21st ACTIVE alert |
 | `ALERT_CONDITION_ALREADY_MET` | 422 | ABOVE with target ≤ last price, or BELOW with target ≥ last price |
@@ -112,8 +115,9 @@ type UserMe = {
   settings: UserSettings;
   hasPassword: boolean;        // false for Google-only accounts (Phase 7c2)
   identities: "google"[];      // linked sign-in providers (Phase 7c2)
+  emailVerified: boolean;      // Phase 7c3; true for Google-created and Google-linked users
 };                              // NEVER contains password / passwordHash
-type Providers = { google: boolean }; // GET /auth/providers: the Google button renders only when true
+type Providers = { google: boolean; email: boolean }; // GET /auth/providers: the Google button renders only when `google`; "Forgot password?" and the verification banner only when `email` (Phase 7c3)
 
 type AuthResult = { accessToken: string; expiresIn: number; user: UserMe }; // expiresIn = seconds
 type RefreshResult = { accessToken: string; expiresIn: number };
@@ -218,6 +222,7 @@ type Health = {
     catalog: SourceStatus & { callsToday: number; dailyBudget: number };
     derivatives: SourceStatus;
     sentiment: SourceStatus;
+    email: { provider: "brevo" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7c3
   };
   version: string;
   time: string;                // ISO, server now
@@ -232,13 +237,17 @@ Auth column: **public** = no token needed; **user** = valid access token require
 
 | Method & path | Auth | Request body | Success | Errors |
 |---|---|---|---|---|
-| `POST /auth/register` | public (rate-limited) | `{ email: string, password: string, displayName: string, locale?: Locale, theme?: Theme, timezone?: string }` | **201** `AuthResult` + sets `refresh_token` cookie | `VALIDATION_ERROR`, `EMAIL_TAKEN`, `RATE_LIMITED` |
+| `POST /auth/register` | public (rate-limited) | `{ email: string, password: string, displayName: string, locale?: Locale, theme?: Theme, timezone?: string }` | **201** `AuthResult` + sets `refresh_token` cookie. After the commit, when account email is enabled, a `VERIFY_EMAIL` token is issued and the email is sent without blocking the response (a failure never fails the registration). | `VALIDATION_ERROR`, `EMAIL_TAKEN`, `RATE_LIMITED` |
 | `POST /auth/login` | public (rate-limited) | `{ email: string, password: string }` | **200** `AuthResult` + sets cookie | `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `RATE_LIMITED` |
 | `POST /auth/refresh` | cookie | — | **200** `RefreshResult` + **rotated** cookie | `REFRESH_TOKEN_INVALID` (cookie cleared) |
 | `POST /auth/logout` | cookie (optional) | — | **200** `null`; revokes current refresh token, clears cookie. Always succeeds. | — |
 | `POST /auth/change-password` | user + cookie | `{ currentPassword: string, newPassword: string }` | **200** `null`; revokes all other refresh tokens of the user; current session stays valid | `VALIDATION_ERROR`, `WRONG_CURRENT_PASSWORD`, `PASSWORD_NOT_SET`, `UNAUTHENTICATED` |
 | `POST /auth/set-password` | user + cookie | `{ newPassword: string }` | **200** `null`; only when the account has no password; revokes all other refresh tokens of the user (like change-password); current session stays valid | `VALIDATION_ERROR`, `PASSWORD_ALREADY_SET`, `UNAUTHENTICATED` |
 | `GET /auth/providers` | public | — | **200** `Providers` | — |
+| `POST /auth/forgot-password` | public, bucket `email` (§3.1.2) | `{ email: string }` | **200** `null` always (valid format), whether or not the account exists. If it exists (any account, Google-only included) and no `RESET_PASSWORD` token was issued for that address in the last 60 s: issue a token and send (after the response) | `VALIDATION_ERROR`, `RATE_LIMITED`, `EMAIL_UNAVAILABLE` (only when the provider is off) |
+| `POST /auth/reset-password` | public, bucket `email` | `{ token: string, newPassword: string }` | **200** `null`: one transaction = consume token, set the password (argon2id), set `emailVerifiedAt` if NULL, revoke **all** refresh tokens of the user. Does not log in | `VALIDATION_ERROR` (same `newPassword` rules), `EMAIL_TOKEN_INVALID`, `RATE_LIMITED` |
+| `POST /auth/verify-email` | public, bucket `email` | `{ token: string }` | **200** `null`: consume token + set `emailVerifiedAt` (an existing value is kept) | `VALIDATION_ERROR`, `EMAIL_TOKEN_INVALID`, `RATE_LIMITED` |
+| `POST /auth/resend-verification` | user | — | **200** `null`: issue a `VERIFY_EMAIL` token + send | `EMAIL_ALREADY_VERIFIED`, `RATE_LIMITED` (one per user per 60 s, `Retry-After`), `EMAIL_UNAVAILABLE` (provider off or daily budget reached), `UNAUTHENTICATED` |
 | `GET /auth/google/start` | public (rate-limited) | query `returnTo?: string` | **302** (§3.1.1) | redirect errors only |
 | `GET /auth/google/callback` | public | query `code`, `state` (or `error`) | **302** (§3.1.1) | redirect errors only |
 
@@ -257,8 +266,20 @@ Only the backend talks to Google (OAuth 2.0 authorization code + PKCE, OpenID Co
 | `GET /auth/google/start?returnTo=<path>` | Counts toward the login/register rate limit (same bucket; limited → 302 `/login?error=RATE_LIMITED`). Provider off → 302 `/login?error=GOOGLE_NOT_CONFIGURED`. Otherwise sets the signed cookie `oauth_google` (`{state, codeVerifier, nonce, returnTo}`, §1) and 302s to the provider's authorization URL. |
 | `GET /auth/google/callback?code&state` | Always clears `oauth_google`. Failure (cookie missing / bad signature / expired, `state` mismatch, `?error=` from the provider, token exchange failure, ID-token check failure) → 302 `/login?error=GOOGLE_AUTH_FAILED`, no session, nothing written. `email_verified` not true → 302 `/login?error=GOOGLE_EMAIL_UNVERIFIED`, nothing written. Success → account resolution (one transaction), `refresh_token` cookie exactly as login, 302 to `returnTo`. |
 | `returnTo` | Must start with `/` and not with `//` or `/\`, length ≤ 512, otherwise `/`. Never an absolute URL. |
-| Account resolution | Identity `(GOOGLE, sub)` exists → that user · else a user with the same email (trimmed, lower-cased) → link the identity (when that account has a password, every existing refresh token of it is revoked in the same transaction; the new Google session is issued after commit) · else create the user (`passwordHash` NULL, `displayName` = Google name, locale `vi`) and the identity. |
+| Account resolution | Identity `(GOOGLE, sub)` exists → that user · else a user with the same email (trimmed, lower-cased) → link the identity (when that account has a password, every existing refresh token of it is revoked in the same transaction; the new Google session is issued after commit) · else create the user (`passwordHash` NULL, `displayName` = Google name, locale `vi`, `emailVerifiedAt` = now) and the identity. Phase 7c3: when the existing account has **no verified email** (`emailVerifiedAt` NULL), the link also sets `passwordHash` = NULL, revokes every refresh token of it and sets `emailVerifiedAt` = now (the address was never proven, so whoever set that password may not own the mailbox; the real owner can set a password later or use "Forgot password"); a verified account keeps its password. |
 | After the redirect | The frontend restores the session with the normal refresh flow (ARCHITECTURE §3.4). |
+
+### 3.1.2 Account email (Phase 7c3)
+
+| Topic | Rule |
+|---|---|
+| Provider | `EmailProvider` (`brevo` · `mock` · `off`, env `EMAIL_PROVIDER`); Brevo through `POST https://api.brevo.com/v3/smtp/email` (header `api-key`, 10 s timeout). The send never blocks or fails the request that triggered it |
+| Tokens | Raw = 32 random bytes base64url (43 chars); only its SHA-256 hex is stored in `email_tokens`. TTL: `RESET_PASSWORD` 30 min, `VERIFY_EMAIL` 24 h. Issuing a token marks every earlier unused token of the same user + purpose as used (only the newest link works). Consuming is one atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now()` in the same transaction as its effect |
+| Links | `<APP_PUBLIC_URL>/reset-password#token=<raw>` and `<APP_PUBLIC_URL>/verify-email#token=<raw>`. The token is in the URL **fragment**, never in a query string, log line or response body; the page reads it, removes it with `history.replaceState` and POSTs it in a JSON body |
+| `token` validation | string, exactly 43 chars, `[A-Za-z0-9_-]` (else `VALIDATION_ERROR`: `INVALID_TYPE` / `TOO_SHORT` / `TOO_LONG`) |
+| Rate limits | `forgot-password`, `reset-password`, `verify-email` share their own bucket `email` (`EMAIL_RATE_LIMIT_PER_MINUTE` per client IP, default 5), separate from the login bucket. `forgot-password` also skips silently (same answer, no email) when that address already got a reset email in the last 60 s; `resend-verification` answers `RATE_LIMITED` + `Retry-After` for a second request of the same user within 60 s |
+| Daily budget | `EMAIL_DAILY_BUDGET` (default 250) emails per UTC day (`source_call_counters`, source `email`); when reached the email is skipped (`resend-verification` → `EMAIL_UNAVAILABLE`) and `/health` `sources.email.status` is `budget_exhausted` |
+| Content | Language = the user's `settings.locale`; subjects vi "Đặt lại mật khẩu Crypto Alert" / "Xác minh email Crypto Alert", en "Reset your Crypto Alert password" / "Verify your Crypto Alert email". No token, link or body is ever logged (only `{ purpose, userId, provider, result }`) |
 
 ### 3.2 Users — `/api/v1/users`
 
@@ -310,7 +331,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
-### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
+### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
@@ -333,7 +354,16 @@ Mock Google identity provider (Phase 7c2, §3.1.1):
 | `POST /test/oauth/google/fail-next` | — | `{ ok: true }` | The next token exchange fails |
 | `POST /test/oauth/google/enabled` | `{ enabled: boolean }` | `{ ok: true }` | Switches the mock between on (`GET /auth/providers` → `{google:true}`) and off |
 
-`POST /test/reset` additionally: restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
+Mock account email (Phase 7c3, §3.1.2):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `GET /test/email/outbox` | — | `{ messages: { to, subject, text, purpose, link, sentAt }[] }` newest first (max 50) | What the mock "sent"; `link` = the URL found in the body |
+| `POST /test/email/enabled` | `{ enabled: boolean }` | `{ ok: true }` | Mock on/off (`GET /auth/providers` → `email`) |
+| `POST /test/email/expire-tokens` | `{ email: string }` | `{ ok: true }` | Sets `expires_at` of that user's tokens to the past |
+| `POST /test/email/reset-limits` | — | `{ ok: true }` | Clears the 60 s per-address / per-user send windows and the `email` rate-limit bucket (not tokens, not the outbox) so a test never has to wait |
+
+`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
 
@@ -436,5 +466,6 @@ Missed notifications: on every socket `connect` (first connect and every reconne
 | Notification `ALERT_TRIGGERED` | `notifications.ALERT_TRIGGERED.ABOVE` / `.BELOW` with `{{symbol}}`, `{{targetPrice}}`, `{{triggeredPrice}}` (numbers pre-formatted by locale helpers) |
 | `market:status` | `market.status.connected` / `market.status.reconnecting` |
 | `SOURCE_UNAVAILABLE` | `errors.SOURCE_UNAVAILABLE` (sections use the translated "Temporarily unavailable" state, `data-testid="source-unavailable"`) |
+| `/forgot-password`, `/reset-password`, `/verify-email` errors (Phase 7c3) | `errors.EMAIL_TOKEN_INVALID`, `errors.EMAIL_ALREADY_VERIFIED`, `errors.EMAIL_UNAVAILABLE`, `errors.RATE_LIMITED` |
 | `SourceStatus.status` | `sources.status.ok` / `.stale` / `.unavailable` / `.unconfigured` / `.budget_exhausted` |
 | `FearGreedClass`, `TechRating` | `sentiment.class.<CLASS>`, `screener.rating.<RATING>` |

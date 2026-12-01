@@ -53,6 +53,12 @@ throw new HttpException('Alert not found', 404);
 | Integration (`test/integration/*.int-spec.ts`) | **Real Postgres test DB** (`crypto_alert_test`), real Nest app via `supertest`, `MockProvider`. Mandatory for **auth** (register, login, refresh rotation + reuse — both cases explicitly: (a) a rotated token presented again within 10 s → new tokens issued, no other tokens revoked; (b) presented after 10 s → all tokens of that user revoked; never remove the 10 s grace window to make a test pass — logout, change password) and **alert flow** (create → tick → triggered + notification, one-shot under bursts, delete, isolation, worker reload). Truncate tables before each test file; never mock Prisma here. |
 | E2E | Lives in `/e2e` (Playwright). Backend only provides test endpoints of API.md §3.8. |
 
+## Phase 7c3 — account email (decision `reviews/phase-7c3-email.decision.md`)
+- Account email only through `EmailProvider` (`modules/email/`: `brevo` with `fetch`, `mock`, `off`); services never call Brevo directly. Tests and CI use `EMAIL_PROVIDER=mock`; the app refuses `mock` in production.
+- Sending never blocks or fails the request that triggered it: write the token row in the request, then `void send(...).catch(log)`. Log only `{ purpose, userId, provider, result }` — never the token, link, body or `BREVO_API_KEY`.
+- Tokens: raw 32 random bytes base64url, only the SHA-256 hex in `email_tokens`; consume with one atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now() RETURNING user_id` inside the transaction of its effect; issuing marks earlier unused tokens of the same user + purpose as used. Links carry the token in the URL fragment only.
+- `forgot-password` answers `200 null` for every valid-format address (existing, unknown, Google-only); the 60 s windows and the `email` rate-limit bucket (`EmailRateLimitGuard`) are separate from the login bucket.
+
 ## Phase 7b — market-wide data (docs/DATA-SOURCES.md)
 - Sources: `catalog` (CoinGecko), `derivatives` (Binance Futures), `sentiment` (alternative.me), each behind a provider interface with a real and a mock implementation (mock fixtures are raw source JSON that goes through the same parsers). Tests and CI use the mocks only (`*_PROVIDER=mock`, `JOBS_ENABLED=false`).
 - A request handler **never** calls a source: it reads the DB / memory (`CatalogService`, `DerivativesService`, `SentimentService`, `ScreenerService`). Only jobs (`jobs/`, one class per job, registered with `JobsService`) and the test endpoint `POST /test/jobs/run` refresh the caches.

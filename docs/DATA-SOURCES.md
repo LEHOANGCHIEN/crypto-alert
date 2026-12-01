@@ -100,5 +100,14 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 ## 3b. Job names (`POST /test/jobs/run`)
 `sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators`. Jobs bound to a source return that source's status; `liquidations-cleanup` and `screener-indicators` return the market-data provider status.
 
+## 3c. Brevo (account email, Phase 7c3) — not a market source
+| Item | Value |
+|---|---|
+| Endpoint | `POST https://api.brevo.com/v3/smtp/email` (transactional email over HTTPS; Railway blocks SMTP), header `api-key: <BREVO_API_KEY>` (never logged or committed), 10 s timeout, non-2xx → error code `HTTP_<status>` |
+| Free quota | 300 emails/day; our guard `EMAIL_DAILY_BUDGET` = 250 per UTC day (`source_call_counters`, source `email`); at the limit emails are skipped and `/health` `sources.email.status` = `budget_exhausted` |
+| Used for | reset-password and verify-email links only (`modules/email/`, interface `EmailProvider`: `brevo` · `mock` · `off`); tests and CI use `EMAIL_PROVIDER=mock` |
+| Cache | nothing cached; no personal data is logged (only `{ purpose, userId, provider, result }`) |
+| Attribution | none required |
+
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).
