@@ -327,7 +327,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Doc edits §4 + this decision (`docs: open phase 7c2 google sign-in`)
 - [x] Migration + identity provider interface (google, mock) + config/env + `/auth/providers`
 - [x] Start/callback endpoints, state cookie, PKCE, ID-token checks, account resolution, returnTo validation (unit + integration tests)
-- [ ] Accounts without password: login rule, `set-password`, `PASSWORD_NOT_SET`, `UserMe` fields (integration tests)
+- [x] Accounts without password: login rule, `set-password`, `PASSWORD_NOT_SET`, `UserMe` fields (integration tests)
 - [ ] Frontend: Google button, error messages, `/account` set-password + identities (vi/en)
 - [ ] O1 Vietnamese coin descriptions (§9)
 - [ ] Playwright AC-OAUTH-01…05, regression (AC-AUTH-*, AC-PROF-* unchanged and green), TRACEABILITY, CONTEXT testids, log line

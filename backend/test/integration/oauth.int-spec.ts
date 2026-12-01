@@ -404,4 +404,115 @@ describe('Google sign-in (mock provider, real test DB)', () => {
       }
     });
   });
+
+  describe('accounts without a password', () => {
+    const GOOGLE = { sub: 'g-only', email: 'only.google@gmail.com', emailVerified: true, name: 'Only Google' };
+    const bearer = (r: request.Response) => ({ Authorization: `Bearer ${r.body.data.accessToken}` });
+    /** Google sign-in, then the session restored the way the frontend does it. Returns the refresh token and the auth header. */
+    async function googleSession(identity = GOOGLE) {
+      await nextIdentity(identity);
+      const { res } = await signIn();
+      const refreshToken = cookieValue(res, 'refresh_token');
+      const r = await http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${refreshToken}`).expect(200);
+      return { refreshToken: cookieValue(r, 'refresh_token'), auth: bearer(r) };
+    }
+
+    it('password login for a Google-only account is the same INVALID_CREDENTIALS as a wrong password or an unknown email', async () => {
+      await googleSession();
+      const googleOnly = await http().post('/api/v1/auth/login').send({ email: GOOGLE.email, password: 'Passw0rdX1' }).expect(401);
+      const wrong = await http().post('/api/v1/auth/login').send({ email: DEMO.email, password: 'Passw0rdX1' }).expect(401);
+      const unknown = await http().post('/api/v1/auth/login').send({ email: 'ghost@example.com', password: 'Passw0rdX1' }).expect(401);
+      expect(googleOnly.body).toEqual({ success: false, error: { code: 'INVALID_CREDENTIALS' } });
+      expect(googleOnly.text).toBe(wrong.text);
+      expect(googleOnly.text).toBe(unknown.text);
+      expect(Object.keys(googleOnly.headers).filter((h) => h === 'set-cookie')).toEqual([]);
+    });
+
+    it('UserMe has hasPassword and identities (GET /users/me, register, login, profile update)', async () => {
+      const { auth } = await googleSession();
+      const me = await http().get('/api/v1/users/me').set(auth).expect(200);
+      expect(me.body.data).toMatchObject({ email: GOOGLE.email, displayName: 'Only Google', hasPassword: false, identities: ['google'] });
+      const renamed = await http().patch('/api/v1/users/me').set(auth).send({ displayName: 'Renamed' }).expect(200);
+      expect(renamed.body.data).toMatchObject({ hasPassword: false, identities: ['google'] });
+
+      const login = await http().post('/api/v1/auth/login').send(DEMO).expect(200);
+      expect(login.body.data.user).toMatchObject({ hasPassword: true, identities: [] });
+      const reg = await http().post('/api/v1/auth/register').send({ email: 'reg@example.com', password: 'Passw0rdX1', displayName: 'Reg User' }).expect(201);
+      expect(reg.body.data.user).toMatchObject({ hasPassword: true, identities: [] });
+      // linking Google to the demo account adds the identity, the password stays
+      await nextIdentity({ sub: 'g-demo', email: 'DEMO@example.com', emailVerified: true });
+      const { res } = await signIn();
+      const r = await http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${cookieValue(res, 'refresh_token')}`).expect(200);
+      const demoMe = await http().get('/api/v1/users/me').set(bearer(r)).expect(200);
+      expect(demoMe.body.data).toMatchObject({ email: DEMO.email, hasPassword: true, identities: ['google'] });
+    });
+
+    it('change-password before a password exists → PASSWORD_NOT_SET (409)', async () => {
+      const { refreshToken, auth } = await googleSession();
+      const res = await http().post('/api/v1/auth/change-password').set(auth).set('Cookie', `refresh_token=${refreshToken}`).send({ currentPassword: 'Anything123', newPassword: 'NewPassw0rd' }).expect(409);
+      expect(res.body).toEqual({ success: false, error: { code: 'PASSWORD_NOT_SET' } });
+    });
+
+    it('set-password: validation, 200 null, then email + password login works and PASSWORD_ALREADY_SET', async () => {
+      const { refreshToken, auth } = await googleSession();
+      const cookie = `refresh_token=${refreshToken}`;
+      await http().post('/api/v1/auth/set-password').send({ newPassword: 'NewPassw0rd' }).expect(401).expect((r) => expect(r.body.error.code).toBe('UNAUTHENTICATED'));
+      const weak = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', cookie).send({ newPassword: 'weakweak' }).expect(400);
+      expect(weak.body.error.details).toEqual([{ field: 'newPassword', code: 'PASSWORD_WEAK' }]);
+      const short = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', cookie).send({ newPassword: 'a1' }).expect(400);
+      expect(short.body.error.details).toEqual([{ field: 'newPassword', code: 'TOO_SHORT', params: { min: 8 } }]);
+      const extra = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', cookie).send({ newPassword: 'NewPassw0rd', currentPassword: 'x' }).expect(400);
+      expect(extra.body.error.details).toEqual([{ field: 'currentPassword', code: 'UNKNOWN_FIELD' }]);
+      expect((await prisma.user.findUniqueOrThrow({ where: { email: GOOGLE.email } })).passwordHash).toBeNull();
+
+      const ok = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', cookie).send({ newPassword: 'NewPassw0rd' }).expect(200);
+      expect(ok.body).toEqual({ success: true, data: null });
+      expect((await prisma.user.findUniqueOrThrow({ where: { email: GOOGLE.email } })).passwordHash).toMatch(/^\$argon2id\$/);
+      const again = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', cookie).send({ newPassword: 'Another1Pass' }).expect(409);
+      expect(again.body).toEqual({ success: false, error: { code: 'PASSWORD_ALREADY_SET' } });
+      expect((await http().get('/api/v1/users/me').set(auth).expect(200)).body.data.hasPassword).toBe(true);
+      await http().post('/api/v1/auth/login').send({ email: GOOGLE.email, password: 'NewPassw0rd' }).expect(200);
+      await http().post('/api/v1/auth/login').send({ email: GOOGLE.email, password: 'Another1Pass' }).expect(401);
+      // from now on it is a normal account: change-password works
+      await http().post('/api/v1/auth/change-password').set(auth).set('Cookie', cookie).send({ currentPassword: 'NewPassw0rd', newPassword: 'ChangedPassw0rd' }).expect(200);
+    });
+
+    it('set-password on an account that already has a password → PASSWORD_ALREADY_SET and nothing changes', async () => {
+      const login = await http().post('/api/v1/auth/login').send(DEMO).expect(200);
+      const res = await http().post('/api/v1/auth/set-password').set(bearer(login)).set('Cookie', `refresh_token=${cookieValue(login, 'refresh_token')}`).send({ newPassword: 'Hijack1Pass' }).expect(409);
+      expect(res.body.error.code).toBe('PASSWORD_ALREADY_SET');
+      await http().post('/api/v1/auth/login').send(DEMO).expect(200);
+    });
+
+    it('set-password revokes the other sessions and keeps the current one (like change-password)', async () => {
+      const first = await googleSession();
+      // a second browser signs in with the same Google identity
+      await nextIdentity(GOOGLE);
+      const second = await signIn();
+      const otherToken = cookieValue(second.res, 'refresh_token');
+      await http().post('/api/v1/auth/set-password').set(first.auth).set('Cookie', `refresh_token=${first.refreshToken}`).send({ newPassword: 'NewPassw0rd' }).expect(200);
+      await http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${otherToken}`).expect(401).expect((r) => expect(r.body.error.code).toBe('REFRESH_TOKEN_INVALID'));
+      await http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${first.refreshToken}`).expect(200);
+    });
+
+    it('two simultaneous set-password requests: exactly one wins', async () => {
+      const { refreshToken, auth } = await googleSession();
+      const send = (pw: string) => http().post('/api/v1/auth/set-password').set(auth).set('Cookie', `refresh_token=${refreshToken}`).send({ newPassword: pw });
+      const [a, b] = await Promise.all([send('FirstPassw0rd'), send('SecondPassw0rd')]);
+      expect([a.status, b.status].sort()).toEqual([200, 409]);
+    });
+
+    it('no response mentions a password hash (set-password, me, login, refresh)', async () => {
+      const { refreshToken, auth } = await googleSession();
+      const set = await http().post('/api/v1/auth/set-password').set(auth).set('Cookie', `refresh_token=${refreshToken}`).send({ newPassword: 'NewPassw0rd' }).expect(200);
+      const me = await http().get('/api/v1/users/me').set(auth).expect(200);
+      const login = await http().post('/api/v1/auth/login').send({ email: GOOGLE.email, password: 'NewPassw0rd' }).expect(200);
+      for (const body of [set.body, me.body, login.body]) {
+        const text = JSON.stringify(body).replace(/"hasPassword":(true|false)/g, '').toLowerCase();
+        expect(text).not.toContain('password');
+        expect(text).not.toContain('hash');
+        expect(text).not.toContain('argon2');
+      }
+    });
+  });
 });
