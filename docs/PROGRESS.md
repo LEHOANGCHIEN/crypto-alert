@@ -325,7 +325,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **ACs:** AC-OAUTH-01…05 (new, F1); AC-AUTH-09 extended; AC-COIN-04, AC-SYM-08 edited (O1)
 
 - [x] Doc edits §4 + this decision (`docs: open phase 7c2 google sign-in`)
-- [ ] Migration + identity provider interface (google, mock) + config/env + `/auth/providers`
+- [x] Migration + identity provider interface (google, mock) + config/env + `/auth/providers`
 - [ ] Start/callback endpoints, state cookie, PKCE, ID-token checks, account resolution, returnTo validation (unit + integration tests)
 - [ ] Accounts without password: login rule, `set-password`, `PASSWORD_NOT_SET`, `UserMe` fields (integration tests)
 - [ ] Frontend: Google button, error messages, `/account` set-password + identities (vi/en)

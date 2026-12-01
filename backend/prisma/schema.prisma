@@ -51,7 +51,7 @@ enum NotificationType {
 model User {
   id             Int             @id @default(autoincrement())
   email          String          @unique @db.VarChar(254)
-  passwordHash   String          @map("password_hash")
+  passwordHash   String?         @map("password_hash")
   displayName    String          @map("display_name") @db.VarChar(50)
   role           UserRole        @default(user)
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -61,8 +61,29 @@ model User {
   watchlistItems WatchlistItem[]
   alerts         Alert[]
   notifications  Notification[]
+  identities     UserIdentity[]
 
   @@map("users")
+}
+
+enum IdentityProvider {
+  GOOGLE
+
+  @@map("identity_provider")
+}
+
+model UserIdentity {
+  id        Int              @id @default(autoincrement())
+  userId    Int              @map("user_id")
+  provider  IdentityProvider
+  subject   String           @db.VarChar(255)
+  email     String           @db.VarChar(254)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("user_identities")
 }
 
 model UserSettings {

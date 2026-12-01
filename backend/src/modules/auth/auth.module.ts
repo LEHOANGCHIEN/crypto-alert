@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -8,6 +8,10 @@ import { RateLimitModule, ResettableThrottlerStorage } from '../rate-limit/rate-
 import { AuthController } from './auth.controller';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
+import { GoogleIdentityProvider } from './identity/google.provider';
+import { IDENTITY_PROVIDER, type IdentityProvider } from './identity/identity-provider.interface';
+import { MockIdentityProvider } from './identity/mock.provider';
+import { OffIdentityProvider } from './identity/off.provider';
 import { PasswordService } from './password.service';
 import { RefreshTokenService } from './refresh-token.service';
 
@@ -28,7 +32,33 @@ import { RefreshTokenService } from './refresh-token.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, RefreshTokenService, JwtAuthGuard, AuthRateLimitGuard],
-  exports: [JwtModule, JwtAuthGuard, RateLimitModule],
+  providers: [
+    AuthService,
+    PasswordService,
+    RefreshTokenService,
+    JwtAuthGuard,
+    AuthRateLimitGuard,
+    {
+      provide: IDENTITY_PROVIDER,
+      inject: [ConfigService],
+      useFactory: (c: ConfigService<Env, true>): IdentityProvider => {
+        const kind = c.get('AUTH_GOOGLE_PROVIDER', { infer: true });
+        if (kind === 'mock') return new MockIdentityProvider();
+        if (kind === 'google') {
+          const google = new GoogleIdentityProvider(
+            c.get('GOOGLE_CLIENT_ID', { infer: true }),
+            c.get('GOOGLE_CLIENT_SECRET', { infer: true }),
+            c.get('GOOGLE_REDIRECT_URI', { infer: true }),
+          );
+          if (!google.isEnabled()) {
+            new Logger('GoogleSignIn').warn('Google sign-in is off: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI must all be set');
+          }
+          return google;
+        }
+        return new OffIdentityProvider();
+      },
+    },
+  ],
+  exports: [JwtModule, JwtAuthGuard, RateLimitModule, IDENTITY_PROVIDER],
 })
 export class AuthModule {}

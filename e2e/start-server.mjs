@@ -19,6 +19,8 @@ const env = {
   DERIVATIVES_PROVIDER: 'mock',
   SENTIMENT_PROVIDER: 'mock',
   JOBS_ENABLED: 'false',
+  AUTH_GOOGLE_PROVIDER: 'mock',
+  OAUTH_STATE_SECRET: 'e2e only - fake oauth state secret value',
   ENABLE_TEST_ENDPOINTS: 'true',
   COOKIE_SECURE: 'false',
   SERVE_FRONTEND: 'true',

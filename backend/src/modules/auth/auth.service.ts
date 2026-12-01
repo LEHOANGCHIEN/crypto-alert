@@ -54,6 +54,11 @@ export class AuthService {
       throw new AppError('INVALID_CREDENTIALS');
     }
     const { passwordHash, ...user } = found;
+    if (passwordHash === null) {
+      // Google-only account: same single Argon2 verification (dummy hash) and the same error as a wrong password / unknown email.
+      await this.passwords.verifyDummy(dto.password);
+      throw new AppError('INVALID_CREDENTIALS');
+    }
     if (!(await this.passwords.verify(passwordHash, dto.password))) throw new AppError('INVALID_CREDENTIALS');
     const refresh = await this.refreshTokens.issue(user.id);
     return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user) }, refreshToken: refresh.raw };
@@ -73,6 +78,7 @@ export class AuthService {
   async changePassword(userId: number, rawToken: string | undefined, dto: ChangePasswordDto): Promise<null> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
     if (!user) throw new AppError('UNAUTHENTICATED');
+    if (user.passwordHash === null) throw new AppError('PASSWORD_NOT_SET');
     if (!(await this.passwords.verify(user.passwordHash, dto.currentPassword))) throw new AppError('WRONG_CURRENT_PASSWORD');
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await this.passwords.hash(dto.newPassword) } });
     await this.refreshTokens.revokeOthers(userId, rawToken);

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import { AppError } from '../../common/app-error';
@@ -8,6 +8,7 @@ import type { Env } from '../../config/env';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import { IDENTITY_PROVIDER, type IdentityProvider } from './identity/identity-provider.interface';
 
 const COOKIE = 'refresh_token';
 
@@ -16,7 +17,14 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService<Env, true>,
+    @Inject(IDENTITY_PROVIDER) private readonly identity: IdentityProvider,
   ) {}
+
+  /** API.md §3.1: which sign-in buttons the frontend may show. */
+  @Get('providers')
+  providers(): { google: boolean } {
+    return { google: this.identity.isEnabled() };
+  }
 
   /** API.md §1: HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=7 days; Secure when COOKIE_SECURE. */
   private cookieOptions(): CookieOptions {
