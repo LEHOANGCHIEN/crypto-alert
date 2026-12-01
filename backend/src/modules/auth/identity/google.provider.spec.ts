@@ -2,7 +2,7 @@ import { GOOGLE_TOKEN_TIMEOUT_MS, GOOGLE_TOKEN_URL, GoogleIdentityProvider } fro
 import { IdentityError } from './identity-provider.interface';
 
 const CLIENT = 'client-id.apps.googleusercontent.com';
-const SECRET = 'GOCSPX-super-secret-value';
+const SECRET = 'test-client-secret-value';
 const REDIRECT = 'http://localhost:5173/api/v1/auth/google/callback';
 const NONCE = 'n'.repeat(43);
 const NOW = 1_800_000_000_000;

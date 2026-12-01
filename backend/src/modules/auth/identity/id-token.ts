@@ -42,6 +42,7 @@ export function checkIdToken(idToken: unknown, expected: { clientId: string; non
   } else {
     throw new IdentityError('ID_TOKEN_AUD');
   }
+  if (c.azp !== undefined && c.azp !== expected.clientId) throw new IdentityError('ID_TOKEN_AUD');
 
   if (typeof c.exp !== 'number' || !Number.isFinite(c.exp) || c.exp * 1000 <= expected.nowMs) throw new IdentityError('ID_TOKEN_EXP');
 

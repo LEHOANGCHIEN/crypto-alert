@@ -39,6 +39,8 @@ describe('checkIdToken (OIDC Core §3.1.3.7)', () => {
     expect(reasonOf(() => check({ ...good, aud: [CLIENT, 'other'] }))).toBe('ID_TOKEN_AUD');
     expect(reasonOf(() => check({ ...good, aud: [CLIENT, 'other'], azp: 'other' }))).toBe('ID_TOKEN_AUD');
     expect(reasonOf(() => check({ ...good, aud: ['other'], azp: CLIENT }))).toBe('ID_TOKEN_AUD');
+    expect(reasonOf(() => check({ ...good, aud: CLIENT, azp: 'other' }))).toBe('ID_TOKEN_AUD');
+    expect(check({ ...good, aud: CLIENT, azp: CLIENT }).sub).toBe('1234567890');
   });
 
   it('rejects an expired or malformed exp', () => {
