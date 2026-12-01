@@ -76,6 +76,11 @@
     "ALERT_NOT_FOUND": "Không tìm thấy cảnh báo này.",
     "NOTIFICATION_NOT_FOUND": "Không tìm thấy thông báo này.",
     "EMAIL_TAKEN": "Email này đã được đăng ký.",
+    "PASSWORD_ALREADY_SET": "Tài khoản này đã có mật khẩu. Hãy dùng chức năng đổi mật khẩu.",
+    "PASSWORD_NOT_SET": "Tài khoản này chưa có mật khẩu. Hãy đặt mật khẩu trước.",
+    "GOOGLE_AUTH_FAILED": "Đăng nhập bằng Google không thành công, vui lòng thử lại.",
+    "GOOGLE_EMAIL_UNVERIFIED": "Email của tài khoản Google này chưa được xác minh nên không thể đăng nhập.",
+    "GOOGLE_NOT_CONFIGURED": "Đăng nhập bằng Google hiện chưa được bật.",
     "WATCHLIST_LIMIT_REACHED": "Danh sách theo dõi đã đạt tối đa 50 cặp.",
     "ALERT_LIMIT_REACHED": "Bạn đã đạt tối đa 20 cảnh báo đang hoạt động.",
     "ALERT_CONDITION_ALREADY_MET": "Điều kiện cảnh báo đã thỏa mãn ở giá hiện tại.",
@@ -136,6 +141,10 @@
       "toLogin": "Đăng nhập",
       "subtitle": "Miễn phí. Nhận cảnh báo khi giá chạm mức bạn đặt."
     },
+    "google": {
+      "continue": "Tiếp tục với Google",
+      "or": "hoặc"
+    },
     "brand": {
       "headline": "Theo dõi thị trường tiền mã hóa theo thời gian thực",
       "feature1": "Biểu đồ nến trực tiếp với MA, RSI, MACD",
@@ -159,7 +168,14 @@
     "password": {
       "title": "Đổi mật khẩu",
       "submit": "Đổi mật khẩu",
-      "changed": "Đã đổi mật khẩu."
+      "changed": "Đã đổi mật khẩu.",
+      "setTitle": "Đặt mật khẩu",
+      "setHint": "Tài khoản này đăng nhập bằng Google. Đặt mật khẩu để có thể đăng nhập bằng email và mật khẩu.",
+      "setSubmit": "Đặt mật khẩu",
+      "setDone": "Đã đặt mật khẩu."
+    },
+    "identities": {
+      "google": "Đăng nhập bằng Google"
     },
     "preferences": {
       "title": "Tùy chọn",

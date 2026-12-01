@@ -28,7 +28,13 @@ export type UserMe = {
   role: Role;
   createdAt: string;
   settings: UserSettings;
+  /** false for Google-only accounts (Phase 7c2) */
+  hasPassword: boolean;
+  identities: 'google'[];
 };
+
+/** `GET /auth/providers`: the Google button renders only when `google` is true. */
+export type Providers = { google: boolean };
 
 export type AuthResult = { accessToken: string; expiresIn: number; user: UserMe };
 export type RefreshResult = { accessToken: string; expiresIn: number };
