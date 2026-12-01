@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { MarketDataProvider, ProviderStatus } from '../market-data-provider.interface';
-import type { Candle, Interval, SymbolInfo, Ticker } from '../../market.types';
+import type { Candle, Interval, PairInfo, SymbolInfo, Ticker } from '../../market.types';
 import { INTERVAL_MS } from '../../intervals';
 import type { PriceBus } from '../../price-bus';
 import { BinanceRestClient } from './binance-rest';
@@ -111,9 +111,11 @@ export class BinanceProvider implements MarketDataProvider {
 
   private onMessage(stream: string, data: unknown): void {
     if (stream === ALL_MARKET_TICKER_STREAM) {
-      if (!Array.isArray(data) || !this.symbolSet) return;
+      if (!Array.isArray(data)) return;
       for (const raw of data as RawMiniTicker[]) {
-        if (this.symbolSet.has(raw.s)) this.bus.emit('ticker', parseMiniTicker(raw));
+        const ticker = parseMiniTicker(raw);
+        this.bus.emit('allTicker', ticker); // every pair: the same message feeds AllPairsStore (no extra connection)
+        if (this.symbolSet?.has(raw.s)) this.bus.emit('ticker', ticker);
       }
       return;
     }
@@ -139,6 +141,14 @@ export class BinanceProvider implements MarketDataProvider {
     const symbols = await this.rest.listSymbols();
     this.symbolSet = new Set(symbols.map((s) => s.symbol));
     return symbols;
+  }
+
+  listAllPairs(): PairInfo[] {
+    return this.rest.allPairs;
+  }
+
+  getAll24hTickers(): Ticker[] {
+    return this.rest.allTickers;
   }
 
   async get24hTickers(): Promise<Ticker[]> {

@@ -89,6 +89,23 @@ describe('market klines + candle cache (mock provider, real DB)', () => {
     expect(await prisma.candle.count({ where: { symbol: 'ETHUSDT', interval: '15m' } })).toBe(999);
   });
 
+  it('1w: Monday-aligned weekly candles, closed ones stored (CHECK allows 1w), second load fetches ≤ 2', async () => {
+    const res = await http().get('/api/v1/market/klines?symbol=BTCUSDT&interval=1w').expect(200);
+    const data = res.body.data as { openTime: number; closeTime: number; isClosed: boolean }[];
+    expect(data).toHaveLength(1000);
+    expect(data[999].isClosed).toBe(false);
+    for (const c of data.slice(-5)) {
+      expect(new Date(c.openTime).getUTCDay()).toBe(1);
+      expect(new Date(c.openTime).getUTCHours()).toBe(0);
+      expect(c.closeTime).toBe(c.openTime + 604_800_000 - 1);
+    }
+    expect(await prisma.candle.count({ where: { symbol: 'BTCUSDT', interval: '1w' } })).toBe(999);
+    await http().get('/api/v1/market/klines?symbol=BTCUSDT&interval=1w').expect(200);
+    const calls = (await stats()).klines;
+    expect(calls).toHaveLength(2);
+    expect(calls[1].limit).toBeLessThanOrEqual(2);
+  });
+
   it('limit param is honoured', async () => {
     const res = await http().get('/api/v1/market/klines?symbol=BTCUSDT&interval=1h&limit=50').expect(200);
     expect(res.body.data).toHaveLength(50);

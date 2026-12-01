@@ -13,7 +13,7 @@ import { useScreener } from '../catalog/queries';
 import { ScreenerFilters } from './ScreenerFilters';
 import { ScreenerTable } from './ScreenerTable';
 import { TABS, type SortId } from './lib/columns';
-import { filterRows, hasFilters, sortRows } from './lib/filters';
+import { filterRows, hasFilters, isLowLiquidity, sortRows } from './lib/filters';
 import { overlayLive } from './lib/live';
 import { customize, nextSort, parseState, PRESET_IDS, titleKey, toSearchParams, withPreset } from './lib/state';
 
@@ -29,7 +29,13 @@ export function ScreenerPage() {
   const live = useConnection((s) => s.tickersLive);
 
   const rows = useMemo(() => overlayLive(screener.data?.rows ?? [], tickers.data), [screener.data, tickers.data]);
-  const visible = useMemo(() => sortRows(filterRows(rows, state.filters), state.sort, state.dir), [rows, state]);
+  // 7c: low-liquidity pairs (< 100,000 USDT 24h volume) are hidden by default; presets and filters work on the visible set.
+  const lowLiquidity = useMemo(() => rows.filter(isLowLiquidity).length, [rows]);
+  const visible = useMemo(
+    () => sortRows(filterRows(state.liquidity ? rows : rows.filter((r) => !isLowLiquidity(r)), state.filters), state.sort, state.dir),
+    [rows, state],
+  );
+  const hidden = state.liquidity ? 0 : lowLiquidity;
   const go = (next: typeof state) => setParams(toSearchParams(next));
   const filtered = hasFilters(state.filters);
 
@@ -73,9 +79,20 @@ export function ScreenerPage() {
             </button>
           ))}
         </div>
-        <p data-testid="screener-count" data-count={visible.length} className="text-body text-text-muted">
-          {t('screener.results', { count: visible.length })}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p data-testid="screener-count" data-count={visible.length} data-hidden={hidden} className="text-body text-text-muted">
+            {hidden > 0 ? t('screener.resultsHidden', { count: visible.length, hidden }) : t('screener.results', { count: visible.length })}
+          </p>
+          <button
+            type="button"
+            data-testid="screener-liquidity-toggle"
+            aria-pressed={state.liquidity}
+            onClick={() => go({ ...state, liquidity: !state.liquidity })}
+            className={`h-8 rounded-full border px-4 text-body font-medium ${state.liquidity ? 'border-text bg-text text-bg' : 'border-border text-text-muted hover:bg-surface-2'}`}
+          >
+            {t('screener.showLowLiquidity')}
+          </button>
+        </div>
       </div>
 
       {screener.isError ? (

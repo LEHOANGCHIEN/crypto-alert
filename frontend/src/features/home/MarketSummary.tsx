@@ -23,7 +23,7 @@ function SummaryCard({ symbol, baseAsset, precision, lastPrice, change }: { symb
   const ownChange = first !== undefined && last !== undefined && first !== 0 ? ((last - first) / first) * 100 : 0;
   const dir = priceDirection(change);
   return (
-    <Link to={`/coin/${symbol}`} data-testid={`summary-card-${symbol}`} data-direction={dir} className="block">
+    <Link to={`/symbols/${symbol}`} data-testid={`summary-card-${symbol}`} data-direction={dir} className="block">
       <Card className="flex h-full flex-col gap-3 p-4 hover:bg-surface-2">
         <div className="flex items-center gap-3">
           <CoinAvatar baseAsset={baseAsset} size="lg" testId={`summary-avatar-${symbol}`} />

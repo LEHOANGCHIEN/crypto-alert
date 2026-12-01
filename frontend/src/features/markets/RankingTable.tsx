@@ -88,7 +88,7 @@ export function RankingTable() {
           columns={columns}
           rows={rows}
           rowKey={(c) => c.id}
-          rowHref={(c) => (c.binanceSymbol ? `/coin/${c.binanceSymbol}` : null)}
+          rowHref={(c) => (c.binanceSymbol ? `/symbols/${c.binanceSymbol}` : null)}
         />
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

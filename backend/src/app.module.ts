@@ -15,6 +15,7 @@ import { SentimentModule } from './modules/sentiment/sentiment.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { DerivativesModule } from './modules/derivatives/derivatives.module';
 import { ScreenerModule } from './modules/screener/screener.module';
+import { SymbolsModule } from './modules/symbols/symbols.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
 
@@ -27,6 +28,7 @@ import { TestSupportModule } from './modules/test-support/test-support.module';
     CatalogModule,
     DerivativesModule,
     ScreenerModule,
+    SymbolsModule,
     JobsModule,
     MarketModule,
     HealthModule,

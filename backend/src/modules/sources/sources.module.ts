@@ -15,6 +15,6 @@ import { TestResetRegistry } from './test-reset.registry';
     TestResetRegistry,
     { provide: CLOCK, useValue: () => new Date() },
   ],
-  exports: [SourceStatusRegistry, CallBudgetService, MockSourceControl, TestResetRegistry],
+  exports: [SourceStatusRegistry, PrismaCallCounterStore, CallBudgetService, MockSourceControl, TestResetRegistry],
 })
 export class SourcesModule {}

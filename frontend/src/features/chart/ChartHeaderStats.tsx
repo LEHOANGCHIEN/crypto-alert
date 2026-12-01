@@ -44,7 +44,7 @@ export function ChartHeaderStats({ symbol, info, ticker }: { symbol: string; inf
           <div className="flex items-center gap-1">
             <h1 data-testid="chart-symbol" className="text-pair font-semibold leading-tight">
               {info ? (
-                <Link to={`/coin/${symbol}`} data-testid="chart-symbol-link" className="hover:text-accent">
+                <Link to={`/symbols/${symbol}`} data-testid="chart-symbol-link" className="hover:text-accent">
                   {`${info.baseAsset}/${info.quoteAsset}`}
                 </Link>
               ) : (

@@ -176,10 +176,10 @@ test('AC-HEAT-02 heatmap options, tooltip and links', async ({ page, request }) 
   expect(await tile(page, 'BTC').evaluate((e) => e.tagName)).toBe('A');
   await tile(page, 'BTC').focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/coin\/BTCUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
   await page.goto('/heatmap');
   await tile(page, 'ETH').click();
-  await expect(page).toHaveURL(/\/coin\/ETHUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
 
   // 390×844: fills the width, no horizontal scroll.
   await page.setViewportSize({ width: 390, height: 844 });

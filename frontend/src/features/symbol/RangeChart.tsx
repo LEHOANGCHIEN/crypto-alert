@@ -8,7 +8,14 @@ import type { Range } from './lib/ranges';
 
 export type Direction = 'up' | 'down' | 'flat';
 
-type Props = { candles: Candle[]; range: Range; direction: Direction; precision: number };
+type Props = {
+  candles: Candle[];
+  range: Range;
+  direction: Direction;
+  precision: number;
+  /** Market-cap mode (AC-SYM-01): values are USD market caps shown compact, test ids use the `coin-cap-chart` prefix. */
+  mode?: 'price' | 'cap';
+};
 type Tip = { x: number; time: number; price: number };
 
 /** Up/down tokens by the range's change; a flat range uses the accent token (green/red only mean price direction). */
@@ -19,7 +26,8 @@ function seriesColors(direction: Direction, c: ChartColors) {
 }
 
 /** Area chart of the close prices of one range with a dashed line at the first close and a crosshair tooltip (AC-COIN-02). */
-export function RangeChart({ candles, range, direction, precision }: Props) {
+export function RangeChart({ candles, range, direction, precision, mode = 'price' }: Props) {
+  const idPrefix = mode === 'cap' ? 'coin-cap' : 'coin';
   const fmt = useFormat();
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,12 +82,12 @@ export function RangeChart({ candles, range, direction, precision }: Props) {
   // Locale / timezone aware labels.
   useEffect(() => {
     if (containerRef.current) containerRef.current.dataset.timezone = fmt.timeZone;
-    seriesRef.current?.applyOptions({ priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision } });
+    seriesRef.current?.applyOptions({ priceFormat: { type: 'price', precision: mode === 'cap' ? 0 : precision, minMove: mode === 'cap' ? 1 : 1 / 10 ** precision } });
     chartRef.current?.applyOptions({
-      localization: { priceFormatter: (p: number) => fmt.price(p, precision), timeFormatter: (t: number) => fmt.dateTime(t * 1000) },
+      localization: { priceFormatter: (p: number) => (mode === 'cap' ? fmt.usd(p) : fmt.price(p, precision)), timeFormatter: (t: number) => fmt.dateTime(t * 1000) },
       timeScale: { tickMarkFormatter: (time: Time, tickType: TickMarkType) => fmt.tickMark((time as number) * 1000, tickType) },
     });
-  }, [precision, fmt]);
+  }, [precision, fmt, mode]);
 
   // Data of the selected range + dashed line at its first close.
   useEffect(() => {
@@ -103,17 +111,17 @@ export function RangeChart({ candles, range, direction, precision }: Props) {
 
   return (
     <div className="absolute inset-0">
-      <div ref={containerRef} data-testid="coin-chart" data-range={range} data-direction={direction} data-candle-count="0" className="absolute inset-0" />
+      <div ref={containerRef} data-testid={`${idPrefix}-chart`} data-mode={mode} data-range={range} data-direction={direction} data-candle-count="0" className="absolute inset-0" />
       {tip && (
         <div
-          data-testid="coin-tooltip"
+          data-testid={`${idPrefix}-tooltip`}
           data-time={tip.time}
           data-price={tip.price}
           style={{ left: Math.max(8, tip.x - 70), top: 8 }}
           className="pointer-events-none absolute z-10 flex flex-col gap-0.5 rounded-input border border-border bg-surface px-2 py-1 font-mono text-meta"
         >
           <span className="text-text-muted">{fmt.dateTime(tip.time)}</span>
-          <span className="text-body font-semibold text-text">{fmt.price(tip.price, precision)}</span>
+          <span className="text-body font-semibold text-text">{mode === 'cap' ? fmt.usd(tip.price) : fmt.price(tip.price, precision)}</span>
         </div>
       )}
     </div>

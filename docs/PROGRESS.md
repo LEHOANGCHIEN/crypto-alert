@@ -19,7 +19,7 @@
 | 6b | Pages (nav, bottom panel, /alerts, /notifications, /coin) | `phase-6b-pages` | Sonnet 5.5 + Medium | Dec 7 | done |
 | 7a | Foundation (site shell, home, `/chart`, static pages, black tokens) | `phase-7a-foundation` | Sonnet 5.5 + Medium | — | done |
 | 7b | Market data (catalog, derivatives, sentiment, jobs; home v2, markets, screener, heatmap) | `phase-7b-market-data` | Sonnet 5.5 + Medium | v0.7.2 | done |
-| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | not started |
+| 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | done on branch, review pending |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
@@ -297,7 +297,24 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 ---
 
 ## Phase 7c — Symbol page
-Checklist and ACs: added by reviews/phase-7c-*.decision.md.
+**Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=7c) · source of truth: `reviews/phase-7c-symbol.decision.md` (wins over older docs for this phase)
+**ACs:** AC-SYM-01…08 (new, F16); AC-COIN-01…04, AC-OVW-06, AC-SCR-01 (edited 7c); AC-SCR-04 affected (7 oscillators, klines limit 1000); path rename `/coin/` → `/symbols/` in AC-UI-09, AC-SITE-01/02, AC-OVW-01/04/05, AC-SCR-01, AC-HEAT-02
+
+- [x] Doc edits of reviews/phase-7c-symbol.decision.md §3 + this decision (`docs: open phase 7c symbol page`)
+- [x] Follow-ups §7.1–7.4 (one commit each) — 7.1 ✓ 7.2 ✓ 7.3 ✓ (parser verified, doc only) 7.4 ✓
+- [x] Interval `1w` (API, candle cache, mock) + SPEC §4.2 oscillators (shared rating code, unit tests vs technicalindicators; screener ratings now use 7 oscillators and 1d × 1000; AC-SCR-04 test updated with the same strictness)
+- [x] Backend `symbols/` module: overview, profile, market-cap history, technicals, seasonals, derivatives, pairs (`AllPairsStore`) + migration + 3 jobs + budget change + fixtures + test-support
+- [x] Route `/symbols/:symbol` + tabs + `/coin` redirect + all internal links (AC-COIN-01)
+- [x] Overview: chart ranges with % and market-cap mode, key stats, project info (AC-COIN-02…04, AC-SYM-01)
+- [x] Technicals summary + tab (AC-SYM-02, AC-SYM-03)
+- [x] Derivatives cards + tab (AC-SYM-04, AC-SYM-05)
+- [x] Seasonals (AC-SYM-06), Pairs tab (AC-SYM-07), sidebar + FAQ (AC-SYM-08)
+- [x] Playwright for every new/edited AC, full regression, TRACEABILITY, CONTEXT testids, log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session (docs/PROMPTS.md section c) — "Check specifically": decision §9
+**Log:**
+- 2026-11-30 · Sonnet 5.5 + Medium · Phase 7c symbol page: follow-ups §7.1 stablecoin cap (memory first), §7.2 collecting note in the breakdown, §7.3 `/global` 24h change verified with the keyless endpoint (parser identical, doc only), §7.4 low-liquidity toggle; interval `1w` (Monday-aligned) + 7 oscillators in the one shared rating code (screener job now 1d × 1000, 52w = last 365 days); backend `symbols/` module (7 endpoints), `AllPairsStore` on the existing `!miniTicker@arr` stream (no new connection), jobs `coin-profiles`/`coin-market-cap-history`/`derivatives-daily`, `catalog-markets-1` 15 → 20 min (CoinGecko ≈ 248 calls/day), migrations `phase7c_symbol` + `phase7c_relations`; frontend `/symbols/:symbol` + 5 tabs, `/coin` redirect, all links; AC-SYM-01…08 passing, AC-COIN-01…04, AC-OVW-06, AC-SCR-01/02/04 edited · doc changes: SPEC §3 edits of the decision (incl. 5a rename, 5b limit 1000), API.md §3.13 (+ `score` in the technicals groups), DATABASE.md, ARCHITECTURE §3.6/§7/§11.1, DATA-SOURCES, TRACEABILITY, frontend/CONTEXT · old → new tests: AC-SCR-04 oracle 3 → 7 oscillators and limit 365 → 1000; derivatives.int-spec 9 → 8 tracked contracts (LINKUSDT has no perp in the mock = the "pair without a perp"); AC-COIN-01…04 as listed in the commit bodies · deviations: (1) frontend items 4–8 share files and went into one commit; (2) AC-SCR-04 text in SPEC still says `limit=365` (not in the allowed edits; the test uses 1000 per decision §3.1.5b); (3) the first migration's raw foreign keys were replaced by Prisma relations in `phase7c_relations` (migrate dev saw drift) · `npm run check` green (BE 228 unit + 133 integration, FE 181 unit, 120 Playwright), smoke OK, ports freed · last code commit a173700 (log commit e0bfc8e) · CI green on e0bfc8e (run 46313360225)
+- 2026-12-01 · Sonnet 5.5 + Medium · Phase 7c review fixes (reviews/phase-7c-review.decision.md, no merge): (1) funding history now `startTime`=00:00 UTC of oldest day + `limit=1000`, daily mean per UTC day, only fully covered days written (parser `parseFundingHistory(body, {windowStartMs, limit})`; unit tests 3/6/24 per day + partial days + request shape); mock ETHUSDT 4h cadence via `fixtures/derivatives-history.json` (the cadence lives there; the series is still generated by the mock) · AC-SYM-05 added: ETHUSDT funding daily average = values computed in the test (was: BTCUSDT chart = API only; BTCUSDT check unchanged). (6) `coin-profiles` counts every attempt in `source_call_counters` key `coingecko:coin-profiles`, cap 25/UTC day, non-404 error stops the job for the UTC day, failing coin to back of queue (in memory, no schema change), counter cleared by test reset, `PrismaCallCounterStore` exported from SourcesModule; unit tests. (5) AC-COIN-04 52-week high/low: API only → API == max high/min low of `/market/klines?interval=1d&limit=365` == page; AC-COIN-01 guest return-to: back/goBack only → plus guest Create alert → login as demo → URL `/symbols/BTCUSDT` (app does not reopen the dialog; page only). (2,3,4,8) docs: API.md §3.13 seasonals exception, SPEC AC-SCR-04 `limit=365` → `limit=1000` and AC-SITE-02 "until 7c" deleted (nothing else), DATABASE.md §3 4 relation fields, frontend/CONTEXT.md technicals key + `interval`. (7) accepted. (9) left for the Merge block. Flaky CI fixed at the root (no retries): AC-SRC-01 read `global-cap` before the catalog loaded (got "—") → now waits for `not.toHaveText('—')` first, then reads and compares as before (same strictness); AC-NOTIF-05 failed because a notifications refetch started before "mark all read" (panel open) arrived after it and overwrote the cache (reproduced with a delayed response) → app fix `dropStaleFetch` cancels in-flight loaded-list fetches before mark-read/mark-all and before applying `notification:new`/`notification:read` (test unchanged), + Vitest `dropStaleFetch.test.ts`; both tests 20/20 green with `--repeat-each=20`. Review + decision files committed. `npm run check` green; smoke run OK; servers stopped.
 
 ---
 

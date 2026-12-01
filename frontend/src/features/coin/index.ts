@@ -1,1 +1,0 @@
-export { CoinPage } from './CoinPage';

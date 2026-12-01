@@ -64,3 +64,24 @@ export class LiquidationsCleanupJob implements Job {
     return this.derivatives.cleanup();
   }
 }
+
+/** Phase 7c: open interest / funding / long-short history of the top 100 perps, once a day (Binance Futures, no CoinGecko calls). */
+@Injectable()
+export class DerivativesDailyJob implements Job {
+  readonly name = 'derivatives-daily';
+  readonly intervalMs = 24 * 60 * MIN_MS;
+  readonly source = 'derivatives' as const;
+  constructor(
+    private readonly derivatives: DerivativesService,
+    jobs: JobsService,
+  ) {
+    jobs.register(this);
+  }
+  /** Stale when no row of yesterday exists (the newest row is older than 2 days). */
+  async isStale() {
+    return (await this.derivatives.dailyAgeMs()) >= 2 * this.intervalMs;
+  }
+  run() {
+    return this.derivatives.refreshDaily();
+  }
+}

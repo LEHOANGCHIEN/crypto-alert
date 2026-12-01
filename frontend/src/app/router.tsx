@@ -14,7 +14,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { MarketsCryptoPage } from './pages/MarketsCryptoPage';
 import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
-import { CoinPage } from '../features/coin';
+import { SymbolDerivativesTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -31,11 +31,16 @@ function TradeRedirect() {
   return <Navigate to={`/chart/${symbol.toUpperCase()}${location.search}`} replace />;
 }
 
-/** `/coin/btcusdt` → `/coin/BTCUSDT` */
-function CoinRoute() {
+/** `/coin/:symbol?x=1` → `/symbols/:symbol?x=1` (SPEC §3, kept for old links) */
+function CoinRedirect() {
   const { symbol = '' } = useParams();
-  if (symbol !== symbol.toUpperCase()) return <Navigate to={`/coin/${symbol.toUpperCase()}`} replace />;
-  return <CoinPage />;
+  return <Navigate to={`/symbols/${symbol.toUpperCase()}${location.search}`} replace />;
+}
+
+/** Unknown tab of the symbol page → its overview (keeps the query string). */
+function SymbolTabFallback() {
+  const { symbol = '' } = useParams();
+  return <Navigate to={`/symbols/${symbol.toUpperCase()}${location.search}`} replace />;
 }
 
 export const router = createBrowserRouter([
@@ -54,7 +59,19 @@ export const router = createBrowserRouter([
           { path: '/screener', element: <ScreenerPage /> },
           { path: '/heatmap', element: <HeatmapPage /> },
           { path: '/trade/:symbol', element: <TradeRedirect /> },
-          { path: '/coin/:symbol', element: <CoinRoute /> },
+          { path: '/coin/:symbol', element: <CoinRedirect /> },
+          {
+            path: '/symbols/:symbol',
+            element: <SymbolPage />,
+            children: [
+              { index: true, element: <SymbolOverviewTab /> },
+              { path: 'technicals', element: <SymbolTechnicalsTab /> },
+              { path: 'seasonals', element: <SymbolSeasonalsTab /> },
+              { path: 'pairs', element: <SymbolPairsTab /> },
+              { path: 'derivatives', element: <SymbolDerivativesTab /> },
+              { path: '*', element: <SymbolTabFallback /> },
+            ],
+          },
           { element: <GuestOnly />, children: [{ path: '/login', element: <LoginPage /> }, { path: '/register', element: <RegisterPage /> }] },
           {
             element: <RequireAuth />,

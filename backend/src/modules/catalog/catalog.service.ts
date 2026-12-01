@@ -101,7 +101,8 @@ export class CatalogService implements OnModuleInit {
     const ref = await this.snapshotAround(latest.takenAt, 24 * HOUR_MS);
     const volume = n(latest.totalVolumeUsd)!;
     const refVolume = n(ref?.totalVolumeUsd);
-    const stable = n(latest.stablecoinMarketCapUsd);
+    // The in-memory category value is fresher than the snapshot, which may predate the first catalog-categories run.
+    const stable = this.stablecoin?.capUsd ?? n(latest.stablecoinMarketCapUsd);
     const refStable = n(ref?.stablecoinMarketCapUsd);
     const stableChange = this.stablecoin?.change24hPct ?? (stable !== null && refStable ? ((stable - refStable) / refStable) * 100 : null);
     return {
@@ -176,6 +177,11 @@ export class CatalogService implements OnModuleInit {
   }
 
   /** Catalog rows by Binance symbol, for the screener. */
+  /** The CoinGecko row mapped to a Binance USDT pair, or null (unmapped pair / empty cache). */
+  coinOf(symbol: string) {
+    return this.prisma.coinCatalog.findUnique({ where: { binanceSymbol: symbol } });
+  }
+
   async byBinanceSymbol() {
     const rows = await this.prisma.coinCatalog.findMany({ where: { binanceSymbol: { not: null } } });
     return new Map(rows.map((r) => [r.binanceSymbol!, r]));

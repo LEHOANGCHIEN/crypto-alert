@@ -56,7 +56,7 @@ function SearchPanel() {
       key: `${kind}-${s.symbol}`,
       label: `${s.baseAsset}/USDT`,
       sub: coinName(s.baseAsset),
-      to: `/coin/${s.symbol}`,
+      to: `/symbols/${s.symbol}`,
     });
     if (!query.trim()) {
       return recent.flatMap((sym) => {
@@ -66,7 +66,7 @@ function SearchPanel() {
     }
     const pages = [
       { id: 'chart', label: t('nav.chart'), to: `/chart/${lastSymbol}` },
-      { id: 'overview', label: t('nav.overview'), to: `/coin/${lastSymbol}` },
+      { id: 'overview', label: t('nav.overview'), to: `/symbols/${lastSymbol}` },
       { id: 'crypto', label: t('nav.crypto'), to: '/markets/crypto' },
       { id: 'screener', label: t('nav.screener'), to: '/screener' },
       { id: 'heatmap', label: t('nav.heatmap'), to: '/heatmap' },

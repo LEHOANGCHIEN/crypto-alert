@@ -31,7 +31,7 @@ export function useMenuItems(): { products: MenuItem[]; markets: MenuItem[] } {
   return {
     products: [
       { id: 'chart', section: 'products', to: `/chart/${symbol}`, active: is('/chart'), icon: ICON.chart },
-      { id: 'overview', section: 'products', to: `/coin/${symbol}`, active: is('/coin'), icon: ICON.overview },
+      { id: 'overview', section: 'products', to: `/symbols/${symbol}`, active: is('/symbols'), icon: ICON.overview },
       { id: 'screener', section: 'products', to: '/screener', active: screener, icon: ICON.screener },
       { id: 'heatmap', section: 'products', to: '/heatmap', active: heatmap, icon: ICON.heatmap },
       { id: 'alerts', section: 'products', to: '/alerts', active: is('/alerts'), icon: ICON.alerts },

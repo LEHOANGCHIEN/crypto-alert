@@ -4,10 +4,10 @@ import { useSymbols } from '../shared/market/queries';
 import { useLastSymbol } from '../shared/nav/lastSymbol';
 import { rememberSymbol } from '../shared/search/lib/recent';
 
-/** Remembers the last real pair opened on /chart/:symbol or /coin/:symbol (unknown pairs are ignored). */
+/** Remembers the last real pair opened on /chart/:symbol or /symbols/:symbol[/tab] (unknown pairs are ignored). */
 export function LastSymbolTracker() {
   const trade = useMatch('/chart/:symbol');
-  const coin = useMatch('/coin/:symbol');
+  const coin = useMatch('/symbols/:symbol/*');
   const symbol = (trade ?? coin)?.params.symbol?.toUpperCase();
   const symbols = useSymbols();
   const set = useLastSymbol((s) => s.set);

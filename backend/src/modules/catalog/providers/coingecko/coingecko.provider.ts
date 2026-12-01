@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { CallBudgetService } from '../../../sources/call-budget.service';
 import { SourceError } from '../../../sources/source.types';
-import type { CatalogProvider, CategorySummary, GlobalData, MarketCoin, TrendingItem } from '../../catalog.types';
-import { parseCategories, parseGlobal, parseMarkets, parseTrending } from './coingecko.parsers';
+import type { CatalogProvider, CategorySummary, CoinProfileData, GlobalData, MarketCapPoint, MarketCoin, TrendingItem } from '../../catalog.types';
+import { parseCategories, parseCoinProfile, parseGlobal, parseMarketCapChart, parseMarkets, parseTrending } from './coingecko.parsers';
 
 const TIMEOUT_MS = 15_000;
 const PER_PAGE = 250;
@@ -59,6 +59,21 @@ export class CoinGeckoProvider implements CatalogProvider {
   async getCategoryMembers(categoryId: string): Promise<string[]> {
     const coins = parseMarkets(await this.get('/coins/markets', { vs_currency: 'usd', category: categoryId, order: 'market_cap_desc', per_page: PER_PAGE, page: 1 }));
     return coins.map((c) => c.id);
+  }
+
+  async getCoinProfile(id: string): Promise<CoinProfileData | null> {
+    try {
+      return parseCoinProfile(
+        await this.get(`/coins/${encodeURIComponent(id)}`, { localization: 'false', tickers: 'false', market_data: 'false', community_data: 'false', developer_data: 'false', sparkline: 'false' }),
+      );
+    } catch (e) {
+      if (e instanceof SourceError && e.code === 'HTTP_404') return null; // CoinGecko does not know the coin
+      throw e;
+    }
+  }
+
+  async getMarketCapChart(id: string, days: number): Promise<MarketCapPoint[]> {
+    return parseMarketCapChart(await this.get(`/coins/${encodeURIComponent(id)}/market_chart`, { vs_currency: 'usd', days }));
   }
 
   async getTrending(): Promise<TrendingItem[]> {

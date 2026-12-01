@@ -17,7 +17,7 @@ function MoversList({ kind }: { kind: 'gainers' | 'losers' }) {
       <SectionHeader title={t(kind === 'gainers' ? 'markets.gainers' : 'markets.losers')} />
       <Card className="divide-y divide-border">
         {rows.map((tk) => (
-          <Link key={tk.symbol} to={`/coin/${tk.symbol}`} data-testid={`markets-${kind}-row-${tk.symbol}`} className="flex items-center justify-between px-4 py-3 hover:bg-surface-2">
+          <Link key={tk.symbol} to={`/symbols/${tk.symbol}`} data-testid={`markets-${kind}-row-${tk.symbol}`} className="flex items-center justify-between px-4 py-3 hover:bg-surface-2">
             <span className="text-section font-semibold text-text">{tk.symbol}</span>
             <Change value={tk.priceChangePercent} testId={`markets-${kind}-change-${tk.symbol}`} />
           </Link>

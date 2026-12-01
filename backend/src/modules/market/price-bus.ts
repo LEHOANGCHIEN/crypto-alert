@@ -4,6 +4,8 @@ import type { Candle, Interval, MarketStatus, Ticker } from './market.types';
 
 type Events = {
   ticker: [Ticker];
+  /** Every pair of the upstream all-market stream (any quote asset) — feeds `AllPairsStore`; `ticker` stays USDT-only. */
+  allTicker: [Ticker];
   kline: [{ symbol: string; interval: Interval; candle: Candle }];
   status: [{ status: MarketStatus; at: number }];
 };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScreenerRow } from '../../../shared/api/types';
 import { columnValue, TAB_COLUMNS } from './columns';
-import { filterRows, matches, sortRows } from './filters';
+import { filterRows, isLowLiquidity, LOW_LIQUIDITY_USDT, matches, sortRows } from './filters';
 import { customize, nextSort, parseState, PRESETS, PRESET_IDS, titleKey, toSearchParams, withPreset } from './state';
 
 const row = (symbol: string, o: Partial<ScreenerRow> = {}): ScreenerRow => ({
@@ -153,5 +153,24 @@ describe('live overlay', () => {
     expect(out[0]).toBe(rows[0]);
     expect(out[1]).toMatchObject({ lastPrice: 3, change24hPct: 4, quoteVolume: 7, symbol: 'ETHUSDT' });
     expect(overlayLive(rows, undefined)).toBe(rows);
+  });
+});
+
+describe('low-liquidity toggle (AC-SCR-01, 7c)', () => {
+  it('flags pairs below 100,000 USDT of 24h quote volume', () => {
+    expect(LOW_LIQUIDITY_USDT).toBe(100_000);
+    expect(isLowLiquidity(row('XUSDT', { quoteVolume: 99_999 }))).toBe(true);
+    expect(isLowLiquidity(row('XUSDT', { quoteVolume: 100_000 }))).toBe(false);
+  });
+
+  it('keeps `liquidity=all` in the URL state without leaving a preset', () => {
+    const p = new URLSearchParams('preset=oversold&liquidity=all');
+    const state = parseState(p);
+    expect(state.liquidity).toBe(true);
+    expect(state.preset).toBe('oversold');
+    expect(toSearchParams(state).toString()).toBe('liquidity=all&preset=oversold');
+    expect(toSearchParams(withPreset(state, 'overbought')).get('liquidity')).toBe('all');
+    expect(parseState(new URLSearchParams()).liquidity).toBe(false);
+    expect(toSearchParams(parseState(new URLSearchParams('liquidity=all'))).toString()).toBe('liquidity=all');
   });
 });

@@ -6,7 +6,7 @@ import { useAuth } from '../../shared/auth/auth.store';
 import { useSocketConnect, useSocketEvent } from '../../shared/socket/useSocketEvent';
 import { toast } from '../../shared/ui/toast';
 import { maxId, unreadAfter, withNew, withRead } from './lib/cache';
-import { fetchNotifications, NOTIFICATIONS_KEY, useNotificationFormat, useNotifications } from './useNotifications';
+import { dropStaleFetch, fetchNotifications, NOTIFICATIONS_KEY, useNotificationFormat, useNotifications } from './useNotifications';
 
 /**
  * Per-tab notification state (API.md §4.3, ARCHITECTURE §3.4):
@@ -38,6 +38,7 @@ export function NotificationsSession() {
 
   useSocketEvent('notification:new', ({ notification, unreadCount }) => {
     const s = session.current;
+    void dropStaleFetch(qc);
     qc.setQueryData<NotificationList>(NOTIFICATIONS_KEY, (old) => withNew(old, notification, unreadCount));
     void qc.invalidateQueries({ queryKey: ['alerts'] });
     if (s.baseline !== null && notification.id <= s.baseline) return; // already shown by a re-sync
@@ -46,6 +47,7 @@ export function NotificationsSession() {
   });
 
   useSocketEvent('notification:read', ({ ids, unreadCount }) => {
+    void dropStaleFetch(qc);
     qc.setQueryData<NotificationList>(NOTIFICATIONS_KEY, (old) => withRead(old, ids, unreadCount));
   });
 

@@ -34,6 +34,8 @@ export type AuthResult = { accessToken: string; expiresIn: number; user: UserMe 
 export type RefreshResult = { accessToken: string; expiresIn: number };
 
 export type Interval = '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
+/** Klines endpoint and symbol technicals also accept weekly candles (SPEC §4). */
+export type KlineInterval = Interval | '1w';
 
 export type SymbolInfo = {
   symbol: string;
@@ -136,3 +138,29 @@ export type DerivativesSummary = { openInterestUsd: number|null; contractsTracke
 export type TechRating = 'STRONG_SELL'|'SELL'|'NEUTRAL'|'BUY'|'STRONG_BUY';
 export type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coingeckoId: string|null; category: string|null; lastPrice: number; change24hPct: number; quoteVolume: number; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; change7dPct: number|null; change30dPct: number|null; change1yPct: number|null; high52w: number|null; low52w: number|null; rsi14: number|null; sma50: number|null; sma200: number|null; techRating: TechRating|null; maRating: TechRating|null; oscRating: TechRating|null; fundingRate: number|null; openInterestUsd: number|null; liquidations24hUsd: number|null };
 
+
+// ---- Phase 7c: symbol page (docs/API.md §3.13) ----
+export type PairTicker = { symbol: string; quoteAsset: string; lastPrice: number; change24hPct: number; quoteVolume: number; quoteVolumeUsdt: number | null };
+export type SymbolOverview = Ticker & {
+  name: string | null; rank: number | null; category: string | null; marketCapUsd: number | null; fdvUsd: number | null; circulatingSupply: number | null; maxSupply: number | null;
+  athUsd: number | null; athChangePct: number | null; high52w: number | null; low52w: number | null; openInterestUsd: number | null; fundingRate: number | null;
+  nextFundingTime: number | null; hasMarketCapHistory: boolean; volumeTodayQuote: number | null; volumeAvg30dQuote: number | null;
+};
+export type SymbolProfile = {
+  coingeckoId: string | null; homepageUrl: string | null; sourceCodeUrl: string | null; explorerUrl: string | null; whitepaperUrl: string | null;
+  description: string | null; hashingAlgorithm: string | null; genesisDate: string | null; updatedAt: string | null;
+};
+export type MarketCapPoint = { t: number; marketCapUsd: number };
+export type MarketCapRange = '1M' | '3M' | '6M' | 'YTD' | '1Y';
+export type TechAction = 'BUY' | 'NEUTRAL' | 'SELL';
+export type TechGroup = { score: number | null; rating: TechRating | null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number | null; action: TechAction | null }[] };
+export type TechnicalsInterval = '1h' | '4h' | '1d' | '1w';
+export type Technicals = { interval: TechnicalsInterval; summary: TechGroup; movingAverages: TechGroup; oscillators: TechGroup; computedAt: number };
+export type SeasonalYear = { year: number; months: (number | null)[]; partialMonth: number | null };
+export type Seasonals = { years: SeasonalYear[]; average: (number | null)[]; positiveShare: (number | null)[] };
+export type SeriesPoint = { t: number; value: number };
+export type LiquidationPoint = { t: number; longUsd: number; shortUsd: number };
+export type SymbolDerivatives = {
+  hasPerp: boolean; openInterestUsd: number | null; oiChange30dPct: number | null; fundingRate: number | null; nextFundingTime: number | null;
+  oiHistory: SeriesPoint[]; fundingHistory: SeriesPoint[]; longShortHistory: SeriesPoint[]; liquidations24hHourly: LiquidationPoint[]; liquidations7dDaily: LiquidationPoint[];
+};

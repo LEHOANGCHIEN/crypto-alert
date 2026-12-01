@@ -13,7 +13,7 @@
 | Prices / volumes | JSON **number** (never string). |
 | Times | Records (`createdAt`, `triggeredAt`, `readAt`, …): ISO 8601 UTC string with ms and `Z`, e.g. `"2026-11-21T07:05:00.000Z"`. Market data (`openTime`, `closeTime`, `eventTime`, `at`): epoch **ms** number. |
 | Symbols | Upper-case (`BTCUSDT`); path params are upper-cased by the server before lookup. Format `^[A-Z0-9]{2,20}$`. |
-| Intervals | `"1m" \| "5m" \| "15m" \| "1h" \| "4h" \| "1d"` |
+| Intervals | `"1m" \| "5m" \| "15m" \| "1h" \| "4h" \| "1d"`; `"1w"` is additionally accepted by `GET /market/klines` and `GET /symbols/:symbol/technicals` only (not by sockets or test endpoints) |
 | Auth header | `Authorization: Bearer <accessToken>` |
 | Refresh cookie | `refresh_token`; `HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=604800`; `Secure` when `COOKIE_SECURE=true` |
 | Text | The backend **never** returns human-readable messages. Only codes. Frontend translates `errors.<CODE>` and `validation.<FIELD_CODE>`. |
@@ -91,6 +91,7 @@ type Locale = "vi" | "en";
 type Theme = "dark" | "light";
 type Role = "user" | "admin";
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
+type KlineInterval = Interval | "1w"; // klines endpoint and symbol technicals only
 type AlertCondition = "ABOVE" | "BELOW";
 type AlertStatus = "ACTIVE" | "TRIGGERED";
 type NotificationType = "ALERT_TRIGGERED";
@@ -186,6 +187,16 @@ type DerivativesSummary = { openInterestUsd: number|null; contractsTracked: numb
 type TechRating = 'STRONG_SELL'|'SELL'|'NEUTRAL'|'BUY'|'STRONG_BUY';
 type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coingeckoId: string|null; category: string|null; lastPrice: number; change24hPct: number; quoteVolume: number; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; change7dPct: number|null; change30dPct: number|null; change1yPct: number|null; high52w: number|null; low52w: number|null; rsi14: number|null; sma50: number|null; sma200: number|null; techRating: TechRating|null; maRating: TechRating|null; oscRating: TechRating|null; fundingRate: number|null; openInterestUsd: number|null; liquidations24hUsd: number|null };
 
+type PairTicker = { symbol: string; quoteAsset: string; lastPrice: number; change24hPct: number; quoteVolume: number; quoteVolumeUsdt: number | null };
+type SymbolOverview = Ticker & { name: string|null; rank: number|null; category: string|null; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; athUsd: number|null; athChangePct: number|null; high52w: number|null; low52w: number|null; openInterestUsd: number|null; fundingRate: number|null; nextFundingTime: number|null /* epoch ms */; hasMarketCapHistory: boolean; volumeTodayQuote: number|null; volumeAvg30dQuote: number|null };
+type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
+type MarketCapPoint = { t: number /* epoch ms */; marketCapUsd: number };
+type TechAction = 'BUY'|'NEUTRAL'|'SELL';
+type TechGroup = { score: number|null /* −1…1: mean of the group's signals; summary = (MA score + oscillator score) / 2 */; rating: TechRating|null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number|null; action: TechAction|null }[] };
+type Technicals = { interval: '1h'|'4h'|'1d'|'1w'; summary: TechGroup; movingAverages: TechGroup; oscillators: TechGroup; computedAt: number /* epoch ms */ };
+type Seasonals = { years: { year: number; months: (number|null)[] /* 12, % */; partialMonth: number|null /* 0-based index of the current month, else null */ }[] /* newest first, ≤ 5 */; average: (number|null)[]; positiveShare: (number|null)[] };
+type SymbolDerivatives = { hasPerp: boolean; openInterestUsd: number|null; oiChange30dPct: number|null; fundingRate: number|null; nextFundingTime: number|null; oiHistory: { t: number; value: number }[]; fundingHistory: { t: number; value: number }[]; longShortHistory: { t: number; value: number }[]; liquidations24hHourly: { t: number; longUsd: number; shortUsd: number }[]; liquidations7dDaily: { t: number; longUsd: number; shortUsd: number }[] };
+
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
   db: "up" | "down";
@@ -237,7 +248,7 @@ Refresh rotation grace window: a refresh token that was rotated less than 10 sec
 |---|---|---|---|
 | `GET /market/symbols` | — | **200** `SymbolInfo[]` (all TRADING USDT spot pairs, sorted by `symbol`) | `MARKET_DATA_UNAVAILABLE` |
 | `GET /market/tickers` | — | **200** `Ticker[]` (USDT pairs only, sorted by `quoteVolume` desc) | `MARKET_DATA_UNAVAILABLE` |
-| `GET /market/klines` | `symbol` (required), `interval` (required), `limit` (int 1–1000, default 1000) | **200** `Candle[]` ascending by `openTime`; last item is the open candle (`isClosed: false`) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
+| `GET /market/klines` | `symbol` (required), `interval` (required, `KlineInterval`), `limit` (int 1–1000, default 1000) | **200** `Candle[]` ascending by `openTime`; last item is the open candle (`isClosed: false`) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
 
 ### 3.4 Watchlist — `/api/v1/watchlist` (user)
 
@@ -319,6 +330,20 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | Method & path | Success | Errors |
 |---|---|---|
 | `GET /screener` | **200** `{ rows: ScreenerRow[]; updatedAt: string }` — one row per TRADING USDT pair; works even when every non-Binance source is down (their fields are `null`); cached in memory 30 s | `MARKET_DATA_UNAVAILABLE` |
+
+### 3.13 Symbols — `/api/v1/symbols/:symbol` (public, Phase 7c)
+
+`:symbol` is validated like the market endpoints (`SYMBOL_NOT_FOUND` for unknown or non-USDT symbols). No handler calls CoinGecko or Binance Futures: data comes from the DB or memory (and Binance spot klines only through the candle cache, except the one older 1d page of seasonals (`endTime`, cached 1 h in memory)). Fields unavailable for an unmapped pair are `null`.
+
+| Method & path | Query | Success | Errors |
+|---|---|---|---|
+| `GET /symbols/:symbol/overview` | — | **200** `SymbolOverview` | `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/profile` | — | **200** `SymbolProfile` (all fields `null` when unmapped or not yet fetched; a coin CoinGecko does not know has `updatedAt` set and every other field `null`) | `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/market-cap-history` | `range` = `1M` \| `3M` \| `6M` \| `YTD` \| `1Y` (required) | **200** `MarketCapPoint[]` ascending (`[]` when none) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/technicals` | `interval` = `1h` \| `4h` \| `1d` \| `1w` (required) | **200** `Technicals` — SPEC §4.2 on 1000 klines of that interval (same code as the screener); cached 60 s per (symbol, interval) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
+| `GET /symbols/:symbol/seasonals` | — | **200** `Seasonals` (month return in %, = last daily close of the month / last daily close of the previous month − 1, UTC months; first listed month from its first open; the month in progress is flagged in `partialMonth` and left out of `average` / `positiveShare`; cached 1 h) | `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
+| `GET /symbols/:symbol/derivatives` | — | **200** `SymbolDerivatives` (`hasPerp=false` → everything else `null`/empty) | `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/pairs` | — | **200** `PairTicker[]` — every TRADING spot pair with the same base asset, sorted by `quoteVolumeUsdt` desc (null last); `quoteVolumeUsdt` = own volume for USDT quote, else volume × last price of the `<QUOTE>USDT` pair, `null` when no such pair | `SYMBOL_NOT_FOUND` |
 
 ## 4. Socket.IO
 

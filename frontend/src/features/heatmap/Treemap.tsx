@@ -19,7 +19,7 @@ const TIP_W = 224;
 
 /**
  * Squarified treemap of the coins: absolutely positioned, focusable tiles (not a canvas). Tiles with a Binance pair
- * are links to `/coin/<SYMBOL>`, the others are not; hover or keyboard focus shows a tooltip (AC-HEAT-01, AC-HEAT-02).
+ * are links to `/symbols/<SYMBOL>`, the others are not; hover or keyboard focus shows a tooltip (AC-HEAT-01, AC-HEAT-02).
  */
 export function Treemap({ items, grouped, pricePrecision }: { items: HeatItem[]; grouped: boolean; pricePrecision: (item: HeatItem) => number | undefined }) {
   const { t } = useTranslation();
@@ -77,7 +77,7 @@ export function Treemap({ items, grouped, pricePrecision }: { items: HeatItem[];
       ))}
       {tiles.map((tile) =>
         tile.item.binanceSymbol ? (
-          <Link key={tile.item.id} to={`/coin/${tile.item.binanceSymbol}`} {...tileProps(tile)}>
+          <Link key={tile.item.id} to={`/symbols/${tile.item.binanceSymbol}`} {...tileProps(tile)}>
             {label(tile)}
           </Link>
         ) : (

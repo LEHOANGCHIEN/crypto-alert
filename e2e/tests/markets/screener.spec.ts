@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { EMA, MACD, RSI, SMA } from 'technicalindicators';
+import { RSI, SMA } from 'technicalindicators';
 import { resetApp } from '../../helpers/reset';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { left, pushTick } from '../../helpers/market';
 import { api, parseVi, vi, waitLive, type ScreenerRow } from '../../helpers/markets';
+import { oracleTechnicals } from '../../helpers/technicals';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -73,9 +74,25 @@ test('AC-SCR-01 screener tabs, columns and live prices', async ({ page, request 
   await expect(page.getByTestId('scr-price-ETHUSDT')).toHaveText(vi.price(3999.99), { timeout: left(deadline) });
   await expect(page.getByTestId('scr-change24h-ETHUSDT')).toHaveText(vi.percent(t.priceChangePercent), { timeout: left(deadline) });
 
+  // 7c: pairs below 100,000 USDT 24h quote volume are hidden by default; the toggle shows them (URL `liquidity=all`).
+  await pushTick(request, 'ADAUSDT', 0.5, 50_000);
+  await expect(page.getByTestId('screener-count')).toHaveText('7 kết quả · đã ẩn 1 cặp thanh khoản thấp');
+  await expect(page.getByTestId('screener-table-row-ADAUSDT')).toHaveCount(0);
+  await expect(page.getByTestId('screener-liquidity-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('screener-liquidity-toggle').click();
+  await expect(page).toHaveURL(/liquidity=all/);
+  await expect(page.getByTestId('screener-liquidity-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('screener-count')).toHaveText('8 kết quả');
+  await expect(page.getByTestId('screener-table-row-ADAUSDT')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByTestId('screener-count')).toHaveText('8 kết quả');
+  await page.getByTestId('screener-liquidity-toggle').click();
+  await expect(page).not.toHaveURL(/liquidity/);
+  await expect(page.getByTestId('screener-count')).toHaveText('7 kết quả · đã ẩn 1 cặp thanh khoản thấp');
+
   // Clicking a row opens the coin page.
   await page.getByTestId('screener-table-row-SOLUSDT').click();
-  await expect(page).toHaveURL(/\/coin\/SOLUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/SOLUSDT$/);
 
   // 390×844: the table scrolls inside its container (Coin column sticky), the page does not.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -187,6 +204,23 @@ test('AC-SCR-02 screener sorting and filters in the URL', async ({ page, request
   await page.getByTestId('screener-clear').click();
   await expect(page.getByTestId('screener-count')).toHaveText('8 kết quả');
   await expect(page.getByTestId('chip-cap')).toHaveAttribute('data-active', 'false');
+  // 7c: filters and presets work on the visible set; `liquidity=all` stays in the URL next to them.
+  await pushTick(request, 'ADAUSDT', 0.5, 50_000);
+  // (GET /screener is cached for 30 s, so the expectation comes from the rows read at the start of the test.)
+  const visibleCheap = rows.filter((r) => r.symbol !== 'ADAUSDT' && r.lastPrice < 1).map((r) => r.symbol).sort();
+  const allCheap = [...visibleCheap, 'ADAUSDT'].sort();
+  expect(rows.find((r) => r.symbol === 'ADAUSDT')!.lastPrice).toBeLessThan(1);
+  await page.goto('/screener?price=lt1');
+  await expect(page.getByTestId('screener-count')).toHaveText(`${visibleCheap.length} kết quả · đã ẩn 1 cặp thanh khoản thấp`);
+  expect((await rowSymbols(page)).sort()).toEqual(visibleCheap);
+  await page.getByTestId('screener-liquidity-toggle').click();
+  await expect(page).toHaveURL(/price=lt1/);
+  await expect(page).toHaveURL(/liquidity=all/);
+  await expect(page.getByTestId('screener-count')).toHaveText(`${allCheap.length} kết quả`);
+  expect((await rowSymbols(page)).sort()).toEqual(allCheap);
+  await page.goto('/screener?preset=most-traded&liquidity=all');
+  await expect(page.getByTestId('page-screener')).toHaveAttribute('data-preset', 'most-traded');
+  await expect(page.getByTestId('screener-count')).toHaveText('8 kết quả');
 });
 
 test('AC-SCR-03 screener presets', async ({ page, request }) => {
@@ -248,32 +282,24 @@ test('AC-SCR-03 screener presets', async ({ page, request }) => {
 test('AC-SCR-04 indicator values and ratings', async ({ page, request }) => {
   await openScreener(page);
   await page.getByTestId('screener-tab-technicals').click();
-  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-  const label = (s: number) => (s <= -0.5 ? 'STRONG_SELL' : s <= -0.1 ? 'SELL' : s < 0.1 ? 'NEUTRAL' : s < 0.5 ? 'BUY' : 'STRONG_BUY');
   for (const symbol of ['BTCUSDT', 'ETHUSDT']) {
-    const klines = await api<{ close: number }[]>(request, `/market/klines?symbol=${symbol}&interval=1d&limit=365`);
+    // 7c: klines limit 365 -> 1000 (the screener job and the symbol page share one input window, SPEC §4.2); 7 oscillators instead of 3.
+    const klines = await api<{ high: number; low: number; close: number }[]>(request, `/market/klines?symbol=${symbol}&interval=1d&limit=1000`);
     const closes = klines.map((k) => k.close);
     expect(closes.length).toBeGreaterThanOrEqual(200);
-    const last = closes[closes.length - 1];
     const rsi = RSI.calculate({ period: 14, values: closes }).pop()!;
     const sma = (n: number) => SMA.calculate({ period: n, values: closes }).pop()!;
     // SPEC §4.2 computed independently from the same candles.
-    const ma: number[] = [];
-    for (const n of [10, 20, 30, 50, 100, 200]) {
-      ma.push(Math.sign(last - sma(n)));
-      ma.push(Math.sign(last - EMA.calculate({ period: n, values: closes }).pop()!));
-    }
-    const m = MACD.calculate({ values: closes, fastPeriod: 12, slowPeriod: 26, signalPeriod: 9, SimpleMAOscillator: false, SimpleMASignal: false }).pop()!;
-    const osc = [rsi < 30 ? 1 : rsi > 70 ? -1 : 0, Math.sign(m.MACD! - m.signal!), Math.sign(last - closes[closes.length - 11])];
-    const maScore = mean(ma);
-    const oscScore = mean(osc);
+    const o = oracleTechnicals(klines);
+    expect(o.osc).toHaveLength(7);
+    expect(o.ma).toHaveLength(12);
 
     const num = async (id: string) => parseVi((await page.getByTestId(`scr-${id}-${symbol}`).innerText()).trim());
     expect(Math.abs((await num('rsi')) - rsi)).toBeLessThanOrEqual(0.01);
     expect(Math.abs((await num('sma50')) - sma(50))).toBeLessThanOrEqual(0.01);
     expect(Math.abs((await num('sma200')) - sma(200))).toBeLessThanOrEqual(0.01);
-    await expect(page.getByTestId(`scr-techRating-${symbol}`)).toHaveText(RATING_VI[label((maScore + oscScore) / 2)]);
-    await expect(page.getByTestId(`scr-maRating-${symbol}`)).toHaveText(RATING_VI[label(maScore)]);
-    await expect(page.getByTestId(`scr-oscRating-${symbol}`)).toHaveText(RATING_VI[label(oscScore)]);
+    await expect(page.getByTestId(`scr-techRating-${symbol}`)).toHaveText(RATING_VI[o.rating]);
+    await expect(page.getByTestId(`scr-maRating-${symbol}`)).toHaveText(RATING_VI[o.maRating]);
+    await expect(page.getByTestId(`scr-oscRating-${symbol}`)).toHaveText(RATING_VI[o.oscRating]);
   }
 });

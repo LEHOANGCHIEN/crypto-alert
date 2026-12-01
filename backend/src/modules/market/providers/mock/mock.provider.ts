@@ -1,9 +1,9 @@
 import { Logger } from '@nestjs/common';
 import { parseExchangeInfo, parseTickers } from '../binance/binance-rest';
 import type { MarketDataProvider, ProviderStatus } from '../market-data-provider.interface';
-import type { Candle, Interval, SymbolInfo, Ticker } from '../../market.types';
+import type { Candle, Interval, PairInfo, SymbolInfo, Ticker } from '../../market.types';
 import type { PriceBus } from '../../price-bus';
-import { INTERVAL_MS } from '../../intervals';
+import { alignOpen, INTERVAL_MS } from '../../intervals';
 import { fixtureCandles, generateCandles, loadBtcFixture, MOCK_SYMBOLS } from './mock-data';
 
 const HEARTBEAT_MS = 10_000;
@@ -34,6 +34,8 @@ export class MockProvider implements MarketDataProvider {
   private calls: MockStats['restCalls'] = { symbols: 0, tickers: 0, klines: [] };
   /** Live 24h tickers (USDT pairs); created on first use from the static mock data. */
   private tickers: Map<string, Ticker> | null = null;
+  /** Every mock pair, any quote asset (feeds the all-pairs view like the real all-market stream). */
+  private allTickers: Map<string, Ticker> | null = null;
   /**
    * Candles changed by the test endpoints per (symbol, interval), ascending; the last one is the mock's open candle.
    * They replace/extend the generated history in getKlines.
@@ -73,6 +75,7 @@ export class MockProvider implements MarketDataProvider {
     const wasDown = !this.connected;
     this.connected = true;
     this.tickers = null;
+    this.allTickers = null;
     this.overrides.clear();
     this.resetCounters();
     this.beat();
@@ -119,6 +122,7 @@ export class MockProvider implements MarketDataProvider {
       eventTime: now,
     };
     this.tickerMap().set(symbol, ticker);
+    this.allTickers?.set(symbol, ticker);
 
     const candles: { interval: Interval; candle: Candle }[] = [];
     for (const interval of INTERVALS) {
@@ -132,6 +136,7 @@ export class MockProvider implements MarketDataProvider {
     if (this.connected) {
       this.beat();
       this.bus.emit('ticker', ticker);
+      this.bus.emit('allTicker', ticker);
       for (const { interval, candle } of candles) this.bus.emit('kline', { symbol, interval, candle });
     }
     return ticker;
@@ -235,6 +240,7 @@ export class MockProvider implements MarketDataProvider {
       });
       // Mirror Binance: the raw feed contains every pair; only USDT pairs are kept (same parser as Binance).
       this.tickers = new Map(parseTickers(raw, USDT_SYMBOLS).map((t) => [t.symbol, t]));
+      this.allTickers = new Map(parseTickers(raw, new Set(MOCK_SYMBOLS.map((s) => s.symbol))).map((t) => [t.symbol, t]));
     }
     return this.tickers;
   }
@@ -250,8 +256,7 @@ export class MockProvider implements MarketDataProvider {
   }
 
   private generated(symbol: string, interval: Interval, limit: number, endOpen: number | undefined, now: number): Candle[] {
-    const ms = INTERVAL_MS[interval];
-    const currentOpen = Math.floor(now / ms) * ms;
+    const currentOpen = alignOpen(interval, now);
     const end = endOpen === undefined ? currentOpen : Math.min(currentOpen, endOpen);
     if (symbol === 'BTCUSDT' && interval === '1h') return fixtureCandles(limit, end, now);
     return generateCandles(symbol, interval, this.basePrice(symbol), limit, end, now);
@@ -259,8 +264,7 @@ export class MockProvider implements MarketDataProvider {
 
   /** Generated history with the test-endpoint candles laid over it; the mock's open candle is always last. */
   private klinesFor(symbol: string, interval: Interval, limit: number, endTime: number | undefined, now: number): Candle[] {
-    const ms = INTERVAL_MS[interval];
-    const endOpen = endTime === undefined ? undefined : Math.floor(endTime / ms) * ms;
+    const endOpen = endTime === undefined ? undefined : alignOpen(interval, endTime);
     const ov = this.overrides.get(key(symbol, interval));
     if (!ov) return this.generated(symbol, interval, limit, endOpen, now);
     const lastOpen = ov[ov.length - 1].openTime;
@@ -284,6 +288,15 @@ export class MockProvider implements MarketDataProvider {
         filters: [{ filterType: 'PRICE_FILTER', tickSize: s.tick }],
       })),
     });
+  }
+
+  listAllPairs(): PairInfo[] {
+    return MOCK_SYMBOLS.map((s) => ({ symbol: s.symbol, baseAsset: s.base, quoteAsset: s.quote }));
+  }
+
+  getAll24hTickers(): Ticker[] {
+    this.tickerMap(); // builds both maps
+    return [...(this.allTickers?.values() ?? [])];
   }
 
   async get24hTickers(): Promise<Ticker[]> {

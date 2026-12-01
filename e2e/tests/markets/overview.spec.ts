@@ -57,7 +57,7 @@ test('AC-OVW-01 markets overview header and summary chips', async ({ page, reque
   // Click → coin page; footer present on the markets page.
   await expect(page.getByTestId('site-footer')).toBeAttached();
   await page.getByTestId('markets-chip-ETHUSDT').click();
-  await expect(page).toHaveURL(/\/coin\/ETHUSDT$/);
+  await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
 
   // Logged-in users see the same page.
   await loginViaUi(page);
@@ -187,7 +187,7 @@ test('AC-OVW-04 top by market cap ranking table', async ({ page, request }) => {
     const own = c.sparkline7d[c.sparkline7d.length - 1] - c.sparkline7d[0];
     await expect(spark).toHaveAttribute('data-direction', Math.abs(own / c.sparkline7d[0]) * 100 < 0.005 ? 'flat' : own > 0 ? 'up' : 'down');
     // Rows with a Binance pair link to the coin page; the others (USDT, USDC) are not links.
-    if (c.binanceSymbol) await expect(row).toHaveAttribute('href', `/coin/${c.binanceSymbol}`);
+    if (c.binanceSymbol) await expect(row).toHaveAttribute('href', `/symbols/${c.binanceSymbol}`);
     else await expect(row).not.toHaveAttribute('href', /.*/);
   }
   expect(coins.some((c) => c.binanceSymbol === null)).toBe(true);
@@ -215,7 +215,7 @@ test('AC-OVW-05 gainers, losers and collections', async ({ page, request }) => {
     const rows = page.locator(`[data-testid^="markets-${kind}-row-"]`);
     await expect(rows).toHaveCount(5);
     expect(await rows.evaluateAll((els, k) => els.map((e) => e.getAttribute('data-testid')!.replace(`markets-${k}-row-`, '')), kind)).toEqual(list);
-    for (const s of list) await expect(page.getByTestId(`markets-${kind}-row-${s}`)).toHaveAttribute('href', `/coin/${s}`);
+    for (const s of list) await expect(page.getByTestId(`markets-${kind}-row-${s}`)).toHaveAttribute('href', `/symbols/${s}`);
   }
   // Live: a tick that makes DOGEUSDT the top mover reorders the gainers list.
   await pushTick(request, 'DOGEUSDT', 0.5);
@@ -257,6 +257,16 @@ test('AC-OVW-06 market cap breakdown and Fear & Greed chart', async ({ page, req
   await expect(page.getByTestId('fg-chart-value')).toHaveText(String(fg.current.value));
   await expect(page.getByTestId('fg-chart-class')).toHaveText('Sợ hãi tột độ');
   expect(fg.history).toHaveLength(30);
+
+  // 7c: fewer than 2 history points → the same "Collecting data since" note as AC-OVW-02 (not "Temporarily unavailable").
+  await request.post('/api/v1/test/sources/state', { data: { source: 'catalog', failing: false, clearCache: true } });
+  await request.post('/api/v1/test/jobs/run', { data: { job: 'catalog-global' } });
+  const snap = await api<Point[]>(request, '/catalog/global/history?range=1M');
+  expect(snap).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByTestId('breakdown-collecting')).toHaveText(`Đang thu thập dữ liệu từ ${vi.dateTime(snap[0].t).slice(0, 10)}`);
+  await expect(page.getByTestId('breakdown-chart')).toHaveCount(0);
+  await expect(page.getByTestId('breakdown-card').getByTestId('source-unavailable')).toHaveCount(0);
 });
 
 test('AC-OVW-07 home v2 widgets, menus, footer and search', async ({ page, request }) => {
@@ -304,7 +314,7 @@ test('AC-OVW-07 home v2 widgets, menus, footer and search', async ({ page, reque
   for (const t of trending) {
     const tk = tickers.find((x) => x.symbol === t.binanceSymbol)!;
     await expect(page.getByTestId(`mover-change-${t.binanceSymbol}`)).toHaveText(vi.percent(tk.priceChangePercent));
-    await expect(page.getByTestId(`mover-row-${t.binanceSymbol}`)).toHaveAttribute('href', `/coin/${t.binanceSymbol}`);
+    await expect(page.getByTestId(`mover-row-${t.binanceSymbol}`)).toHaveAttribute('href', `/symbols/${t.binanceSymbol}`);
   }
   await pushTick(request, 'SOLUSDT', 150.25);
   await expect(page.getByTestId('mover-price-SOLUSDT')).toHaveText(vi.price(150.25));
