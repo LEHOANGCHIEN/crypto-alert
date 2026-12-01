@@ -28,7 +28,7 @@ function SocialIcon({ id }: { id: SocialId }) {
 }
 
 const LINK_CLASS =
-  'inline-flex min-h-8 min-w-8 items-center justify-center gap-2 rounded-button text-text-muted hover:text-text focus-visible:text-text';
+  'inline-flex min-h-11 min-w-11 items-center lg:min-h-8 lg:min-w-8 justify-center gap-2 rounded-button text-text-muted hover:text-text focus-visible:text-text';
 
 function useAriaLabel() {
   const { t } = useTranslation();
