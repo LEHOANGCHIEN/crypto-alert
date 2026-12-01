@@ -33,7 +33,7 @@
 | `catalog-categories` (`/coins/categories`) | 60 min | 24 |
 | `catalog-trending` | 60 min | 24 |
 | `catalog-category-members` (≤ 11 categories) | 24 h | ≤ 11 |
-| `coin-profiles` (`/coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`; coins with a Binance pair and rank ≤ 200, oldest/never first, refresh after 7 days; description stored as plain text) — Phase 7c | 1 h job, daily cap (rows with `updated_at` today) | ≤ 25 |
+| `coin-profiles` (`/coins/{id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`; coins with a Binance pair and rank ≤ 200, oldest/never first, refresh after 7 days; description stored as plain text) — Phase 7c | 1 h job; daily cap = every attempt (success or failure) counted in `source_call_counters` key `coingecko:coin-profiles`, 25 per UTC day; a non-404 error stops the job for the rest of the UTC day | ≤ 25 |
 | `coin-market-cap-history` (`/coins/{id}/market_chart?vs_currency=usd&days=…`; top 20 coins with a Binance pair; first run `days=365`, then `days=2`) — Phase 7c | 24 h | 20 |
 | **Total** | | **≈ 248/day ≈ 7.4k/month** (limit 10k; guard `COINGECKO_DAILY_CALL_BUDGET` stays 300) |
 
@@ -63,7 +63,7 @@ Ours → CoinGecko category id (`backend/src/modules/catalog/catalog.types.ts`, 
 Among CoinGecko coins of pages 1–2 whose `symbol` equals the base asset (case-insensitive) pick the one with the lowest `market_cap_rank`; explicit overrides in `backend/src/modules/catalog/symbol-overrides.ts` win. Unmapped pairs have `null` market fields ("—" in the UI). Futures symbols match spot symbols exactly; others (e.g. `1000PEPEUSDT`) are ignored.
 
 ### 1.3b Global market-cap 24h change
-24h change = CoinGecko `/global` `market_cap_change_percentage_24h_usd`, stored as is by `parseGlobal`; it may differ from the coingecko.com header. Verified 2026-11-30 (Phase 7c follow-up §7.3) with the keyless public endpoint: the raw value (−2.7679…) and `parseGlobal` of the same response are identical, so the parser is correct and was left unchanged.
+24h change = CoinGecko `/global` `market_cap_change_percentage_24h_usd`, stored as is by `parseGlobal`; it may differ from the coingecko.com header. Verified 2026-11-30 (Phase 7c follow-up §7.3) with the keyless public endpoint: the raw value (−2.7679…) and `parseGlobal` of the same response are identical, so the parser is correct and was left unchanged. Re-verified at the 7c merge (2026-12-01, live build vs keyless `https://api.coingecko.com/api/v3/global` within the same minute): app `marketCapChange24hPct` −0.1721 vs CoinGecko −0.1103 (gap 0.06 pp, app `updatedAt` 16:31 UTC ≈ 20 min old, under the 0.5 pp limit); total market cap 2,102.09 bn vs 2,108.22 bn USD (−0.29 %, refresh lag).
 
 ### 1.4 Price precedence
 Any row/tile that has a Binance USDT pair shows the **Binance** last price and 24h change (live via `tickers:update`); CoinGecko price/24h change only for coins without a pair (e.g. USDT, USDC). Market cap, 7d/30d/1y %, supply and the 7d sparkline always come from CoinGecko.

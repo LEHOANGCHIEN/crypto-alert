@@ -157,7 +157,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 ### source_call_counters (Phase 7b — daily CoinGecko budget guard)
 | Column | Type | Constraints |
 |---|---|---|
-| source | varchar(30) | PK part (`coingecko`) |
+| source | varchar(30) | PK part (`coingecko`; also `coingecko:coin-profiles`, the daily cap of the coin-profiles job) |
 | day | date | PK part (UTC) |
 | calls | integer | NOT NULL, default 0 |
 
