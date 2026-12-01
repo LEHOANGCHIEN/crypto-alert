@@ -333,7 +333,7 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 
 ### 3.13 Symbols — `/api/v1/symbols/:symbol` (public, Phase 7c)
 
-`:symbol` is validated like the market endpoints (`SYMBOL_NOT_FOUND` for unknown or non-USDT symbols). No handler calls CoinGecko or Binance Futures: data comes from the DB or memory (and Binance spot klines only through the candle cache). Fields unavailable for an unmapped pair are `null`.
+`:symbol` is validated like the market endpoints (`SYMBOL_NOT_FOUND` for unknown or non-USDT symbols). No handler calls CoinGecko or Binance Futures: data comes from the DB or memory (and Binance spot klines only through the candle cache, except the one older 1d page of seasonals (`endTime`, cached 1 h in memory)). Fields unavailable for an unmapped pair are `null`.
 
 | Method & path | Query | Success | Errors |
 |---|---|---|---|

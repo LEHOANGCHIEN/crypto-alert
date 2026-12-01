@@ -389,6 +389,9 @@ model CoinCatalog {
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([marketCapRank])
+  profile    CoinProfile?
+  marketCaps CoinMarketCapDaily[]
+
   @@map("coin_catalog")
 }
 
@@ -451,6 +454,7 @@ model CoinProfile {
   hashingAlgorithm String?   @map("hashing_algorithm") @db.VarChar(100)
   genesisDate      DateTime? @map("genesis_date") @db.Date
   updatedAt        DateTime  @map("updated_at") @db.Timestamptz(3)
+  coin             CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
 
   @@map("coin_profiles")
 }
@@ -459,6 +463,7 @@ model CoinMarketCapDaily {
   coingeckoId  String   @map("coingecko_id") @db.VarChar(100)
   day          DateTime @db.Date
   marketCapUsd Decimal  @map("market_cap_usd") @db.Decimal(38, 12)
+  coin         CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
 
   @@id([coingeckoId, day])
   @@map("coin_market_cap_daily")
