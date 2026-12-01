@@ -32,6 +32,7 @@ export type SymbolProfile = {
   explorerUrl: string | null;
   whitepaperUrl: string | null;
   description: string | null;
+  descriptionVi: string | null;
   hashingAlgorithm: string | null;
   genesisDate: string | null;
   updatedAt: string | null;
@@ -74,7 +75,7 @@ export class CoinProfileService implements OnModuleInit {
   // ---------------------------------------------------------------- reads
 
   async profile(symbol: string): Promise<SymbolProfile> {
-    const empty: SymbolProfile = { coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null };
+    const empty: SymbolProfile = { coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null };
     const coin = await this.catalog.coinOf(symbol);
     if (!coin) return empty;
     const p = await this.prisma.coinProfile.findUnique({ where: { coingeckoId: coin.coingeckoId } });
@@ -86,6 +87,7 @@ export class CoinProfileService implements OnModuleInit {
       explorerUrl: p.explorerUrl,
       whitepaperUrl: p.whitepaperUrl,
       description: p.description,
+      descriptionVi: p.descriptionVi,
       hashingAlgorithm: p.hashingAlgorithm,
       genesisDate: p.genesisDate ? p.genesisDate.toISOString().slice(0, 10) : null,
       updatedAt: p.updatedAt.toISOString(),
@@ -173,6 +175,7 @@ export class CoinProfileService implements OnModuleInit {
         }
         const data = {
           description: p?.description ?? null,
+          descriptionVi: p?.descriptionVi ?? null,
           homepageUrl: p?.homepageUrl ?? null,
           sourceCodeUrl: p?.sourceCodeUrl ?? null,
           explorerUrl: p?.explorerUrl ?? null,

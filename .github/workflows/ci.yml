@@ -36,6 +36,9 @@ jobs:
       DERIVATIVES_PROVIDER: mock
       SENTIMENT_PROVIDER: mock
       JOBS_ENABLED: 'false'
+      # Phase 7c2: CI never calls Google (mock identity provider, fake state secret).
+      AUTH_GOOGLE_PROVIDER: mock
+      OAUTH_STATE_SECRET: ci only - fake oauth state secret value
     steps:
       - uses: actions/checkout@v4
 

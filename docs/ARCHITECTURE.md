@@ -185,7 +185,9 @@ flowchart LR
 | Client 401 handling | HTTP wrapper: on `UNAUTHENTICATED`/`TOKEN_EXPIRED` → single-flight `POST /auth/refresh` → retry once → else logout. |
 | Change password | Revokes all refresh tokens except the current one (AC-PROF-04). |
 | Socket auth | Handshake `auth: { token }` (optional). Valid → join `user:{id}`. Guests get public rooms only. After login/logout/refresh the client reconnects the socket with the new token. |
-| Rate limit | `@nestjs/throttler` on `POST /auth/login` and `/auth/register`: `LOGIN_RATE_LIMIT_PER_MINUTE` per IP → `RATE_LIMITED`. The throttler keys on `req.ip`; the backend sets Express `trust proxy` to `TRUST_PROXY_HOPS` (0 = `X-Forwarded-For` never trusted; 1 on Railway) so `req.ip` is the real client IP. |
+| Rate limit | `@nestjs/throttler` on `POST /auth/login` and `/auth/register`: `LOGIN_RATE_LIMIT_PER_MINUTE` per IP → `RATE_LIMITED`. The throttler keys on `req.ip`; the backend sets Express `trust proxy` to `TRUST_PROXY_HOPS` (0 = `X-Forwarded-For` never trusted; 1 on Railway) so `req.ip` is the real client IP. `GET /auth/google/start` shares the same bucket. |
+| Google sign-in (7c2) | Server-side OAuth 2.0 authorization code + PKCE with an OpenID Connect ID token; only the backend talks to Google (through the `IdentityProvider` interface: `google`, `mock`, `off`); the browser only follows redirects. `start`: `state`, PKCE `code_verifier`, `nonce` (32 random bytes each) go into the signed cookie `oauth_google` (HMAC-SHA256 with `OAUTH_STATE_SECRET`, constant-time compare, httpOnly, `SameSite=Lax`, `Path=/api/v1/auth/google`, Max-Age 600, `Secure` when `COOKIE_SECURE`) → 302 to Google. `callback`: clear the cookie, check cookie + `state`, exchange the code at the token endpoint (10 s timeout), check the ID token payload (`iss`, `aud`, `exp`, `nonce`, `sub`; signature replaced by TLS to the token endpoint, ADR-18), require `email_verified`. Account resolution in one transaction: identity `(GOOGLE, sub)` → that user; else same email (trimmed, lower-cased) → link (when that account has a password, all its refresh tokens are revoked in the same transaction); else create a user without password. Then the normal refresh cookie and 302 to a validated relative `returnTo`. Errors are 302 `/login?error=<CODE>`; no token or code in any URL, log or body. Flow details: API.md §3.1.1. |
+| Accounts without password (7c2) | `users.password_hash` is NULL for Google-only accounts. Password login for them → `INVALID_CREDENTIALS` identical to a wrong password, with one Argon2 verification against the dummy hash (same timing path as an unknown email). `POST /auth/set-password` (only while no password exists, else `PASSWORD_ALREADY_SET`) revokes all other refresh tokens; `POST /auth/change-password` before that → `PASSWORD_NOT_SET`. `UserMe` carries `hasPassword` and `identities`. |
 
 ## 7. Folder structure
 
@@ -307,6 +309,11 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `BINANCE_FUTURES_REST_BASE_URL` | `https://fapi.binance.com` | |
 | `BINANCE_FUTURES_WS_BASE_URL` | `wss://fstream.binance.com` | |
 | `SENTIMENT_PROVIDER` | `alternative-me` | `alternative-me` \| `mock` |
+| `AUTH_GOOGLE_PROVIDER` | `off` | `google` \| `mock` \| `off`; `mock` in tests/CI (and required for test endpoints, API.md §3.8); the app refuses `mock` when `NODE_ENV=production` |
+| `GOOGLE_CLIENT_ID` | *(empty)* | Google OAuth web client id; with `google`, an empty id/secret/redirect means "off" + one warning log |
+| `GOOGLE_CLIENT_SECRET` | *(empty)* | Never commit, print or log it |
+| `GOOGLE_REDIRECT_URI` | *(empty)* | local `http://localhost:5173/api/v1/auth/google/callback`; production `https://web-production-49fda79f.up.railway.app/api/v1/auth/google/callback` (both registered in Google Cloud Console) |
+| `OAUTH_STATE_SECRET` | *(empty)* | 32+ random chars; required when `AUTH_GOOGLE_PROVIDER` is not `off`; signs the `oauth_google` cookie. Never commit or log it |
 | `JOBS_ENABLED` | `true` | `false` in e2e and CI
 | `ENABLE_TEST_ENDPOINTS` | `false` | `true` only in e2e |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | e2e: `5` |
@@ -408,6 +415,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 | ADR-15 | 2026-11-28 · TradingView-style restructure (owner request): website first, chart as separate full-screen shell; new modules for market data, news, community, AI | Owner found v0.6 too simple | Phases 7a–7f + 8; routes in SPEC §3 |
 | ADR-16 | Railway GitHub autodeploy with Wait for CI | auto mode blocks railway up; main only receives reviewed merges | No manual deploy step |
 | ADR-17 | 2026-11-28 · Market-wide data cached in Postgres, refreshed by @nestjs/schedule jobs; own market-cap history from 30-min snapshots | CoinGecko Demo has 10k calls/month and no global history endpoint | Market-cap chart starts at first deploy; ranges 1D/1W/1M/All |
+| ADR-18 | 2026-12-01 · Google sign-in via server-side authorization code + PKCE, ID token from the token endpoint over TLS, auto-link on verified email | Owner request; no new dependency | Mock provider in tests. The ID token is received directly from Google's token endpoint over TLS, so only its payload is decoded and checked (OIDC Core §3.1.3.7) and no JWKS fetch exists. **Residual risk:** registration does not verify email ownership (SPEC C5, no email sending), so someone who pre-registered a victim's email still knows that password after the victim's first Google link (all existing refresh tokens are revoked at the link, but the password stays valid); full protection needs email verification, out of scope |
 
 ## 13. Future extensions (NOT to be built now)
 

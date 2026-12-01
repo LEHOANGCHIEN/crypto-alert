@@ -8,16 +8,21 @@ import type { UpdateSettingsDto } from './dto/users.dto';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** A count with a filter, so the hash is never selected into the public user shape. */
+  private async hasPassword(id: number): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { id, passwordHash: { not: null } } })) > 0;
+  }
+
   async me(id: number) {
     const user = await this.prisma.user.findUnique({ where: { id }, select: userPublicSelect });
     if (!user) throw new AppError('UNAUTHENTICATED');
-    return toUserMe(user);
+    return toUserMe(user, await this.hasPassword(id));
   }
 
   async updateProfile(id: number, displayName: string) {
     await this.me(id);
     const user = await this.prisma.user.update({ where: { id }, data: { displayName }, select: userPublicSelect });
-    return toUserMe(user);
+    return toUserMe(user, await this.hasPassword(id));
   }
 
   async updateSettings(id: number, dto: UpdateSettingsDto) {

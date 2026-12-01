@@ -321,8 +321,11 @@ test('AC-COIN-04 key stats and project info', async ({ page, request }) => {
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
   await expect(page.getByTestId('coin-project-hashing')).toHaveText('SHA-256');
+  // Phase 7c2 (O1): Vietnamese UI shows the Vietnamese description (BTC has one), no "original" label.
   const desc = page.getByTestId('coin-description');
-  await expect(desc).toContainText('Bitcoin is the first successful internet money');
+  await expect(desc).toContainText('Bitcoin là đồng tiền điện tử thành công đầu tiên');
+  await expect(desc).not.toContainText('Bitcoin is the first successful internet money');
+  await expect(page.getByTestId('profile-description-lang')).toHaveCount(0);
   expect(await desc.locator('a, script').count()).toBe(0); // plain text, no HTML
   const shortText = (await desc.innerText()).replace(/Xem thêm$/, '').trim();
   expect(shortText.length).toBeLessThanOrEqual(601);
@@ -330,8 +333,22 @@ test('AC-COIN-04 key stats and project info', async ({ page, request }) => {
   await expect(page.getByTestId('coin-description-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.getByTestId('coin-description-toggle').click();
   await expect(page.getByTestId('coin-description-toggle')).toHaveAttribute('aria-expanded', 'true');
-  await expect(desc).toContainText('Fees & rewards <halve> every 210,000 blocks'); // the stored text, entities decoded, shown as text
+  await expect(desc).toContainText('Phí & phần thưởng <halve> giảm một nửa'); // the stored text, entities decoded, shown as text
   await expect(page.getByTestId('coin-attribution')).toHaveText('Dữ liệu: CoinGecko');
+
+  // ETH has no Vietnamese text: the English text with the translated "original" label (Vietnamese UI) ...
+  await openCoin(page, 'ETHUSDT');
+  await expect(page.getByTestId('coin-description')).toContainText('Ethereum is a global, open-source platform');
+  await expect(page.getByTestId('profile-description-lang')).toHaveText('Mô tả gốc bằng tiếng Anh');
+  // ... and the English UI always shows the English description, without the label, for both coins.
+  await page.evaluate(() => localStorage.setItem('crypto-alert.locale', 'en'));
+  for (const [symbol, text] of [['ETHUSDT', 'Ethereum is a global, open-source platform'], ['BTCUSDT', 'Bitcoin is the first successful internet money']]) {
+    await openCoin(page, symbol);
+    await expect(page.getByTestId('coin-description')).toContainText(text);
+    await expect(page.getByTestId('coin-description')).not.toContainText('Bitcoin là');
+    await expect(page.getByTestId('profile-description-lang')).toHaveCount(0);
+  }
+  await page.evaluate(() => localStorage.setItem('crypto-alert.locale', 'vi'));
 
   // A coin CoinGecko has no project info for: the translated message; missing values "—".
   await page.goto('/symbols/LINKUSDT');

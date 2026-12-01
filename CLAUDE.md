@@ -56,7 +56,7 @@ If the requested work belongs to a different row than the owner said they select
 4. Routes, field names, event names exactly as API.md. IDs `Int`; prices `Decimal` in DB, `number` in JSON.
 5. Timestamps UTC (ISO 8601 / epoch ms). Timezone + locale formatting only in `frontend/src/shared/format`.
 6. Visual values only from tokens: `✅ className="bg-surface text-up"` · `❌ style={{ color: '#26A69A' }}`
-7. Market data only through `MarketDataProvider`; every other external source (CoinGecko, Binance Futures, Fear & Greed, RSS, LLM/embeddings) only through its own provider interface in its backend module, each with a real and a **mock** implementation; tests and CI always use the mocks. Notifications only through `NotificationChannel`.
+7. Market data only through `MarketDataProvider`; every other external source (CoinGecko, Binance Futures, Fear & Greed, RSS, LLM/embeddings, Google sign-in (`IdentityProvider`)) only through its own provider interface in its backend module, each with a real and a **mock** implementation; tests and CI always use the mocks. Notifications only through `NotificationChannel`.
 8. Schema change = new migration (`npx prisma migrate dev --name <what>`) + update DATABASE.md.
 9. Each AC has exactly one Playwright test titled with its ID: `test('AC-WL-01 star adds pair to watchlist', …)`.
 10. Config only from env vars via `ConfigService`; a new var goes into `.env.example` and ARCHITECTURE §10.1.

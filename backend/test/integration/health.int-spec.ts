@@ -38,7 +38,7 @@ describe('health, reset, envelope (real test DB)', () => {
     expect(await prisma.watchlistItem.count({ where: { userId: demo!.id } })).toBe(3);
     expect(await prisma.alert.count({ where: { userId: demo!.id, status: 'ACTIVE' } })).toBe(2);
     expect(await prisma.notification.count({ where: { userId: demo!.id, readAt: null } })).toBe(1);
-    expect(demo!.passwordHash.startsWith('$argon2id$')).toBe(true);
+    expect(demo!.passwordHash!.startsWith('$argon2id$')).toBe(true);
   });
 
   it('DB constraints from the init migration are active', async () => {

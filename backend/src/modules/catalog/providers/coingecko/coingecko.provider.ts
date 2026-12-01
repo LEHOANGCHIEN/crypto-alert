@@ -64,7 +64,7 @@ export class CoinGeckoProvider implements CatalogProvider {
   async getCoinProfile(id: string): Promise<CoinProfileData | null> {
     try {
       return parseCoinProfile(
-        await this.get(`/coins/${encodeURIComponent(id)}`, { localization: 'false', tickers: 'false', market_data: 'false', community_data: 'false', developer_data: 'false', sparkline: 'false' }),
+        await this.get(`/coins/${encodeURIComponent(id)}`, { localization: 'true', tickers: 'false', market_data: 'false', community_data: 'false', developer_data: 'false', sparkline: 'false' }),
       );
     } catch (e) {
       if (e instanceof SourceError && e.code === 'HTTP_404') return null; // CoinGecko does not know the coin

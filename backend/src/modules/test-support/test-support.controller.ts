@@ -1,5 +1,8 @@
-import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { AppError } from '../../common/app-error';
+import { IDENTITY_PROVIDER, type IdentityProvider } from '../auth/identity/identity-provider.interface';
+import { MockIdentityProvider } from '../auth/identity/mock.provider';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AlertWorker } from '../alerts/alert-worker.service';
 import { seedDemo } from '../../seed/seed-demo';
@@ -20,6 +23,7 @@ import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { CloseCandleDto, DisconnectDto, LiquidationDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
+import { AuthorizeQueryDto, GoogleEnabledDto, NextIdentityDto } from './dto/oauth-control.dto';
 
 const DEFAULT_DISCONNECT_MS = 3_000;
 
@@ -42,11 +46,17 @@ export class TestSupportController {
     private readonly jobs: JobsService,
     private readonly resets: TestResetRegistry,
     @Inject(DERIVATIVES_PROVIDER) private readonly derivatives: DerivativesProvider,
+    @Inject(IDENTITY_PROVIDER) private readonly identity: IdentityProvider,
   ) {}
 
   private mock(): MockProvider {
     if (!(this.provider instanceof MockProvider)) throw new AppError('NOT_FOUND');
     return this.provider;
+  }
+
+  private mockIdentity(): MockIdentityProvider {
+    if (!(this.identity instanceof MockIdentityProvider)) throw new AppError('NOT_FOUND');
+    return this.identity;
   }
 
   @Post('reset')
@@ -70,9 +80,38 @@ export class TestSupportController {
     this.throttler.reset();
     // IDs restart at 1 after the truncate: the worker must forget every alert of the previous test.
     await this.worker.reload();
+    this.mockIdentity().reset(); // Phase 7c2: mock Google provider back to on, no queued identity
     await this.resets.run();
     // the source reloads above read klines from the mock: tests must start with empty REST call counters
     mock.resetCounters();
+    return { ok: true };
+  }
+
+  /** Stands in for Google's authorization page: straight back to the callback with a one-time mock code (API.md §3.8). */
+  @Get('oauth/google/authorize')
+  authorize(@Query() q: AuthorizeQueryDto, @Res() res: Response): void {
+    const code = this.mockIdentity().issueCode();
+    res.setHeader('Cache-Control', 'no-store');
+    res.redirect(302, `/api/v1/auth/google/callback?${new URLSearchParams({ code, state: q.state }).toString()}`);
+  }
+
+  /** What the next mock token exchange returns (one-shot). */
+  @Post('oauth/google/next-identity')
+  nextIdentity(@Body() body: NextIdentityDto) {
+    this.mockIdentity().setNextIdentity({ sub: body.sub, email: body.email, emailVerified: body.emailVerified, name: body.name ?? null });
+    return { ok: true };
+  }
+
+  @Post('oauth/google/fail-next')
+  failNext() {
+    this.mockIdentity().failNext();
+    return { ok: true };
+  }
+
+  /** Switches the mock Google provider on or off (`GET /auth/providers`, `start`). */
+  @Post('oauth/google/enabled')
+  googleEnabled(@Body() body: GoogleEnabledDto) {
+    this.mockIdentity().setEnabled(body.enabled);
     return { ok: true };
   }
 

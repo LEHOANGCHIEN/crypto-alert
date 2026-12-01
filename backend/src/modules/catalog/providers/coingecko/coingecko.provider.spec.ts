@@ -36,6 +36,16 @@ describe('CoinGeckoProvider', () => {
     expect(new URL((fetchSpy.mock.calls[1] as [URL])[0]).searchParams.get('category')).toBe('meme-token');
   });
 
+  it('the coin profile request asks for localised descriptions (still one call per coin; Phase 7c2 O1)', async () => {
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(ok({ id: 'bitcoin', description: { en: 'English', vi: 'Tiếng Việt' } }));
+    const p = new CoinGeckoProvider('https://x.test/api/v3', 'k', budget());
+    await expect(p.getCoinProfile('bitcoin')).resolves.toMatchObject({ description: 'English', descriptionVi: 'Tiếng Việt' });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url] = fetchSpy.mock.calls[0] as [URL];
+    expect(url.pathname).toBe('/api/v3/coins/bitcoin');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ localization: 'true', tickers: 'false', market_data: 'false' });
+  });
+
   it('a refused budget means no HTTP call', async () => {
     const b = { consume: jest.fn(async () => Promise.reject(Object.assign(new Error('BUDGET_EXHAUSTED'), { code: 'BUDGET_EXHAUSTED' }))) } as unknown as CallBudgetService;
     const fetchSpy = jest.spyOn(global, 'fetch');

@@ -14,3 +14,5 @@ process.env.CATALOG_PROVIDER = 'mock';
 process.env.DERIVATIVES_PROVIDER = 'mock';
 process.env.SENTIMENT_PROVIDER = 'mock';
 process.env.JOBS_ENABLED = 'false';
+process.env.AUTH_GOOGLE_PROVIDER = 'mock';
+process.env.OAUTH_STATE_SECRET = 'integration test only - fake oauth state secret';

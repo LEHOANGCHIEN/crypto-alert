@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../shared/api/http';
 import type { Locale } from '../../shared/api/types';
@@ -11,6 +11,7 @@ import { validateConfirm, validateDisplayName, validateEmail, validatePassword, 
 import { useAuth } from '../../shared/auth/auth.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { AuthShell } from './AuthShell';
+import { GoogleButton } from './GoogleButton';
 
 type Values = { email: string; displayName: string; password: string; confirmPassword: string };
 const validate = (v: Values): Partial<Record<keyof Values, Issue>> => {
@@ -29,6 +30,7 @@ const validate = (v: Values): Partial<Record<keyof Values, Issue>> => {
 export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
+  const location = useLocation();
   const register = useAuth((s) => s.register);
   const form = useForm<Values>({ email: '', displayName: '', password: '', confirmPassword: '' }, validate);
   const [formError, setFormError] = useState<{ err: unknown } | null>(null);
@@ -73,6 +75,7 @@ export function RegisterPage() {
           {t('auth.register.submit')}
         </Button>
       </form>
+      <GoogleButton from={(location.state as { from?: string } | null)?.from} />
       <p className="mt-6 text-body text-text-muted">
         {t('auth.register.haveAccount')}{' '}
         <Link to="/login" className="text-accent underline">

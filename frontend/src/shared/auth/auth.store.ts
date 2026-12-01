@@ -16,6 +16,8 @@ type AuthState = {
   logout: () => Promise<void>;
   updateProfile: (displayName: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** Google-only account → account with a password (API.md §3.1 `POST /auth/set-password`). */
+  setPassword: (newPassword: string) => Promise<void>;
   updateSettings: (patch: Partial<UserSettings>) => Promise<void>;
 };
 
@@ -62,6 +64,12 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   async changePassword(currentPassword, newPassword) {
     await request<null>('POST', '/auth/change-password', { currentPassword, newPassword });
+  },
+
+  async setPassword(newPassword) {
+    await request<null>('POST', '/auth/set-password', { newPassword });
+    const user = get().user;
+    if (user) set({ user: { ...user, hasPassword: true } });
   },
 
   async updateSettings(patch) {

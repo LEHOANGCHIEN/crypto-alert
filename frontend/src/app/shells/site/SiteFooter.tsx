@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 import { FooterSocial } from '../../../shared/ui/SocialLinks';
 
+/** Hit area by padding/min-height, not font size: ≥ 44 px below 1024 px, ≥ 24 px on desktop (AC-SITE-06). */
+const TAP = 'inline-flex min-h-11 items-center lg:min-h-6';
 const CHARTS_URL = 'https://www.tradingview.com/lightweight-charts/';
 /** Data sources of Phase 7b: attribution required by their terms (docs/DATA-SOURCES.md). */
 const SOURCES = [
@@ -64,7 +66,7 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
     },
   ];
   return (
-    <footer data-testid="site-footer" className={`${flush ? '' : 'mt-16'} shrink-0 border-t border-border bg-bg px-4 py-10 text-body text-text-muted lg:px-8`}>
+    <footer id="site-footer" data-testid="site-footer" className={`${flush ? '' : 'mt-16'} shrink-0 border-t border-border bg-bg px-4 py-10 text-body text-text-muted lg:px-8`}>
       <div className="mx-auto grid max-w-site gap-10 lg:grid-cols-footer">
         <div className="flex flex-col gap-2">
           <p className="text-section font-semibold text-text">{t('footer.brand')}</p>
@@ -73,14 +75,14 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
           <FooterSocial />
           <p data-testid="footer-attribution">
             {t('footer.attribution')}{' '}
-            <a href={CHARTS_URL} target="_blank" rel="noopener noreferrer" data-testid="footer-link-charts" className="text-accent hover:underline">
+            <a href={CHARTS_URL} target="_blank" rel="noopener noreferrer" data-testid="footer-link-charts" className={`${TAP} text-accent hover:underline`}>
               {t('footer.chartsLink')}
             </a>
           </p>
           {SOURCES.map((src) => (
             <p key={src.id} data-testid={`footer-attribution-${src.id}`}>
               {t(src.text)}{' '}
-              <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid={`footer-link-${src.id}`} className="text-accent hover:underline">
+              <a href={src.url} target="_blank" rel="noopener noreferrer" data-testid={`footer-link-${src.id}`} className={`${TAP} text-accent hover:underline`}>
                 {src.link}
               </a>
             </p>
@@ -90,10 +92,10 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-5">
           {columns.map((col) => (
-            <div key={col.id} data-testid={`footer-col-${col.id}`} className="flex flex-col gap-2">
+            <div key={col.id} data-testid={`footer-col-${col.id}`} className="flex flex-col gap-0 lg:gap-2">
               <p className="text-meta font-semibold uppercase tracking-wide text-text-faint">{t(col.title)}</p>
               {col.links.map((l) => (
-                <Link key={l.id} to={l.to} data-testid={`footer-link-${l.id}`} className="hover:text-text">
+                <Link key={l.id} to={l.to} data-testid={`footer-link-${l.id}`} className={`${TAP} hover:text-text`}>
                   {t(l.label)}
                 </Link>
               ))}

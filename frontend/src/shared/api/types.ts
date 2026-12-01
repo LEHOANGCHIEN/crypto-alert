@@ -28,7 +28,13 @@ export type UserMe = {
   role: Role;
   createdAt: string;
   settings: UserSettings;
+  /** false for Google-only accounts (Phase 7c2) */
+  hasPassword: boolean;
+  identities: 'google'[];
 };
+
+/** `GET /auth/providers`: the Google button renders only when `google` is true. */
+export type Providers = { google: boolean };
 
 export type AuthResult = { accessToken: string; expiresIn: number; user: UserMe };
 export type RefreshResult = { accessToken: string; expiresIn: number };
@@ -148,7 +154,7 @@ export type SymbolOverview = Ticker & {
 };
 export type SymbolProfile = {
   coingeckoId: string | null; homepageUrl: string | null; sourceCodeUrl: string | null; explorerUrl: string | null; whitepaperUrl: string | null;
-  description: string | null; hashingAlgorithm: string | null; genesisDate: string | null; updatedAt: string | null;
+  description: string | null; descriptionVi: string | null; hashingAlgorithm: string | null; genesisDate: string | null; updatedAt: string | null;
 };
 export type MarketCapPoint = { t: number; marketCapUsd: number };
 export type MarketCapRange = '1M' | '3M' | '6M' | 'YTD' | '1Y';

@@ -16,6 +16,11 @@ export class LoginDto {
   @IsString() @IsNotEmpty() @IsDefined() password!: string;
 }
 
+/** `POST /auth/set-password`: same `newPassword` rules as change-password (API.md §3.1). */
+export class SetPasswordDto {
+  @PasswordField() newPassword!: string;
+}
+
 export class ChangePasswordDto {
   @IsString() @IsNotEmpty() @IsDefined() currentPassword!: string;
   @PasswordField() newPassword!: string;

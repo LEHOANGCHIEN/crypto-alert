@@ -37,7 +37,9 @@ describe('auth + users (real test DB)', () => {
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
     expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
-    expect(JSON.stringify(res.body)).not.toMatch(/password/i);
+    // Phase 7c2: UserMe carries the boolean `hasPassword` / list `identities`; apart from that field the body never mentions a password
+    expect(res.body.data.user).toMatchObject({ hasPassword: true, identities: [] });
+    expect(JSON.stringify(res.body).replace(/"hasPassword":(true|false)/g, '')).not.toMatch(/password/i);
   });
 
   it('register: applies optional settings', async () => {

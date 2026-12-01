@@ -19,15 +19,44 @@ describe('env validation', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toThrow(/ENABLE_TEST_ENDPOINTS/);
   });
   it('test endpoints need the flag and every provider to be a mock', () => {
-    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock' };
+    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock' };
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks })).toBe(true);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, MARKET_DATA_PROVIDER: 'binance' })).toBe(false);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'false', ...mocks })).toBe(false);
     // a single real source (here: the catalog default) keeps the test routes off
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toBe(false);
-    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER']) {
+    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER', 'AUTH_GOOGLE_PROVIDER']) {
       expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, [k]: 'real' })).toBe(false);
     }
+    // Google sign-in: `google` and `off` both keep the test routes off (the mock is required)
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, AUTH_GOOGLE_PROVIDER: 'google' })).toBe(false);
+    expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, AUTH_GOOGLE_PROVIDER: 'off' })).toBe(false);
+  });
+  it('Google sign-in is off by default and needs a long state secret otherwise', () => {
+    const e = validateEnv(base);
+    expect(e.AUTH_GOOGLE_PROVIDER).toBe('off');
+    expect(e.GOOGLE_CLIENT_ID).toBe('');
+    expect(e.OAUTH_STATE_SECRET).toBe('');
+    expect(() => validateEnv({ ...base, AUTH_GOOGLE_PROVIDER: 'mock' })).toThrow(/OAUTH_STATE_SECRET/);
+    expect(() => validateEnv({ ...base, AUTH_GOOGLE_PROVIDER: 'google', OAUTH_STATE_SECRET: 'short' })).toThrow(/OAUTH_STATE_SECRET/);
+    expect(validateEnv({ ...base, AUTH_GOOGLE_PROVIDER: 'mock', OAUTH_STATE_SECRET: 's'.repeat(32) }).AUTH_GOOGLE_PROVIDER).toBe('mock');
+  });
+  it('google with empty client id / secret / redirect still boots (the provider then behaves as off)', () => {
+    const e = validateEnv({ ...base, AUTH_GOOGLE_PROVIDER: 'google', OAUTH_STATE_SECRET: 's'.repeat(32) });
+    expect(e.AUTH_GOOGLE_PROVIDER).toBe('google');
+    expect(e.GOOGLE_CLIENT_SECRET).toBe('');
+  });
+  it('refuses the mock Google provider in production and never prints secret values', () => {
+    const secret = 'x'.repeat(40);
+    let message = '';
+    try {
+      validateEnv({ ...base, NODE_ENV: 'production', AUTH_GOOGLE_PROVIDER: 'mock', OAUTH_STATE_SECRET: secret });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/AUTH_GOOGLE_PROVIDER/);
+    expect(message).not.toContain(secret);
+    expect(validateEnv({ ...base, NODE_ENV: 'production', AUTH_GOOGLE_PROVIDER: 'google', OAUTH_STATE_SECRET: secret }).AUTH_GOOGLE_PROVIDER).toBe('google');
   });
   it('7b source variables have safe defaults (no key, jobs on)', () => {
     const e = validateEnv(base);

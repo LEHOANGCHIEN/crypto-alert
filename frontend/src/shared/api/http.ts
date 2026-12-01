@@ -1,6 +1,8 @@
 import type { ApiErrorEnvelope, ApiSuccess, FieldError, RefreshResult } from './types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+/** For full-page navigations that must reach the backend (the Google sign-in redirect flow); everything else goes through `request`. */
+export const API_BASE: string = BASE;
 
 /** `code` is an API.md error code, or NETWORK_ERROR (client-only, translated as unknown). */
 export class ApiError extends Error {

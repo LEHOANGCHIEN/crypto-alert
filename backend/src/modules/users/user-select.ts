@@ -8,11 +8,16 @@ export const userPublicSelect = {
   role: true,
   createdAt: true,
   settings: { select: { locale: true, theme: true, timezone: true } },
+  identities: { select: { provider: true }, orderBy: { id: 'asc' } },
 } satisfies Prisma.UserSelect;
 
 type Row = Prisma.UserGetPayload<{ select: typeof userPublicSelect }>;
 
-export function toUserMe(u: Row) {
+/**
+ * `hasPassword` is passed in, never read from the row: the hash itself is not selected here (it only exists inside AuthService /
+ * PasswordService). `identities` are the linked sign-in providers, lower-case ("google").
+ */
+export function toUserMe(u: Row, hasPassword: boolean) {
   return {
     id: u.id,
     email: u.email,
@@ -20,5 +25,7 @@ export function toUserMe(u: Row) {
     role: u.role,
     createdAt: u.createdAt,
     settings: u.settings ?? { locale: 'vi' as const, theme: 'dark' as const, timezone: 'Asia/Ho_Chi_Minh' },
+    hasPassword,
+    identities: u.identities.map((i) => i.provider.toLowerCase() as 'google'),
   };
 }

@@ -147,8 +147,11 @@ test('AC-AUTH-09 no password hash in responses', async ({ page }) => {
   const seen = new Set<string>();
   for (const b of bodies) {
     const text = await b.text;
-    expect(text.toLowerCase()).not.toContain('password');
-    expect(text.toLowerCase()).not.toContain('hash');
+    // Phase 7c2: UserMe carries the boolean `hasPassword` (checked below); with that one field removed nothing may mention a password or hash
+    const withoutFlag = text.replace(/"hasPassword":(true|false)/g, '');
+    expect(withoutFlag.toLowerCase()).not.toContain('password');
+    expect(withoutFlag.toLowerCase()).not.toContain('hash');
+    if (b.url.endsWith('/users/me') || b.url.endsWith('/auth/login') || b.url.endsWith('/auth/register')) expect(text).toMatch(/"hasPassword":true/);
     seen.add(`${b.method} ${new URL(b.url).pathname}`);
   }
   for (const k of ['POST /api/v1/auth/register', 'POST /api/v1/auth/login', 'POST /api/v1/auth/refresh', 'GET /api/v1/users/me', 'PATCH /api/v1/users/me']) {

@@ -6,7 +6,7 @@ import { AppError } from '../../common/app-error';
 import type { Env } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toUserMe, userPublicSelect } from '../users/user-select';
-import type { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import type { ChangePasswordDto, LoginDto, RegisterDto, SetPasswordDto } from './dto/auth.dto';
 import { PasswordService } from './password.service';
 import { RefreshTokenService } from './refresh-token.service';
 
@@ -44,7 +44,7 @@ export class AuthService {
       throw e;
     }
     const refresh = await this.refreshTokens.issue(user.id);
-    return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user) }, refreshToken: refresh.raw };
+    return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user, true) }, refreshToken: refresh.raw };
   }
 
   async login(dto: LoginDto) {
@@ -54,9 +54,14 @@ export class AuthService {
       throw new AppError('INVALID_CREDENTIALS');
     }
     const { passwordHash, ...user } = found;
+    if (passwordHash === null) {
+      // Google-only account: same single Argon2 verification (dummy hash) and the same error as a wrong password / unknown email.
+      await this.passwords.verifyDummy(dto.password);
+      throw new AppError('INVALID_CREDENTIALS');
+    }
     if (!(await this.passwords.verify(passwordHash, dto.password))) throw new AppError('INVALID_CREDENTIALS');
     const refresh = await this.refreshTokens.issue(user.id);
-    return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user) }, refreshToken: refresh.raw };
+    return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user, true) }, refreshToken: refresh.raw };
   }
 
   async refresh(rawToken: string | undefined) {
@@ -73,8 +78,21 @@ export class AuthService {
   async changePassword(userId: number, rawToken: string | undefined, dto: ChangePasswordDto): Promise<null> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
     if (!user) throw new AppError('UNAUTHENTICATED');
+    if (user.passwordHash === null) throw new AppError('PASSWORD_NOT_SET');
     if (!(await this.passwords.verify(user.passwordHash, dto.currentPassword))) throw new AppError('WRONG_CURRENT_PASSWORD');
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await this.passwords.hash(dto.newPassword) } });
+    await this.refreshTokens.revokeOthers(userId, rawToken);
+    return null;
+  }
+
+  /** Google-only account → account with a password. Atomic: only a row whose hash is still NULL is updated, so two requests cannot both win. */
+  async setPassword(userId: number, rawToken: string | undefined, dto: SetPasswordDto): Promise<null> {
+    const passwordHash = await this.passwords.hash(dto.newPassword);
+    const { count } = await this.prisma.user.updateMany({ where: { id: userId, passwordHash: null }, data: { passwordHash } });
+    if (count === 0) {
+      const exists = (await this.prisma.user.count({ where: { id: userId } })) > 0;
+      throw new AppError(exists ? 'PASSWORD_ALREADY_SET' : 'UNAUTHENTICATED');
+    }
     await this.refreshTokens.revokeOthers(userId, rawToken);
     return null;
   }

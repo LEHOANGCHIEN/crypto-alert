@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../shared/api/http';
 import { Button } from '../../shared/ui/Button';
@@ -9,6 +9,10 @@ import { validateEmail, validateRequired, type Issue } from '../../shared/valida
 import { useAuth } from '../../shared/auth/auth.store';
 import { issueText, errorText } from '../../shared/i18n/errorText';
 import { AuthShell } from './AuthShell';
+import { GoogleButton } from './GoogleButton';
+
+/** `/login?error=<CODE>` comes from the Google redirect flow (API.md §3.1.1); any other value is ignored. */
+const REDIRECT_ERRORS = ['GOOGLE_AUTH_FAILED', 'GOOGLE_EMAIL_UNVERIFIED', 'GOOGLE_NOT_CONFIGURED', 'RATE_LIMITED'];
 
 type Values = { email: string; password: string };
 const validate = (v: Values): Partial<Record<keyof Values, Issue>> => {
@@ -24,8 +28,21 @@ export function LoginPage() {
   const { t } = useTranslation();
   const login = useAuth((s) => s.login);
   const form = useForm<Values>({ email: '', password: '' }, validate);
-  const [formError, setFormError] = useState<{ err: unknown } | null>(null);
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const [formError, setFormError] = useState<{ err: unknown } | null>(() => {
+    const code = params.get('error');
+    return code && REDIRECT_ERRORS.includes(code) ? { err: new ApiError(code) } : null;
+  });
   const [busy, setBusy] = useState(false);
+
+  // The message is already in state: remove the parameter so a reload or a copied link does not show it again.
+  useEffect(() => {
+    if (!params.has('error')) return;
+    const next = new URLSearchParams(params);
+    next.delete('error');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,6 +74,7 @@ export function LoginPage() {
           {t('auth.login.submit')}
         </Button>
       </form>
+      <GoogleButton from={(location.state as { from?: string } | null)?.from} />
       <p className="mt-6 text-body text-text-muted">
         {t('auth.login.noAccount')}{' '}
         <Link to="/register" className="text-accent underline">

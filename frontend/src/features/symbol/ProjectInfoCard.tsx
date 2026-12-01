@@ -4,6 +4,7 @@ import { useFormat } from '../../shared/format/useFormat';
 import type { SymbolProfile } from '../../shared/api/types';
 import { Card } from '../../shared/ui/Card';
 import { SourceUnavailable } from '../../shared/ui/SourceUnavailable';
+import { pickDescription } from './lib/description';
 
 export const DESCRIPTION_PREVIEW_CHARS = 600;
 
@@ -30,7 +31,7 @@ type Props = { profile: SymbolProfile | undefined; category: string | null; fail
 
 /** "Project info" (AC-COIN-04): category, external links (new tab, noopener noreferrer), hashing algorithm, plain-text description. */
 export function ProjectInfoCard({ profile, category, failed }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const [expanded, setExpanded] = useState(false);
   const links: { key: string; label: string; url: string | null | undefined }[] = [
@@ -39,7 +40,8 @@ export function ProjectInfoCard({ profile, category, failed }: Props) {
     { key: 'explorer', label: t('symbol.project.explorer'), url: profile?.explorerUrl },
     { key: 'whitepaper', label: t('symbol.project.whitepaper'), url: profile?.whitepaperUrl },
   ];
-  const description = profile?.description ?? null;
+  const picked = pickDescription(profile, i18n.language);
+  const description = picked?.text ?? null;
   const rows = links.filter((l) => l.url);
   const empty = !category && !profile?.hashingAlgorithm && !profile?.genesisDate && !description && rows.length === 0;
   const categoryText = category ? t(`catalog.category.${category}`, { defaultValue: category }) : null;
@@ -70,6 +72,11 @@ export function ProjectInfoCard({ profile, category, failed }: Props) {
               </div>
             ))}
           </dl>
+          {picked?.original && (
+            <p data-testid="profile-description-lang" className="text-meta text-text-faint">
+              {t('symbol.project.originalEnglish')}
+            </p>
+          )}
           {description && (
             <p data-testid="coin-description" data-expanded={String(expanded)} className="whitespace-pre-line text-body text-text-muted">
               {expanded ? description : previewText(description)}

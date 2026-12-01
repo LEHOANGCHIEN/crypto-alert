@@ -42,6 +42,7 @@ function ProfileForm() {
     <form noValidate onSubmit={onSubmit} data-testid="profile-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 className="text-section font-semibold">{t('account.profile.title')}</h2>
       <FormField name="email" label={t('fields.email')} value={user.email} readOnly />
+      <Identities />
       <FormField name="displayName" label={t('fields.displayName')} value={form.values.displayName} error={issueText(t, form.issueOf('displayName'))} onChange={(e) => form.setValue('displayName', e.target.value)} onBlur={() => form.blur('displayName')} />
       <Button type="submit" disabled={busy} data-testid="save-profile" className="self-start">
         {t('account.save')}
@@ -100,6 +101,61 @@ function PasswordForm() {
   );
 }
 
+type SetPwValues = { newPassword: string; confirmPassword: string };
+const validateSetPw = (v: SetPwValues): Partial<Record<keyof SetPwValues, Issue>> => {
+  const out: Partial<Record<keyof SetPwValues, Issue>> = {};
+  const n = validatePassword(v.newPassword);
+  if (n) out.newPassword = n;
+  const m = validateConfirm(v.newPassword, v.confirmPassword);
+  if (m) out.confirmPassword = m;
+  return out;
+};
+
+/** Google-only accounts (Phase 7c2): no current-password field; on success the page switches to the change-password form. */
+function SetPasswordForm() {
+  const { t } = useTranslation();
+  const setPassword = useAuth((s) => s.setPassword);
+  const form = useForm<SetPwValues>({ newPassword: '', confirmPassword: '' }, validateSetPw);
+  const [busy, setBusy] = useState(false);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form.beginSubmit()) return;
+    setBusy(true);
+    try {
+      await setPassword(form.values.newPassword);
+      toast.success(t('account.password.setDone'));
+    } catch (err) {
+      if (!form.applyServerErrors(err instanceof ApiError ? err.details : undefined)) toast.error(errorText(t, err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={onSubmit} data-testid="set-password-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
+      <h2 className="text-section font-semibold">{t('account.password.setTitle')}</h2>
+      <p className="text-body text-text-muted">{t('account.password.setHint')}</p>
+      <FormField name="newPassword" type="password" autoComplete="new-password" label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
+      <FormField name="confirmPassword" type="password" autoComplete="new-password" label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
+      <Button type="submit" disabled={busy} data-testid="save-set-password" className="self-start">
+        {t('account.password.setSubmit')}
+      </Button>
+    </form>
+  );
+}
+
+/** "Signed in with Google" line of the profile card (linked identities, API.md `UserMe.identities`). */
+function Identities() {
+  const { t } = useTranslation();
+  const identities = useAuth((s) => s.user)!.identities;
+  if (identities.length === 0) return null;
+  return (
+    <ul data-testid="account-identities" className="flex flex-col gap-1 text-body text-text-muted">
+      {identities.includes('google') && <li data-testid="account-identity-google">{t('account.identities.google')}</li>}
+    </ul>
+  );
+}
+
 function PreferencesForm() {
   const { t } = useTranslation();
   const settings = useAuth((s) => s.user)!.settings;
@@ -155,11 +211,12 @@ function PreferencesForm() {
 
 export function AccountPage() {
   const { t } = useTranslation();
+  const hasPassword = useAuth((s) => s.user)!.hasPassword;
   return (
     <section data-testid="page-account" className="mx-auto flex w-full max-w-160 flex-col gap-4">
       <h1 className="text-page font-semibold">{t('account.title')}</h1>
       <ProfileForm />
-      <PasswordForm />
+      {hasPassword ? <PasswordForm /> : <SetPasswordForm />}
       <PreferencesForm />
     </section>
   );

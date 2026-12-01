@@ -16,6 +16,7 @@
 | Intervals | `"1m" \| "5m" \| "15m" \| "1h" \| "4h" \| "1d"`; `"1w"` is additionally accepted by `GET /market/klines` and `GET /symbols/:symbol/technicals` only (not by sockets or test endpoints) |
 | Auth header | `Authorization: Bearer <accessToken>` |
 | Refresh cookie | `refresh_token`; `HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=604800`; `Secure` when `COOKIE_SECURE=true` |
+| Google sign-in cookie | `oauth_google` (Phase 7c2, §3.1.1): signed (HMAC-SHA256), `HttpOnly; SameSite=Lax; Path=/api/v1/auth/google; Max-Age=600`; `Secure` when `COOKIE_SECURE=true`; cleared by the callback |
 | Text | The backend **never** returns human-readable messages. Only codes. Frontend translates `errors.<CODE>` and `validation.<FIELD_CODE>`. |
 
 ### 1.1 Response envelope (all REST responses and Socket.IO acks)
@@ -59,6 +60,8 @@ Examples:
 | `ALERT_NOT_FOUND` | 404 | Alert does not exist **or belongs to another user** |
 | `NOTIFICATION_NOT_FOUND` | 404 | Same rule as above |
 | `EMAIL_TAKEN` | 409 | Register with existing email (case-insensitive) |
+| `PASSWORD_ALREADY_SET` | 409 | `POST /auth/set-password` on an account that already has a password |
+| `PASSWORD_NOT_SET` | 409 | `POST /auth/change-password` on an account without a password (Google-only) |
 | `WATCHLIST_LIMIT_REACHED` | 409 | Adding a 51st symbol |
 | `ALERT_LIMIT_REACHED` | 409 | Creating a 21st ACTIVE alert |
 | `ALERT_CONDITION_ALREADY_MET` | 422 | ABOVE with target ≤ last price, or BELOW with target ≥ last price |
@@ -67,6 +70,8 @@ Examples:
 | `MARKET_DATA_UNAVAILABLE` | 503 | Provider unreachable / no current price for the symbol; for `kline:subscribe`: global cap of 200 upstream kline streams reached |
 | `SOURCE_UNAVAILABLE` | 503 | An external data source (CoinGecko, Binance Futures, alternative.me) has no cached data yet |
 | `SUBSCRIPTION_LIMIT_REACHED` | — (socket ack only) | `kline:subscribe` when this socket already holds 2 kline subscriptions |
+
+Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `/login?error=<CODE>`**, never a JSON envelope. Codes: `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED` and the existing `RATE_LIMITED`. They have no HTTP status; the frontend translates them with `errors.<CODE>` (§5) and removes the query parameter.
 
 ### 1.3 Field error codes (`details[].code`)
 
@@ -105,7 +110,10 @@ type UserMe = {
   role: Role;
   createdAt: string;           // ISO
   settings: UserSettings;
+  hasPassword: boolean;        // false for Google-only accounts (Phase 7c2)
+  identities: "google"[];      // linked sign-in providers (Phase 7c2)
 };                              // NEVER contains password / passwordHash
+type Providers = { google: boolean }; // GET /auth/providers: the Google button renders only when true
 
 type AuthResult = { accessToken: string; expiresIn: number; user: UserMe }; // expiresIn = seconds
 type RefreshResult = { accessToken: string; expiresIn: number };
@@ -189,7 +197,7 @@ type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coing
 
 type PairTicker = { symbol: string; quoteAsset: string; lastPrice: number; change24hPct: number; quoteVolume: number; quoteVolumeUsdt: number | null };
 type SymbolOverview = Ticker & { name: string|null; rank: number|null; category: string|null; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; athUsd: number|null; athChangePct: number|null; high52w: number|null; low52w: number|null; openInterestUsd: number|null; fundingRate: number|null; nextFundingTime: number|null /* epoch ms */; hasMarketCapHistory: boolean; volumeTodayQuote: number|null; volumeAvg30dQuote: number|null };
-type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
+type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text, English */; descriptionVi: string|null /* plain text, Vietnamese; null when CoinGecko has none (Phase 7c2) */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
 type MarketCapPoint = { t: number /* epoch ms */; marketCapUsd: number };
 type TechAction = 'BUY'|'NEUTRAL'|'SELL';
 type TechGroup = { score: number|null /* −1…1: mean of the group's signals; summary = (MA score + oscillator score) / 2 */; rating: TechRating|null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number|null; action: TechAction|null }[] };
@@ -228,11 +236,29 @@ Auth column: **public** = no token needed; **user** = valid access token require
 | `POST /auth/login` | public (rate-limited) | `{ email: string, password: string }` | **200** `AuthResult` + sets cookie | `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `RATE_LIMITED` |
 | `POST /auth/refresh` | cookie | — | **200** `RefreshResult` + **rotated** cookie | `REFRESH_TOKEN_INVALID` (cookie cleared) |
 | `POST /auth/logout` | cookie (optional) | — | **200** `null`; revokes current refresh token, clears cookie. Always succeeds. | — |
-| `POST /auth/change-password` | user + cookie | `{ currentPassword: string, newPassword: string }` | **200** `null`; revokes all other refresh tokens of the user; current session stays valid | `VALIDATION_ERROR`, `WRONG_CURRENT_PASSWORD`, `UNAUTHENTICATED` |
+| `POST /auth/change-password` | user + cookie | `{ currentPassword: string, newPassword: string }` | **200** `null`; revokes all other refresh tokens of the user; current session stays valid | `VALIDATION_ERROR`, `WRONG_CURRENT_PASSWORD`, `PASSWORD_NOT_SET`, `UNAUTHENTICATED` |
+| `POST /auth/set-password` | user + cookie | `{ newPassword: string }` | **200** `null`; only when the account has no password; revokes all other refresh tokens of the user (like change-password); current session stays valid | `VALIDATION_ERROR`, `PASSWORD_ALREADY_SET`, `UNAUTHENTICATED` |
+| `GET /auth/providers` | public | — | **200** `Providers` | — |
+| `GET /auth/google/start` | public (rate-limited) | query `returnTo?: string` | **302** (§3.1.1) | redirect errors only |
+| `GET /auth/google/callback` | public | query `code`, `state` (or `error`) | **302** (§3.1.1) | redirect errors only |
 
-Validation: `email` valid, ≤ 254, trimmed + lower-cased; `password`/`newPassword` 8–72 chars + ≥1 letter + ≥1 digit (`TOO_SHORT`/`TOO_LONG`/`PASSWORD_WEAK`); `displayName` trimmed 2–50. Confirm-password is **client-only**. Login does not validate password strength (only `REQUIRED`). Rate limit: `LOGIN_RATE_LIMIT_PER_MINUTE` requests per client IP per minute, shared by `register` and `login`; the client IP is `req.ip`, which trusts `X-Forwarded-For` only for `TRUST_PROXY_HOPS` proxy hops (0 = never; 1 on Railway).
+Validation: `email` valid, ≤ 254, trimmed + lower-cased; `password`/`newPassword` 8–72 chars + ≥1 letter + ≥1 digit (`TOO_SHORT`/`TOO_LONG`/`PASSWORD_WEAK`); `displayName` trimmed 2–50. Confirm-password is **client-only**. Login does not validate password strength (only `REQUIRED`). Rate limit: `LOGIN_RATE_LIMIT_PER_MINUTE` requests per client IP per minute, shared by `register`, `login` and `GET /auth/google/start`; the client IP is `req.ip`, which trusts `X-Forwarded-For` only for `TRUST_PROXY_HOPS` proxy hops (0 = never; 1 on Railway).
 
 Refresh rotation grace window: a refresh token that was rotated less than 10 seconds ago and is presented again (e.g. two tabs refreshing at once) is **not** treated as reuse — the server issues a new refresh token + access token for that user and revokes nothing else. Reuse detection (revoke all of the user's tokens → `REFRESH_TOKEN_INVALID`) applies only to a *rotated* token presented after this 10 s window. A token revoked by logout or change-password (never rotated) → `REFRESH_TOKEN_INVALID`, cookie cleared, nothing else revoked.
+
+Password login for an account without a password (`hasPassword=false`) → `INVALID_CREDENTIALS`, identical to a wrong password (no existence leak); an Argon2 verification still runs against a dummy hash so the timing path is the same as for an unknown email. `set-password` uses the same `newPassword` validation as above.
+
+### 3.1.1 Google sign-in (Phase 7c2) — redirect flow, no JSON
+
+Only the backend talks to Google (OAuth 2.0 authorization code + PKCE, OpenID Connect ID token, scopes `openid email profile`); the browser only follows redirects. No token, code, secret or ID token ever appears in a URL (except Google's own single-use `code` on the callback), a log line or a response body.
+
+| Step | Behaviour |
+|---|---|
+| `GET /auth/google/start?returnTo=<path>` | Counts toward the login/register rate limit (same bucket; limited → 302 `/login?error=RATE_LIMITED`). Provider off → 302 `/login?error=GOOGLE_NOT_CONFIGURED`. Otherwise sets the signed cookie `oauth_google` (`{state, codeVerifier, nonce, returnTo}`, §1) and 302s to the provider's authorization URL. |
+| `GET /auth/google/callback?code&state` | Always clears `oauth_google`. Failure (cookie missing / bad signature / expired, `state` mismatch, `?error=` from the provider, token exchange failure, ID-token check failure) → 302 `/login?error=GOOGLE_AUTH_FAILED`, no session, nothing written. `email_verified` not true → 302 `/login?error=GOOGLE_EMAIL_UNVERIFIED`, nothing written. Success → account resolution (one transaction), `refresh_token` cookie exactly as login, 302 to `returnTo`. |
+| `returnTo` | Must start with `/` and not with `//` or `/\`, length ≤ 512, otherwise `/`. Never an absolute URL. |
+| Account resolution | Identity `(GOOGLE, sub)` exists → that user · else a user with the same email (trimmed, lower-cased) → link the identity (when that account has a password, every existing refresh token of it is revoked in the same transaction; the new Google session is issued after commit) · else create the user (`passwordHash` NULL, `displayName` = Google name, locale `vi`) and the identity. |
+| After the redirect | The frontend restores the session with the normal refresh flow (ARCHITECTURE §3.4). |
 
 ### 3.2 Users — `/api/v1/users`
 
@@ -284,7 +310,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
-### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
+### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
@@ -298,7 +324,16 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 | `POST /test/jobs/run` | `{ job: string }` (names in DATA-SOURCES.md) | `{ ok: true, status: SourceStatus }` | Runs one job now and awaits it; `status` = status of that job's source afterwards |
 | `POST /test/market/liquidation` | `{ symbol: string, side: 'BUY' \| 'SELL', usd: number }` | `{ ok: true }` | Pushes one mock futures force order (a SELL order = a long liquidated) |
 
-`POST /test/reset` additionally: resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
+Mock Google identity provider (Phase 7c2, §3.1.1):
+
+| Method & path | Body / query | Success | Effect |
+|---|---|---|---|
+| `GET /test/oauth/google/authorize` | query `state` | **302** | Stands in for Google's authorization page: immediately redirects to `/api/v1/auth/google/callback?code=mock-<random>&state=<state>` (the code is single-use) |
+| `POST /test/oauth/google/next-identity` | `{ sub: string, email: string, emailVerified: boolean, name?: string }` | `{ ok: true }` | What the next token exchange returns (one-shot; email is kept exactly as given) |
+| `POST /test/oauth/google/fail-next` | — | `{ ok: true }` | The next token exchange fails |
+| `POST /test/oauth/google/enabled` | `{ enabled: boolean }` | `{ ok: true }` | Switches the mock between on (`GET /auth/providers` → `{google:true}`) and off |
+
+`POST /test/reset` additionally: restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
 
@@ -396,6 +431,7 @@ Missed notifications: on every socket `connect` (first connect and every reconne
 | Source | i18n key |
 |---|---|
 | `error.code` | `errors.<CODE>` (e.g. `errors.ALERT_NOT_FOUND`); unknown code → `errors.UNKNOWN` |
+| `/login?error=<CODE>` (Google redirect errors, §1.2) | `errors.<CODE>` for `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED`, `RATE_LIMITED`; any other value is ignored |
 | `details[].code` | `validation.<CODE>` with interpolation `{{min}}`, `{{max}}`; field label from `fields.<field>` |
 | Notification `ALERT_TRIGGERED` | `notifications.ALERT_TRIGGERED.ABOVE` / `.BELOW` with `{{symbol}}`, `{{targetPrice}}`, `{{triggeredPrice}}` (numbers pre-formatted by locale helpers) |
 | `market:status` | `market.status.connected` / `market.status.reconnecting` |

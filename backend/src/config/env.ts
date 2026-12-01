@@ -23,6 +23,11 @@ export const envSchema = z
     BINANCE_FUTURES_REST_BASE_URL: z.string().url().default('https://fapi.binance.com'),
     BINANCE_FUTURES_WS_BASE_URL: z.string().min(1).default('wss://fstream.binance.com'),
     SENTIMENT_PROVIDER: z.enum(['alternative-me', 'mock']).default('alternative-me'),
+    AUTH_GOOGLE_PROVIDER: z.enum(['google', 'mock', 'off']).default('off'),
+    GOOGLE_CLIENT_ID: z.string().default(''),
+    GOOGLE_CLIENT_SECRET: z.string().default(''),
+    GOOGLE_REDIRECT_URI: z.string().default(''),
+    OAUTH_STATE_SECRET: z.string().default(''),
     JOBS_ENABLED: bool.default(true),
     ENABLE_TEST_ENDPOINTS: bool.default(false),
     LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
@@ -34,6 +39,14 @@ export const envSchema = z
   .refine((e) => !(e.NODE_ENV === 'production' && e.ENABLE_TEST_ENDPOINTS), {
     message: 'ENABLE_TEST_ENDPOINTS must not be true when NODE_ENV=production',
     path: ['ENABLE_TEST_ENDPOINTS'],
+  })
+  .refine((e) => e.AUTH_GOOGLE_PROVIDER === 'off' || e.OAUTH_STATE_SECRET.length >= 32, {
+    message: 'OAUTH_STATE_SECRET must be at least 32 characters when AUTH_GOOGLE_PROVIDER is not off',
+    path: ['OAUTH_STATE_SECRET'],
+  })
+  .refine((e) => !(e.NODE_ENV === 'production' && e.AUTH_GOOGLE_PROVIDER === 'mock'), {
+    message: 'AUTH_GOOGLE_PROVIDER must not be mock when NODE_ENV=production',
+    path: ['AUTH_GOOGLE_PROVIDER'],
   });
 
 export type Env = z.infer<typeof envSchema>;
@@ -48,13 +61,14 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return parsed.data;
 }
 
-/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider is a mock. */
+/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider (incl. Google sign-in) is a mock. */
 export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
   return (
     raw.ENABLE_TEST_ENDPOINTS === 'true' &&
     raw.MARKET_DATA_PROVIDER === 'mock' &&
     raw.CATALOG_PROVIDER === 'mock' &&
     raw.DERIVATIVES_PROVIDER === 'mock' &&
-    raw.SENTIMENT_PROVIDER === 'mock'
+    raw.SENTIMENT_PROVIDER === 'mock' &&
+    raw.AUTH_GOOGLE_PROVIDER === 'mock'
   );
 }
