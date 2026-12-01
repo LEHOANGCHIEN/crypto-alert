@@ -8,11 +8,14 @@ import { RateLimitModule, ResettableThrottlerStorage } from '../rate-limit/rate-
 import { AuthController } from './auth.controller';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
+import { GoogleAccountService } from './google-account.service';
+import { GoogleAuthController } from './google-auth.controller';
 import { GoogleIdentityProvider } from './identity/google.provider';
 import { IDENTITY_PROVIDER, type IdentityProvider } from './identity/identity-provider.interface';
 import { MockIdentityProvider } from './identity/mock.provider';
 import { OffIdentityProvider } from './identity/off.provider';
 import { PasswordService } from './password.service';
+import { RefreshCookieService } from './refresh-cookie.service';
 import { RefreshTokenService } from './refresh-token.service';
 
 @Module({
@@ -31,11 +34,13 @@ import { RefreshTokenService } from './refresh-token.service';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, GoogleAuthController],
   providers: [
     AuthService,
     PasswordService,
     RefreshTokenService,
+    RefreshCookieService,
+    GoogleAccountService,
     JwtAuthGuard,
     AuthRateLimitGuard,
     {
