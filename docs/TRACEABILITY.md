@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 122 ACs · passing 122 · failing 0 · pending 0 · last CI run: see PROGRESS log (phase-7c-symbol)
+**Summary:** 127 ACs · passing 122 · failing 0 · pending 5 (AC-OAUTH-01…05, phase 7c2) · last CI run: see PROGRESS log (phase-7c-symbol)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -23,6 +23,11 @@
 | AC-AUTH-08 | 1 | core/auth.spec.ts | AC-AUTH-08 protected route redirects to login | passing | |
 | AC-AUTH-09 | 1 | core/auth.spec.ts | AC-AUTH-09 no password hash in responses | passing | |
 | AC-AUTH-10 | 1 | core/auth.spec.ts | AC-AUTH-10 login rate limit | passing | |
+| AC-OAUTH-01 | 7c2 | core/oauth.spec.ts | AC-OAUTH-01 continue with Google creates an account and returns to the requested page | pending | |
+| AC-OAUTH-02 | 7c2 | core/oauth.spec.ts | AC-OAUTH-02 verified email links to the existing account, unverified is refused | pending | |
+| AC-OAUTH-03 | 7c2 | core/oauth.spec.ts | AC-OAUTH-03 state, cookie, returnTo and rate-limit protections | pending | |
+| AC-OAUTH-04 | 7c2 | core/oauth.spec.ts | AC-OAUTH-04 Google-only account: no password login, set password | pending | |
+| AC-OAUTH-05 | 7c2 | core/oauth.spec.ts | AC-OAUTH-05 provider off hides the button and refuses start | pending | |
 | AC-PROF-01 | 1 | core/account.spec.ts | AC-PROF-01 update display name | passing | |
 | AC-PROF-02 | 1 | core/account.spec.ts | AC-PROF-02 display name validation | passing | |
 | AC-PROF-03 | 1 | core/account.spec.ts | AC-PROF-03 change password | passing | |
