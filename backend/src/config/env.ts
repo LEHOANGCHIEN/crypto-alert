@@ -28,6 +28,13 @@ export const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().default(''),
     GOOGLE_REDIRECT_URI: z.string().default(''),
     OAUTH_STATE_SECRET: z.string().default(''),
+    EMAIL_PROVIDER: z.enum(['brevo', 'mock', 'off']).default('off'),
+    BREVO_API_KEY: z.string().default(''),
+    EMAIL_FROM: z.string().default(''),
+    EMAIL_FROM_NAME: z.string().default('Crypto Alert'),
+    APP_PUBLIC_URL: z.string().default('').transform((v) => v.trim().replace(/\/+$/, '')),
+    EMAIL_DAILY_BUDGET: z.coerce.number().int().min(0).default(250),
+    EMAIL_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(5),
     JOBS_ENABLED: bool.default(true),
     ENABLE_TEST_ENDPOINTS: bool.default(false),
     LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
@@ -47,6 +54,10 @@ export const envSchema = z
   .refine((e) => !(e.NODE_ENV === 'production' && e.AUTH_GOOGLE_PROVIDER === 'mock'), {
     message: 'AUTH_GOOGLE_PROVIDER must not be mock when NODE_ENV=production',
     path: ['AUTH_GOOGLE_PROVIDER'],
+  })
+  .refine((e) => !(e.NODE_ENV === 'production' && e.EMAIL_PROVIDER === 'mock'), {
+    message: 'EMAIL_PROVIDER must not be mock when NODE_ENV=production',
+    path: ['EMAIL_PROVIDER'],
   });
 
 export type Env = z.infer<typeof envSchema>;
@@ -61,7 +72,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return parsed.data;
 }
 
-/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider (incl. Google sign-in) is a mock. */
+/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider (incl. Google sign-in and account email) is a mock. */
 export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
   return (
     raw.ENABLE_TEST_ENDPOINTS === 'true' &&
@@ -69,6 +80,7 @@ export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
     raw.CATALOG_PROVIDER === 'mock' &&
     raw.DERIVATIVES_PROVIDER === 'mock' &&
     raw.SENTIMENT_PROVIDER === 'mock' &&
-    raw.AUTH_GOOGLE_PROVIDER === 'mock'
+    raw.AUTH_GOOGLE_PROVIDER === 'mock' &&
+    raw.EMAIL_PROVIDER === 'mock'
   );
 }

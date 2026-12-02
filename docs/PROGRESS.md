@@ -346,7 +346,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **ACs:** AC-EMAIL-01…07 (new, F1)
 
 - [x] Doc edits §9 + this decision (`docs: open phase 7c3 email`)
-- [ ] Migration `phase7c3_email` + `EmailProvider` (brevo, mock, off) + config/env + budget guard + `/auth/providers.email` + `/health sources.email`
+- [x] Migration `phase7c3_email` + `EmailProvider` (brevo, mock, off) + config/env + budget guard + `/auth/providers.email` + `/health sources.email`
 - [ ] Tokens + forgot/reset/verify/resend endpoints + register sending + email templates vi/en (unit + integration tests)
 - [ ] Google linking change §5 (integration tests)
 - [ ] Frontend: `/forgot-password`, `/reset-password`, `/verify-email`, login link, site-shell banner, `/account` status + resend (vi/en)

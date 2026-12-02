@@ -21,8 +21,10 @@ export class ResettableThrottlerStorage implements ThrottlerStorage {
     return { totalHits: e.hits, timeToExpire, isBlocked, timeToBlockExpire: isBlocked ? timeToExpire : 0 };
   }
 
-  reset(): void {
-    this.entries.clear();
+  /** Clears every counter, or only the keys starting with `prefix` (e.g. `email:`). */
+  reset(prefix?: string): void {
+    if (prefix === undefined) return this.entries.clear();
+    for (const k of this.entries.keys()) if (k.startsWith(prefix)) this.entries.delete(k);
   }
 }
 

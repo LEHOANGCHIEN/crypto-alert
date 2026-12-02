@@ -16,3 +16,7 @@ process.env.SENTIMENT_PROVIDER = 'mock';
 process.env.JOBS_ENABLED = 'false';
 process.env.AUTH_GOOGLE_PROVIDER = 'mock';
 process.env.OAUTH_STATE_SECRET = 'integration test only - fake oauth state secret';
+process.env.EMAIL_PROVIDER = 'mock';
+process.env.APP_PUBLIC_URL = 'http://app.test';
+process.env.EMAIL_RATE_LIMIT_PER_MINUTE = '5';
+process.env.EMAIL_DAILY_BUDGET = '250';

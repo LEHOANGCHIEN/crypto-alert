@@ -51,17 +51,17 @@ describe('Google sign-in (mock provider, real test DB)', () => {
   describe('GET /auth/providers and the mock switches', () => {
     it('is public and reports the mock provider as on after a reset', async () => {
       const res = await http().get('/api/v1/auth/providers').expect(200);
-      expect(res.body).toEqual({ success: true, data: { google: true } });
+      expect(res.body).toEqual({ success: true, data: { google: true, email: true } });
     });
 
     it('enabled:false hides Google, enabled:true shows it again, reset restores on', async () => {
       await http().post('/api/v1/test/oauth/google/enabled').send({ enabled: false }).expect(201).expect({ success: true, data: { ok: true } });
-      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: false });
+      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: false, email: true });
       await http().post('/api/v1/test/oauth/google/enabled').send({ enabled: true }).expect(201);
-      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: true });
+      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: true, email: true });
       await http().post('/api/v1/test/oauth/google/enabled').send({ enabled: false }).expect(201);
       await http().post('/api/v1/test/reset').expect(201);
-      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: true });
+      expect((await http().get('/api/v1/auth/providers').expect(200)).body.data).toEqual({ google: true, email: true });
     });
 
     it('test endpoints validate their bodies strictly', async () => {

@@ -270,8 +270,8 @@ enum NotificationType {
 }
 
 model User {
-  id             Int             @id @default(autoincrement())
-  email          String          @unique @db.VarChar(254)
+  id              Int             @id @default(autoincrement())
+  email           String          @unique @db.VarChar(254)
   passwordHash    String?         @map("password_hash")
   emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
   displayName     String          @map("display_name") @db.VarChar(50)

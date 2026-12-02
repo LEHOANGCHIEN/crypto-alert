@@ -49,21 +49,44 @@ enum NotificationType {
 }
 
 model User {
-  id             Int             @id @default(autoincrement())
-  email          String          @unique @db.VarChar(254)
-  passwordHash   String?         @map("password_hash")
-  displayName    String          @map("display_name") @db.VarChar(50)
-  role           UserRole        @default(user)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  settings       UserSettings?
-  refreshTokens  RefreshToken[]
-  watchlistItems WatchlistItem[]
-  alerts         Alert[]
-  notifications  Notification[]
-  identities     UserIdentity[]
+  id              Int             @id @default(autoincrement())
+  email           String          @unique @db.VarChar(254)
+  passwordHash    String?         @map("password_hash")
+  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  displayName     String          @map("display_name") @db.VarChar(50)
+  role            UserRole        @default(user)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settings        UserSettings?
+  refreshTokens   RefreshToken[]
+  watchlistItems  WatchlistItem[]
+  alerts          Alert[]
+  notifications   Notification[]
+  identities      UserIdentity[]
+  emailTokens     EmailToken[]
 
   @@map("users")
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+
+  @@map("email_token_purpose")
+}
+
+model EmailToken {
+  id        Int               @id @default(autoincrement())
+  userId    Int               @map("user_id")
+  purpose   EmailTokenPurpose
+  tokenHash String            @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime          @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?         @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("email_tokens")
 }
 
 enum IdentityProvider {
@@ -194,31 +217,30 @@ enum TechRating {
 }
 
 model CoinCatalog {
-  coingeckoId       String   @id @map("coingecko_id") @db.VarChar(100)
-  symbol            String   @db.VarChar(30)
-  name              String   @db.VarChar(100)
-  binanceSymbol     String?  @unique @map("binance_symbol") @db.VarChar(20)
-  marketCapRank     Int?     @map("market_cap_rank")
-  priceUsd          Decimal? @map("price_usd") @db.Decimal(38, 12)
-  marketCapUsd      Decimal? @map("market_cap_usd") @db.Decimal(38, 12)
-  fdvUsd            Decimal? @map("fdv_usd") @db.Decimal(38, 12)
-  volume24hUsd      Decimal? @map("volume_24h_usd") @db.Decimal(38, 12)
-  circulatingSupply Decimal? @map("circulating_supply") @db.Decimal(38, 12)
-  totalSupply       Decimal? @map("total_supply") @db.Decimal(38, 12)
-  maxSupply         Decimal? @map("max_supply") @db.Decimal(38, 12)
-  athUsd            Decimal? @map("ath_usd") @db.Decimal(38, 12)
-  change24hPct      Float?   @map("change_24h_pct") @db.DoublePrecision
-  change7dPct       Float?   @map("change_7d_pct") @db.DoublePrecision
-  change30dPct      Float?   @map("change_30d_pct") @db.DoublePrecision
-  change1yPct       Float?   @map("change_1y_pct") @db.DoublePrecision
-  sparkline7d       Json     @default("[]") @map("sparkline_7d") @db.JsonB
-  categories        String[] @default([])
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  coingeckoId       String               @id @map("coingecko_id") @db.VarChar(100)
+  symbol            String               @db.VarChar(30)
+  name              String               @db.VarChar(100)
+  binanceSymbol     String?              @unique @map("binance_symbol") @db.VarChar(20)
+  marketCapRank     Int?                 @map("market_cap_rank")
+  priceUsd          Decimal?             @map("price_usd") @db.Decimal(38, 12)
+  marketCapUsd      Decimal?             @map("market_cap_usd") @db.Decimal(38, 12)
+  fdvUsd            Decimal?             @map("fdv_usd") @db.Decimal(38, 12)
+  volume24hUsd      Decimal?             @map("volume_24h_usd") @db.Decimal(38, 12)
+  circulatingSupply Decimal?             @map("circulating_supply") @db.Decimal(38, 12)
+  totalSupply       Decimal?             @map("total_supply") @db.Decimal(38, 12)
+  maxSupply         Decimal?             @map("max_supply") @db.Decimal(38, 12)
+  athUsd            Decimal?             @map("ath_usd") @db.Decimal(38, 12)
+  change24hPct      Float?               @map("change_24h_pct") @db.DoublePrecision
+  change7dPct       Float?               @map("change_7d_pct") @db.DoublePrecision
+  change30dPct      Float?               @map("change_30d_pct") @db.DoublePrecision
+  change1yPct       Float?               @map("change_1y_pct") @db.DoublePrecision
+  sparkline7d       Json                 @default("[]") @map("sparkline_7d") @db.JsonB
+  categories        String[]             @default([])
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile           CoinProfile?
+  marketCaps        CoinMarketCapDaily[]
 
   @@index([marketCapRank])
-  profile    CoinProfile?
-  marketCaps CoinMarketCapDaily[]
-
   @@map("coin_catalog")
 }
 
@@ -272,25 +294,25 @@ model IndicatorSnapshot {
 }
 
 model CoinProfile {
-  coingeckoId      String    @id @map("coingecko_id") @db.VarChar(100)
+  coingeckoId      String      @id @map("coingecko_id") @db.VarChar(100)
   description      String?
-  descriptionVi    String?   @map("description_vi")
-  homepageUrl      String?   @map("homepage_url") @db.VarChar(500)
-  sourceCodeUrl    String?   @map("source_code_url") @db.VarChar(500)
-  explorerUrl      String?   @map("explorer_url") @db.VarChar(500)
-  whitepaperUrl    String?   @map("whitepaper_url") @db.VarChar(500)
-  hashingAlgorithm String?   @map("hashing_algorithm") @db.VarChar(100)
-  genesisDate      DateTime? @map("genesis_date") @db.Date
-  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(3)
+  descriptionVi    String?     @map("description_vi")
+  homepageUrl      String?     @map("homepage_url") @db.VarChar(500)
+  sourceCodeUrl    String?     @map("source_code_url") @db.VarChar(500)
+  explorerUrl      String?     @map("explorer_url") @db.VarChar(500)
+  whitepaperUrl    String?     @map("whitepaper_url") @db.VarChar(500)
+  hashingAlgorithm String?     @map("hashing_algorithm") @db.VarChar(100)
+  genesisDate      DateTime?   @map("genesis_date") @db.Date
+  updatedAt        DateTime    @map("updated_at") @db.Timestamptz(3)
   coin             CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
 
   @@map("coin_profiles")
 }
 
 model CoinMarketCapDaily {
-  coingeckoId  String   @map("coingecko_id") @db.VarChar(100)
-  day          DateTime @db.Date
-  marketCapUsd Decimal  @map("market_cap_usd") @db.Decimal(38, 12)
+  coingeckoId  String      @map("coingecko_id") @db.VarChar(100)
+  day          DateTime    @db.Date
+  marketCapUsd Decimal     @map("market_cap_usd") @db.Decimal(38, 12)
   coin         CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
 
   @@id([coingeckoId, day])
