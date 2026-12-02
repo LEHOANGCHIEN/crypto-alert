@@ -61,9 +61,9 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
     expect(parseFloat(await button.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(20);
   }
 
-  // The hero stays dark (hero token) in the light theme as well.
+  // The hero stays dark (hero token) in the light theme as well; pure black, the same as the media's faded bottom.
   const heroBg = await hero.evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(heroBg).toBe('rgb(2, 4, 10)');
+  expect(heroBg).toBe('rgb(0, 0, 0)');
 
   // en headline: no line with a single word.
   await setLanguage(page, 'en');

@@ -94,8 +94,9 @@
   --distance-toast: 12px;
   --scale-dialog-from: 0.98;
 
-  /* Hero (always dark in both themes) */
-  --color-hero-bg: #02040a;
+  /* Hero (always dark in both themes). Background = the media's black and the dark page black, so the hero's faded
+     bottom melts into the page (owner-approved 2026-12-03, was #02040a). */
+  --color-hero-bg: #000000;
   --color-hero-text: #ffffff;
   --color-hero-glass: rgba(255, 255, 255, 0.08);
   --color-hero-glass-border: rgba(255, 255, 255, 0.28);
