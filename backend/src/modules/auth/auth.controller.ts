@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { AppError } from '../../common/app-error';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { EmailService } from '../email/email.service';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto, LoginDto, RegisterDto, SetPasswordDto } from './dto/auth.dto';
@@ -15,12 +16,13 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly cookies: RefreshCookieService,
     @Inject(IDENTITY_PROVIDER) private readonly identity: IdentityProvider,
+    private readonly email: EmailService,
   ) {}
 
   /** API.md §3.1: which sign-in buttons the frontend may show. */
   @Get('providers')
-  providers(): { google: boolean } {
-    return { google: this.identity.isEnabled() };
+  providers(): { google: boolean; email: boolean } {
+    return { google: this.identity.isEnabled(), email: this.email.isEnabled() };
   }
 
   @Post('register')

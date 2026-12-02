@@ -27,8 +27,11 @@ describe('error mapping', () => {
   it('unknown exceptions become INTERNAL_ERROR', () => {
     expect(toErrorCode(new Error('boom'))).toEqual({ code: 'INTERNAL_ERROR', status: 500 });
   });
-  it('has all 22 documented codes', () => {
-    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(22);
+  it('has all 25 documented codes', () => {
+    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(25);
+    expect(ERROR_HTTP_STATUS.EMAIL_TOKEN_INVALID).toBe(400);
+    expect(ERROR_HTTP_STATUS.EMAIL_ALREADY_VERIFIED).toBe(409);
+    expect(ERROR_HTTP_STATUS.EMAIL_UNAVAILABLE).toBe(503);
     expect(ERROR_HTTP_STATUS.PASSWORD_ALREADY_SET).toBe(409);
     expect(ERROR_HTTP_STATUS.PASSWORD_NOT_SET).toBe(409);
     expect(ERROR_HTTP_STATUS.SOURCE_UNAVAILABLE).toBe(503);

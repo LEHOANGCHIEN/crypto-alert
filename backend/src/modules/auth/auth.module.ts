@@ -4,10 +4,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import type { Env } from '../../config/env';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { EmailModule } from '../email/email.module';
 import { RateLimitModule, ResettableThrottlerStorage } from '../rate-limit/rate-limit.module';
 import { AuthController } from './auth.controller';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
+import { EmailAccountService } from './email-account.service';
+import { EmailAuthController } from './email-auth.controller';
+import { EmailRateLimitGuard } from './email-rate-limit.guard';
 import { GoogleAccountService } from './google-account.service';
 import { GoogleAuthController } from './google-auth.controller';
 import { GoogleIdentityProvider } from './identity/google.provider';
@@ -20,6 +24,7 @@ import { RefreshTokenService } from './refresh-token.service';
 
 @Module({
   imports: [
+    EmailModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (c: ConfigService<Env, true>) => ({ secret: c.get('JWT_ACCESS_SECRET', { infer: true }), signOptions: { algorithm: 'HS256' }, verifyOptions: { algorithms: ['HS256'] } }),
@@ -34,15 +39,17 @@ import { RefreshTokenService } from './refresh-token.service';
       }),
     }),
   ],
-  controllers: [AuthController, GoogleAuthController],
+  controllers: [AuthController, EmailAuthController, GoogleAuthController],
   providers: [
     AuthService,
     PasswordService,
     RefreshTokenService,
     RefreshCookieService,
     GoogleAccountService,
+    EmailAccountService,
     JwtAuthGuard,
     AuthRateLimitGuard,
+    EmailRateLimitGuard,
     {
       provide: IDENTITY_PROVIDER,
       inject: [ConfigService],

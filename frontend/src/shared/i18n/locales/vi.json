@@ -89,7 +89,10 @@
     "MARKET_DATA_UNAVAILABLE": "Dữ liệu thị trường tạm thời không khả dụng.",
     "SOURCE_UNAVAILABLE": "Dữ liệu này tạm thời không khả dụng.",
     "SUBSCRIPTION_LIMIT_REACHED": "Đã đạt giới hạn theo dõi biểu đồ cùng lúc.",
-    "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại."
+    "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại.",
+    "EMAIL_TOKEN_INVALID": "Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu một liên kết mới.",
+    "EMAIL_ALREADY_VERIFIED": "Email này đã được xác minh.",
+    "EMAIL_UNAVAILABLE": "Chức năng gửi email hiện chưa được bật."
   },
   "validation": {
     "REQUIRED": "Trường này là bắt buộc.",
@@ -132,7 +135,8 @@
       "submit": "Đăng nhập",
       "noAccount": "Chưa có tài khoản?",
       "toRegister": "Đăng ký",
-      "subtitle": "Chào mừng trở lại."
+      "subtitle": "Chào mừng trở lại.",
+      "forgot": "Quên mật khẩu?"
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -151,11 +155,41 @@
       "feature2": "Danh sách theo dõi đồng bộ trên mọi thiết bị",
       "feature3": "Cảnh báo giá tức thì khi chạm mức bạn đặt"
     },
+    "password": {
+      "show": "Hiện mật khẩu",
+      "hide": "Ẩn mật khẩu"
+    },
     "placeholders": {
       "email": "ban@example.com",
       "displayName": "Nguyễn Văn A",
       "password": "Ít nhất 8 ký tự, có chữ và số",
       "confirmPassword": "Nhập lại mật khẩu"
+    },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "subtitle": "Nhập email của bạn, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.",
+      "submit": "Gửi liên kết",
+      "sent": "Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu.",
+      "toLogin": "Quay lại đăng nhập"
+    },
+    "reset": {
+      "title": "Đặt lại mật khẩu",
+      "subtitle": "Chọn mật khẩu mới cho tài khoản của bạn.",
+      "submit": "Đặt lại mật khẩu",
+      "success": "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.",
+      "resendLink": "Gửi lại liên kết"
+    },
+    "verify": {
+      "title": "Xác minh email",
+      "loading": "Đang xác minh email…",
+      "success": "Email đã được xác minh.",
+      "toHome": "Về trang chủ",
+      "toAccount": "Đến trang tài khoản",
+      "resend": "Gửi lại email xác minh",
+      "resent": "Đã gửi email xác minh mới.",
+      "bannerText": "Email chưa được xác minh.",
+      "bannerResend": "Gửi lại email",
+      "bannerDismiss": "Đóng thông báo"
     }
   },
   "account": {
@@ -182,6 +216,12 @@
       "saved": "Đã lưu tùy chọn.",
       "localeVi": "Tiếng Việt",
       "localeEn": "English"
+    },
+    "email": {
+      "status": "Trạng thái email",
+      "verified": "Đã xác minh",
+      "unverified": "Chưa xác minh",
+      "resend": "Gửi lại email xác minh"
     }
   },
   "dashboard": {

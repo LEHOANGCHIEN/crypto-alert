@@ -15,6 +15,17 @@ export const TextField = (min: number, max: number) =>
     Transform(trim),
   );
 
+/** Account-email token (API.md §3.1.2): exactly 43 base64url chars. Order: required → string → length → charset. */
+export const EmailTokenField = () =>
+  applyDecorators(
+    Matches(/^[A-Za-z0-9_-]+$/, { context: { code: 'INVALID_TYPE' } }),
+    MaxLength(43, { context: { code: 'TOO_LONG', params: { max: 43 } } }),
+    MinLength(43, { context: { code: 'TOO_SHORT', params: { min: 43 } } }),
+    IsString(),
+    IsNotEmpty(),
+    IsDefined(),
+  );
+
 export const EmailField = () =>
   applyDecorators(
     Matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { context: { code: 'INVALID_EMAIL' } }),

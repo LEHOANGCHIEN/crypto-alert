@@ -24,6 +24,7 @@
 | id | integer | PK, autoincrement |
 | email | varchar(254) | NOT NULL, UNIQUE, CHECK `email = lower(email)` |
 | password_hash | text | NULL (argon2id; NULL = Google-only account, Phase 7c2). **Never selected into API responses.** |
+| email_verified_at | timestamptz(3) | NULL = address not proven yet (Phase 7c3; set by a used verify/reset link or by a Google sign-in; backfilled for accounts with a Google identity) |
 | display_name | varchar(50) | NOT NULL |
 | role | user_role (`user`,`admin`) | NOT NULL, default `user` |
 | created_at | timestamptz(3) | NOT NULL, default now() |
@@ -40,6 +41,19 @@
 | created_at | timestamptz(3) | NOT NULL, default now() |
 
 `UNIQUE (provider, subject)`. Google ID-token signature is not stored; no Google access/refresh tokens are ever stored. A user without a password has `users.password_hash = NULL` and at least one identity.
+
+### email_tokens (Phase 7c3 — single-use account email links)
+| Column | Type | Constraints |
+|---|---|---|
+| id | integer | PK, autoincrement |
+| user_id | integer | NOT NULL, FK → users.id ON DELETE CASCADE |
+| purpose | email_token_purpose (`VERIFY_EMAIL`, `RESET_PASSWORD`) | NOT NULL |
+| token_hash | char(64) | NOT NULL, UNIQUE (SHA-256 hex of the raw token; the raw token is never stored) |
+| expires_at | timestamptz(3) | NOT NULL (reset 30 min, verify 24 h) |
+| used_at | timestamptz(3) | NULL = unused |
+| created_at | timestamptz(3) | NOT NULL, default now() |
+
+`INDEX (user_id, purpose)`. Valid token = `used_at IS NULL AND expires_at > now()`; consuming is one atomic `UPDATE … RETURNING user_id`. Issuing a token marks every earlier unused token of the same user + purpose as used and deletes that user's rows expired more than 7 days ago (no job).
 
 ### user_settings (1–1 with users, created together with the user)
 | Column | Type | Constraints |
@@ -169,7 +183,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 ### source_call_counters (Phase 7b — daily CoinGecko budget guard)
 | Column | Type | Constraints |
 |---|---|---|
-| source | varchar(30) | PK part (`coingecko`; also `coingecko:coin-profiles`, the daily cap of the coin-profiles job) |
+| source | varchar(30) | PK part (`coingecko`; also `coingecko:coin-profiles`, the daily cap of the coin-profiles job; `email`, the daily account-email budget of Phase 7c3) |
 | day | date | PK part (UTC) |
 | calls | integer | NOT NULL, default 0 |
 
@@ -256,21 +270,44 @@ enum NotificationType {
 }
 
 model User {
-  id             Int             @id @default(autoincrement())
-  email          String          @unique @db.VarChar(254)
-  passwordHash   String?         @map("password_hash")
-  displayName    String          @map("display_name") @db.VarChar(50)
-  role           UserRole        @default(user)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  settings       UserSettings?
-  refreshTokens  RefreshToken[]
-  watchlistItems WatchlistItem[]
-  alerts         Alert[]
-  notifications  Notification[]
-  identities     UserIdentity[]
+  id              Int             @id @default(autoincrement())
+  email           String          @unique @db.VarChar(254)
+  passwordHash    String?         @map("password_hash")
+  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  displayName     String          @map("display_name") @db.VarChar(50)
+  role            UserRole        @default(user)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settings        UserSettings?
+  refreshTokens   RefreshToken[]
+  watchlistItems  WatchlistItem[]
+  alerts          Alert[]
+  notifications   Notification[]
+  identities      UserIdentity[]
+  emailTokens     EmailToken[]
 
   @@map("users")
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+
+  @@map("email_token_purpose")
+}
+
+model EmailToken {
+  id        Int               @id @default(autoincrement())
+  userId    Int               @map("user_id")
+  purpose   EmailTokenPurpose
+  tokenHash String            @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime          @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?         @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("email_tokens")
 }
 
 enum IdentityProvider {
@@ -558,6 +595,13 @@ Drops the two raw foreign keys of §3.3 and recreates them from the Prisma relat
 - `phase7c2_google_auth` (Prisma-generated, no hand-written SQL): `users.password_hash` becomes nullable; enum `identity_provider`; table `user_identities` with `UNIQUE (provider, subject)`, index on `user_id`, FK to `users` `ON DELETE CASCADE`. `POST /test/reset` needs no change: `TRUNCATE users … CASCADE` also empties `user_identities`.
 - `phase7c2_profile_vi` (Prisma-generated `ALTER TABLE coin_profiles ADD COLUMN description_vi`, plus one appended statement): `UPDATE coin_profiles SET updated_at = '1970-01-01';` so the normal job (`coin-profiles`, ≤ 25 calls per UTC day, budget guard unchanged) refetches every existing row and fills the Vietnamese text.
 
+### 3.6 Phase 7c3 migration
+`phase7c3_email` (Prisma-generated, plus one hand-written statement at the end): `users.email_verified_at`; enum `email_token_purpose`; table `email_tokens` (`UNIQUE (token_hash)`, index `(user_id, purpose)`, FK to `users` `ON DELETE CASCADE`). Backfill, same migration — Google already verified these addresses; every other existing user stays unverified:
+```sql
+UPDATE "users" SET "email_verified_at" = now() WHERE "id" IN (SELECT "user_id" FROM "user_identities");
+```
+`POST /test/reset` needs no change: `TRUNCATE users … CASCADE` also empties `email_tokens`.
+
 ## 4. Relations
 
 ```mermaid
@@ -565,6 +609,7 @@ erDiagram
   users ||--|| user_settings : has
   users ||--o{ refresh_tokens : has
   users ||--o{ user_identities : "linked sign-in (Phase 7c2)"
+  users ||--o{ email_tokens : "reset / verify links (Phase 7c3)"
   users ||--o{ watchlist_items : has
   users ||--o{ alerts : has
   users ||--o{ notifications : has
@@ -592,7 +637,7 @@ Idempotent: upserts the demo user, then **deletes and recreates** only the demo 
 
 | Data | Value |
 |---|---|
-| User | email `demo@example.com`, password `Demo@123456`, display name `Demo User`, role `user` |
+| User | email `demo@example.com`, password `Demo@123456`, display name `Demo User`, role `user`, **email verified** (`email_verified_at` = seed time; Phase 7c3) |
 | Settings | `vi`, `dark`, `Asia/Ho_Chi_Minh` |
 | Watchlist | `BTCUSDT`, `ETHUSDT`, `SOLUSDT` (in this order) |
 | Active alerts | `BTCUSDT ABOVE 1000000`; `ETHUSDT BELOW 100` (far from real prices so they don't fire during a demo) |

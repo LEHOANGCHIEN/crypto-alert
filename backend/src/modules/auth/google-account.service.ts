@@ -5,7 +5,7 @@ import { displayNameFor } from './identity/display-name';
 import type { ExternalIdentity } from './identity/identity-provider.interface';
 
 /**
- * Account resolution after a successful, email-verified Google sign-in (decision 7c2 §1.3, §10). Everything happens in ONE
+ * Account resolution after a successful, email-verified Google sign-in (decision 7c2 §1.3, §10; 7c3 §5). Everything happens in ONE
  * transaction, so a failure leaves no half-created user, no orphan identity and no revoked sessions behind.
  */
 @Injectable()
@@ -32,21 +32,29 @@ export class GoogleAccountService {
       });
       if (linked) return { userId: linked.userId };
 
-      // 2. Same (verified) email: link the identity to that account.
-      const existing = await tx.user.findUnique({ where: { email }, select: { id: true } });
+      // 2. Same (verified by Google) email: link the identity to that account.
+      const existing = await tx.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true } });
       if (existing) {
-        // Pre-account-takeover mitigation: sessions opened with the account's password before the link end here. The new Google
-        // session is issued after the commit. (Residual risk: ARCHITECTURE ADR-18.) The revoke comes before the identity insert:
-        // if the insert fails, the rollback gives the revoked sessions back.
-        const hasPassword = (await tx.user.count({ where: { id: existing.id, passwordHash: { not: null } } })) > 0;
-        if (hasPassword) await tx.refreshToken.updateMany({ where: { userId: existing.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        if (existing.emailVerifiedAt === null) {
+          // Decision 7c3 §5 (closes ADR-18's residual risk): the address of this account was never proven, so whoever set its
+          // password may not own the mailbox. The password is cleared and every session ended; Google has just proven the
+          // address, so the real owner can set a new password later (/account or "Forgot password").
+          await tx.user.update({ where: { id: existing.id }, data: { passwordHash: null, emailVerifiedAt: new Date() } });
+          await tx.refreshToken.updateMany({ where: { userId: existing.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        } else {
+          // Verified account: unchanged 7c2 behaviour. Sessions opened with its password before the link end here (the new Google
+          // session is issued after the commit). The revoke comes before the identity insert: if the insert fails, the rollback
+          // gives the revoked sessions back.
+          const hasPassword = (await tx.user.count({ where: { id: existing.id, passwordHash: { not: null } } })) > 0;
+          if (hasPassword) await tx.refreshToken.updateMany({ where: { userId: existing.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        }
         await tx.userIdentity.create({ data: { userId: existing.id, provider: 'GOOGLE', subject: identity.sub, email } });
         return { userId: existing.id };
       }
 
       // 3. New person: account without password (+ default settings, locale vi), then the identity — separate statements on purpose.
       const user = await tx.user.create({
-        data: { email, passwordHash: null, displayName: displayNameFor(identity.name, email), settings: { create: { locale: 'vi' } } },
+        data: { email, passwordHash: null, emailVerifiedAt: new Date(), displayName: displayNameFor(identity.name, email), settings: { create: { locale: 'vi' } } },
         select: { id: true },
       });
       await tx.userIdentity.create({ data: { userId: user.id, provider: 'GOOGLE', subject: identity.sub, email } });

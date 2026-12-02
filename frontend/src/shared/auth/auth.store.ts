@@ -19,6 +19,8 @@ type AuthState = {
   /** Google-only account → account with a password (API.md §3.1 `POST /auth/set-password`). */
   setPassword: (newPassword: string) => Promise<void>;
   updateSettings: (patch: Partial<UserSettings>) => Promise<void>;
+  /** Reloads `GET /users/me` (e.g. after the email was verified in this browser). */
+  refreshMe: () => Promise<void>;
 };
 
 export const useAuth = create<AuthState>((set, get) => ({
@@ -70,6 +72,11 @@ export const useAuth = create<AuthState>((set, get) => ({
     await request<null>('POST', '/auth/set-password', { newPassword });
     const user = get().user;
     if (user) set({ user: { ...user, hasPassword: true } });
+  },
+
+  async refreshMe() {
+    if (get().status !== 'authenticated') return;
+    set({ user: await request<UserMe>('GET', '/users/me') });
   },
 
   async updateSettings(patch) {

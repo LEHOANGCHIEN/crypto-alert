@@ -3,6 +3,10 @@ import type { Response } from 'express';
 import { AppError } from '../../common/app-error';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../auth/identity/identity-provider.interface';
 import { MockIdentityProvider } from '../auth/identity/mock.provider';
+import { EMAIL_PROVIDER, type EmailProvider } from '../email/email-provider.interface';
+import { EmailTokenService } from '../email/email-token.service';
+import { EmailService } from '../email/email.service';
+import { MockEmailProvider } from '../email/mock.provider';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AlertWorker } from '../alerts/alert-worker.service';
 import { seedDemo } from '../../seed/seed-demo';
@@ -23,6 +27,7 @@ import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { CloseCandleDto, DisconnectDto, LiquidationDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
+import { EmailEnabledDto, ExpireTokensDto } from './dto/email-control.dto';
 import { AuthorizeQueryDto, GoogleEnabledDto, NextIdentityDto } from './dto/oauth-control.dto';
 
 const DEFAULT_DISCONNECT_MS = 3_000;
@@ -47,6 +52,9 @@ export class TestSupportController {
     private readonly resets: TestResetRegistry,
     @Inject(DERIVATIVES_PROVIDER) private readonly derivatives: DerivativesProvider,
     @Inject(IDENTITY_PROVIDER) private readonly identity: IdentityProvider,
+    @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
+    private readonly emailService: EmailService,
+    private readonly emailTokens: EmailTokenService,
   ) {}
 
   private mock(): MockProvider {
@@ -57,6 +65,11 @@ export class TestSupportController {
   private mockIdentity(): MockIdentityProvider {
     if (!(this.identity instanceof MockIdentityProvider)) throw new AppError('NOT_FOUND');
     return this.identity;
+  }
+
+  private mockEmail(): MockEmailProvider {
+    if (!(this.emailProvider instanceof MockEmailProvider)) throw new AppError('NOT_FOUND');
+    return this.emailProvider;
   }
 
   @Post('reset')
@@ -112,6 +125,32 @@ export class TestSupportController {
   @Post('oauth/google/enabled')
   googleEnabled(@Body() body: GoogleEnabledDto) {
     this.mockIdentity().setEnabled(body.enabled);
+    return { ok: true };
+  }
+
+  /** What the mock email provider "sent", newest first (API.md §3.8). */
+  @Get('email/outbox')
+  outbox() {
+    return { messages: this.mockEmail().outbox() };
+  }
+
+  @Post('email/enabled')
+  emailEnabled(@Body() body: EmailEnabledDto) {
+    this.mockEmail().setEnabled(body.enabled);
+    return { ok: true };
+  }
+
+  @Post('email/expire-tokens')
+  async expireTokens(@Body() body: ExpireTokensDto) {
+    await this.emailTokens.expireAllOf(body.email);
+    return { ok: true };
+  }
+
+  /** Clears the 60 s send windows and the `email` rate-limit bucket, so a test never has to wait (not tokens, not the outbox). */
+  @Post('email/reset-limits')
+  resetEmailLimits() {
+    this.emailService.clearWindows();
+    this.throttler.reset('email:');
     return { ok: true };
   }
 

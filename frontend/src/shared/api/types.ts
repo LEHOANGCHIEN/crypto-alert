@@ -4,7 +4,7 @@ export type ErrorCode =
   | 'WRONG_CURRENT_PASSWORD' | 'FORBIDDEN' | 'NOT_FOUND' | 'SYMBOL_NOT_FOUND' | 'ALERT_NOT_FOUND'
   | 'NOTIFICATION_NOT_FOUND' | 'EMAIL_TAKEN' | 'WATCHLIST_LIMIT_REACHED' | 'ALERT_LIMIT_REACHED'
   | 'ALERT_CONDITION_ALREADY_MET' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'MARKET_DATA_UNAVAILABLE' | 'SOURCE_UNAVAILABLE'
-  | 'SUBSCRIPTION_LIMIT_REACHED';
+  | 'SUBSCRIPTION_LIMIT_REACHED' | 'EMAIL_TOKEN_INVALID' | 'EMAIL_ALREADY_VERIFIED' | 'EMAIL_UNAVAILABLE';
 
 export type FieldErrorCode =
   | 'REQUIRED' | 'INVALID_TYPE' | 'INVALID_EMAIL' | 'TOO_SHORT' | 'TOO_LONG' | 'PASSWORD_WEAK' | 'OUT_OF_RANGE'
@@ -31,10 +31,12 @@ export type UserMe = {
   /** false for Google-only accounts (Phase 7c2) */
   hasPassword: boolean;
   identities: 'google'[];
+  /** Phase 7c3; true for Google-created and Google-linked users */
+  emailVerified: boolean;
 };
 
-/** `GET /auth/providers`: the Google button renders only when `google` is true. */
-export type Providers = { google: boolean };
+/** `GET /auth/providers`: the Google button renders only when `google`; "Forgot password?" and the verification banner only when `email` (Phase 7c3). */
+export type Providers = { google: boolean; email: boolean };
 
 export type AuthResult = { accessToken: string; expiresIn: number; user: UserMe };
 export type RefreshResult = { accessToken: string; expiresIn: number };
@@ -126,6 +128,7 @@ export type Health = {
     catalog: SourceStatus & { callsToday: number; dailyBudget: number };
     derivatives: SourceStatus;
     sentiment: SourceStatus;
+    email: { provider: 'brevo' | 'mock' | 'off'; status: 'ok' | 'unconfigured' | 'budget_exhausted' | 'unavailable'; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null };
   };
   version: string;
   time: string;

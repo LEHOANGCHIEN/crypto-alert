@@ -19,13 +19,13 @@ describe('env validation', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toThrow(/ENABLE_TEST_ENDPOINTS/);
   });
   it('test endpoints need the flag and every provider to be a mock', () => {
-    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock' };
+    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock', EMAIL_PROVIDER: 'mock' };
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks })).toBe(true);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, MARKET_DATA_PROVIDER: 'binance' })).toBe(false);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'false', ...mocks })).toBe(false);
     // a single real source (here: the catalog default) keeps the test routes off
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toBe(false);
-    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER', 'AUTH_GOOGLE_PROVIDER']) {
+    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER', 'AUTH_GOOGLE_PROVIDER', 'EMAIL_PROVIDER']) {
       expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, [k]: 'real' })).toBe(false);
     }
     // Google sign-in: `google` and `off` both keep the test routes off (the mock is required)
@@ -66,5 +66,32 @@ describe('env validation', () => {
     expect(e.DERIVATIVES_PROVIDER).toBe('binance-futures');
     expect(e.SENTIMENT_PROVIDER).toBe('alternative-me');
     expect(e.JOBS_ENABLED).toBe(true);
+  });
+
+  it('account email is off by default with safe defaults; mock is refused in production; brevo/off keep test routes off', () => {
+    const e = validateEnv(base);
+    expect(e.EMAIL_PROVIDER).toBe('off');
+    expect(e.EMAIL_FROM_NAME).toBe('Crypto Alert');
+    expect(e.EMAIL_DAILY_BUDGET).toBe(250);
+    expect(e.EMAIL_RATE_LIMIT_PER_MINUTE).toBe(5);
+    expect(validateEnv({ ...base, APP_PUBLIC_URL: 'http://localhost:5173/' }).APP_PUBLIC_URL).toBe('http://localhost:5173');
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', EMAIL_PROVIDER: 'mock' })).toThrow(/EMAIL_PROVIDER/);
+    expect(validateEnv({ ...base, NODE_ENV: 'production', EMAIL_PROVIDER: 'brevo' }).EMAIL_PROVIDER).toBe('brevo');
+    const mocks = { ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock' };
+    expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'mock' })).toBe(true);
+    expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'brevo' })).toBe(false);
+    expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'off' })).toBe(false);
+    expect(testEndpointsEnabled(mocks)).toBe(false);
+  });
+  it('never prints the Brevo key when the environment is invalid', () => {
+    const key = 'xkeysib-' + 'k'.repeat(40);
+    let message = '';
+    try {
+      validateEnv({ ...base, NODE_ENV: 'production', EMAIL_PROVIDER: 'mock', BREVO_API_KEY: key });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/EMAIL_PROVIDER/);
+    expect(message).not.toContain(key);
   });
 });

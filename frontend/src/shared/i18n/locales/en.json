@@ -89,7 +89,10 @@
     "MARKET_DATA_UNAVAILABLE": "Market data is temporarily unavailable.",
     "SOURCE_UNAVAILABLE": "This data is temporarily unavailable.",
     "SUBSCRIPTION_LIMIT_REACHED": "The limit of simultaneous chart subscriptions was reached.",
-    "UNKNOWN": "Something went wrong, please try again."
+    "UNKNOWN": "Something went wrong, please try again.",
+    "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
+    "EMAIL_ALREADY_VERIFIED": "This email is already verified.",
+    "EMAIL_UNAVAILABLE": "Sending email is not enabled right now."
   },
   "validation": {
     "REQUIRED": "This field is required.",
@@ -132,7 +135,8 @@
       "submit": "Log in",
       "noAccount": "Don't have an account?",
       "toRegister": "Sign up",
-      "subtitle": "Welcome back."
+      "subtitle": "Welcome back.",
+      "forgot": "Forgot password?"
     },
     "register": {
       "title": "Create account",
@@ -151,11 +155,41 @@
       "feature2": "A watchlist synced across your devices",
       "feature3": "Instant price alerts when a level is reached"
     },
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
     "placeholders": {
       "email": "you@example.com",
       "displayName": "Jane Doe",
       "password": "At least 8 characters, with a letter and a number",
       "confirmPassword": "Repeat your password"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "subtitle": "Enter your email and we will send you a link to reset your password.",
+      "submit": "Send link",
+      "sent": "If this email has an account, we have sent a link to reset the password.",
+      "toLogin": "Back to log in"
+    },
+    "reset": {
+      "title": "Reset password",
+      "subtitle": "Choose a new password for your account.",
+      "submit": "Reset password",
+      "success": "Password reset. Log in with your new password.",
+      "resendLink": "Send a new link"
+    },
+    "verify": {
+      "title": "Verify email",
+      "loading": "Verifying your email…",
+      "success": "Email verified.",
+      "toHome": "Go to the home page",
+      "toAccount": "Go to your account",
+      "resend": "Resend verification email",
+      "resent": "A new verification email was sent.",
+      "bannerText": "Your email is not verified.",
+      "bannerResend": "Resend email",
+      "bannerDismiss": "Dismiss"
     }
   },
   "account": {
@@ -182,6 +216,12 @@
       "saved": "Preferences saved.",
       "localeVi": "Vietnamese",
       "localeEn": "English"
+    },
+    "email": {
+      "status": "Email status",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "resend": "Resend verification email"
     }
   },
   "dashboard": {

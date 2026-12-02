@@ -7,10 +7,11 @@ export const DEMO_PASSWORD = 'Demo@123456';
 /** Idempotent demo data (docs/DATABASE.md §6). Touches only the demo user's rows. */
 export async function seedDemo(prisma: PrismaClient): Promise<void> {
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
+  const now = new Date(); // the demo address is verified (Phase 7c3)
   const user = await prisma.user.upsert({
     where: { email: DEMO_EMAIL },
-    update: { passwordHash, displayName: 'Demo User', role: 'user' },
-    create: { email: DEMO_EMAIL, passwordHash, displayName: 'Demo User', role: 'user' },
+    update: { passwordHash, displayName: 'Demo User', role: 'user', emailVerifiedAt: now },
+    create: { email: DEMO_EMAIL, passwordHash, displayName: 'Demo User', role: 'user', emailVerifiedAt: now },
   });
   await prisma.userSettings.upsert({
     where: { userId: user.id },

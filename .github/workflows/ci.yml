@@ -39,6 +39,10 @@ jobs:
       # Phase 7c2: CI never calls Google (mock identity provider, fake state secret).
       AUTH_GOOGLE_PROVIDER: mock
       OAUTH_STATE_SECRET: ci only - fake oauth state secret value
+      # Phase 7c3: CI never calls Brevo (mock email provider).
+      EMAIL_PROVIDER: mock
+      APP_PUBLIC_URL: http://localhost:3100
+      EMAIL_RATE_LIMIT_PER_MINUTE: '5'
     steps:
       - uses: actions/checkout@v4
 

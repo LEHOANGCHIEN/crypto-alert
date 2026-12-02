@@ -263,7 +263,7 @@ test('AC-OAUTH-05 provider off hides the button and refuses start', async ({ pag
 
   await setGoogleEnabled(request, false);
   const providers = await request.get('/api/v1/auth/providers');
-  expect(await providers.json()).toEqual({ success: true, data: { google: false } });
+  expect(await providers.json()).toEqual({ success: true, data: { google: false, email: true } });
   for (const path of ['/login', '/register']) {
     const answered = page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/providers'));
     await page.goto(path);

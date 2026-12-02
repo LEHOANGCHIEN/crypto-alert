@@ -1,4 +1,4 @@
-import { EmailField, OptionalEnum, PasswordField, IsTimezone, TextField } from '../../../common/validators';
+import { EmailField, EmailTokenField, OptionalEnum, PasswordField, IsTimezone, TextField } from '../../../common/validators';
 import { IsDefined, IsNotEmpty, IsString } from 'class-validator';
 
 export class RegisterDto {
@@ -19,6 +19,22 @@ export class LoginDto {
 /** `POST /auth/set-password`: same `newPassword` rules as change-password (API.md §3.1). */
 export class SetPasswordDto {
   @PasswordField() newPassword!: string;
+}
+
+/** `POST /auth/forgot-password` */
+export class ForgotPasswordDto {
+  @EmailField() email!: string;
+}
+
+/** `POST /auth/reset-password`: same `newPassword` rules as change-password. */
+export class ResetPasswordDto {
+  @EmailTokenField() token!: string;
+  @PasswordField() newPassword!: string;
+}
+
+/** `POST /auth/verify-email` */
+export class VerifyEmailDto {
+  @EmailTokenField() token!: string;
 }
 
 export class ChangePasswordDto {

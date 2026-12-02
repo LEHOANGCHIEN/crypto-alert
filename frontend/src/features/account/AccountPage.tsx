@@ -4,12 +4,15 @@ import { ApiError } from '../../shared/api/http';
 import type { Locale, Theme } from '../../shared/api/types';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
+import { PasswordInput } from '../../shared/ui/PasswordInput';
 import { toast } from '../../shared/ui/toast';
 import { useForm } from '../../shared/ui/useForm';
 import { validateConfirm, validateDisplayName, validatePassword, validateRequired, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { usePreferenceActions } from '../../app/usePreferenceActions';
+import { useProviders } from '../../shared/auth/useProviders';
+import { useResendVerification } from '../../shared/auth/useResendVerification';
 
 const timezoneOptions = (current: string) =>
   [...new Set(['UTC', 'Asia/Ho_Chi_Minh', current, ...Intl.supportedValuesOf('timeZone')])].sort();
@@ -42,6 +45,7 @@ function ProfileForm() {
     <form noValidate onSubmit={onSubmit} data-testid="profile-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 className="text-section font-semibold">{t('account.profile.title')}</h2>
       <FormField name="email" label={t('fields.email')} value={user.email} readOnly />
+      <EmailStatus />
       <Identities />
       <FormField name="displayName" label={t('fields.displayName')} value={form.values.displayName} error={issueText(t, form.issueOf('displayName'))} onChange={(e) => form.setValue('displayName', e.target.value)} onBlur={() => form.blur('displayName')} />
       <Button type="submit" disabled={busy} data-testid="save-profile" className="self-start">
@@ -91,9 +95,9 @@ function PasswordForm() {
   return (
     <form noValidate onSubmit={onSubmit} data-testid="password-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 className="text-section font-semibold">{t('account.password.title')}</h2>
-      <FormField name="currentPassword" type="password" autoComplete="current-password" label={t('fields.currentPassword')} value={form.values.currentPassword} error={wrongCurrent ? t('errors.WRONG_CURRENT_PASSWORD') : issueText(t, form.issueOf('currentPassword'))} onChange={(e) => { setWrongCurrent(false); form.setValue('currentPassword', e.target.value); }} onBlur={() => form.blur('currentPassword')} />
-      <FormField name="newPassword" type="password" autoComplete="new-password" label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
-      <FormField name="confirmPassword" type="password" autoComplete="new-password" label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
+      <PasswordInput name="currentPassword" autoComplete="current-password" label={t('fields.currentPassword')} value={form.values.currentPassword} error={wrongCurrent ? t('errors.WRONG_CURRENT_PASSWORD') : issueText(t, form.issueOf('currentPassword'))} onChange={(e) => { setWrongCurrent(false); form.setValue('currentPassword', e.target.value); }} onBlur={() => form.blur('currentPassword')} />
+      <PasswordInput name="newPassword" autoComplete="new-password" label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
+      <PasswordInput name="confirmPassword" autoComplete="new-password" label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
       <Button type="submit" disabled={busy} data-testid="save-password" className="self-start">
         {t('account.password.submit')}
       </Button>
@@ -135,12 +139,33 @@ function SetPasswordForm() {
     <form noValidate onSubmit={onSubmit} data-testid="set-password-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 className="text-section font-semibold">{t('account.password.setTitle')}</h2>
       <p className="text-body text-text-muted">{t('account.password.setHint')}</p>
-      <FormField name="newPassword" type="password" autoComplete="new-password" label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
-      <FormField name="confirmPassword" type="password" autoComplete="new-password" label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
+      <PasswordInput name="newPassword" autoComplete="new-password" label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
+      <PasswordInput name="confirmPassword" autoComplete="new-password" label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
       <Button type="submit" disabled={busy} data-testid="save-set-password" className="self-start">
         {t('account.password.setSubmit')}
       </Button>
     </form>
+  );
+}
+
+/** Verified / not verified next to the read-only email, with "Resend" while unverified and account email is on (Phase 7c3). */
+function EmailStatus() {
+  const { t } = useTranslation();
+  const verified = useAuth((s) => s.user)!.emailVerified;
+  const providers = useProviders();
+  const resend = useResendVerification();
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-body text-text-muted">
+      <span>{t('account.email.status')}:</span>
+      <span data-testid="email-verified-status" data-verified={String(verified)} className="text-text">
+        {verified ? t('account.email.verified') : t('account.email.unverified')}
+      </span>
+      {!verified && providers.data?.email && (
+        <Button type="button" variant="secondary" onClick={() => void resend.resend()} disabled={resend.busy} data-testid="email-resend">
+          {t('account.email.resend')}
+        </Button>
+      )}
+    </div>
   );
 }
 

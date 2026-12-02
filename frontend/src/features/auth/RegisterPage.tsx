@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/api/http';
 import type { Locale } from '../../shared/api/types';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
+import { PasswordInput } from '../../shared/ui/PasswordInput';
 import { useForm } from '../../shared/ui/useForm';
 import { useTheme } from '../../shared/theme/ThemeProvider';
 import { validateConfirm, validateDisplayName, validateEmail, validatePassword, type Issue } from '../../shared/validation/rules';
@@ -69,8 +70,8 @@ export function RegisterPage() {
         )}
         <FormField size="lg" name="email" type="email" autoComplete="email" placeholder={t('auth.placeholders.email')} label={t('fields.email')} value={form.values.email} error={issueText(t, form.issueOf('email'))} onChange={(e) => form.setValue('email', e.target.value)} onBlur={() => form.blur('email')} />
         <FormField size="lg" name="displayName" autoComplete="nickname" placeholder={t('auth.placeholders.displayName')} label={t('fields.displayName')} value={form.values.displayName} error={issueText(t, form.issueOf('displayName'))} onChange={(e) => form.setValue('displayName', e.target.value)} onBlur={() => form.blur('displayName')} />
-        <FormField size="lg" name="password" type="password" autoComplete="new-password" placeholder={t('auth.placeholders.password')} label={t('fields.password')} value={form.values.password} error={issueText(t, form.issueOf('password'))} onChange={(e) => form.setValue('password', e.target.value)} onBlur={() => form.blur('password')} />
-        <FormField size="lg" name="confirmPassword" type="password" autoComplete="new-password" placeholder={t('auth.placeholders.confirmPassword')} label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
+        <PasswordInput size="lg" name="password" autoComplete="new-password" placeholder={t('auth.placeholders.password')} label={t('fields.password')} value={form.values.password} error={issueText(t, form.issueOf('password'))} onChange={(e) => form.setValue('password', e.target.value)} onBlur={() => form.blur('password')} />
+        <PasswordInput size="lg" name="confirmPassword" autoComplete="new-password" placeholder={t('auth.placeholders.confirmPassword')} label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
         <Button size="lg" type="submit" disabled={busy} data-testid="submit-register">
           {t('auth.register.submit')}
         </Button>
