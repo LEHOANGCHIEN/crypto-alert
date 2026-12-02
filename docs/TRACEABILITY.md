@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 135 ACs · passing 133 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7c3-email)
+**Summary:** 136 ACs · passing 134 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7c3-email)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -23,6 +23,7 @@
 | AC-AUTH-08 | 1 | core/auth.spec.ts | AC-AUTH-08 protected route redirects to login | passing | |
 | AC-AUTH-09 | 1 | core/auth.spec.ts | AC-AUTH-09 no password hash in responses | passing | |
 | AC-AUTH-10 | 1 | core/auth.spec.ts | AC-AUTH-10 login rate limit | passing | |
+| AC-AUTH-11 | 7c3 | core/auth.spec.ts | AC-AUTH-11 show/hide password button | passing | login (type switch keeps value + caret, aria-label, Enter submits), register (fields independent), reset-password, account change-password and Google-only set-password, 390 px hit area ≥ 44 |
 | AC-OAUTH-01 | 7c2 | core/oauth.spec.ts | AC-OAUTH-01 continue with Google creates an account and returns to the requested page | passing | button on /login and /register (`google-button`, `svg[data-icon=google]`, vi label); guest /alerts → /login → Google (mock) → back on /alerts, header name, `/users/me` `hasPassword:false` `identities:["google"]`, final URL without query/hash/code/token, reload keeps the session. Integration: oauth.int-spec.ts (new user, displayName fallbacks, refresh rotation + grace window unchanged) |
 | AC-OAUTH-02 | 7c2 | core/oauth.spec.ts | AC-OAUTH-02 verified email links to the existing account, unverified is refused | passing | demo email in another letter case → same id, 3 alerts + 3 watchlist items intact, `hasPassword:true`, `identities:["google"]`; same sub + other email → still demo; unverified unknown email → vi message, no cookie, register with that email still 201; unverified demo email → not linked (`identities:[]`), password login unchanged. Integration: link/rollback/race, takeover mitigation (earlier password sessions revoked on the first link only) |
 | AC-OAUTH-03 | 7c2 | core/oauth.spec.ts | AC-OAUTH-03 state, cookie, returnTo and rate-limit protections | passing | cookie flags (HttpOnly, SameSite=Lax, Path, Max-Age ≤ 600) and cleared by the callback; wrong state, no cookie, fail-next → vi message, no refresh cookie; `returnTo` https://evil.example and //evil.example end on `/` of the app; 5 starts ok, 6th → `/login?error=RATE_LIMITED` + vi message. Unit: id-token, state-cookie, return-to, google.provider; integration: state/signature/expiry/replay/log checks |

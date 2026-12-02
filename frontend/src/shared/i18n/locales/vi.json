@@ -155,6 +155,10 @@
       "feature2": "Danh sách theo dõi đồng bộ trên mọi thiết bị",
       "feature3": "Cảnh báo giá tức thì khi chạm mức bạn đặt"
     },
+    "password": {
+      "show": "Hiện mật khẩu",
+      "hide": "Ẩn mật khẩu"
+    },
     "placeholders": {
       "email": "ban@example.com",
       "displayName": "Nguyễn Văn A",

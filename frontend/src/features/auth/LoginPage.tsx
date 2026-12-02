@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../shared/api/http';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
+import { PasswordInput } from '../../shared/ui/PasswordInput';
 import { useForm } from '../../shared/ui/useForm';
 import { validateEmail, validateRequired, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
@@ -71,7 +72,7 @@ export function LoginPage() {
           </p>
         )}
         <FormField size="lg" name="email" type="email" autoComplete="email" placeholder={t('auth.placeholders.email')} label={t('fields.email')} value={form.values.email} error={issueText(t, form.issueOf('email'))} onChange={(e) => form.setValue('email', e.target.value)} onBlur={() => form.blur('email')} />
-        <FormField size="lg" name="password" type="password" autoComplete="current-password" label={t('fields.password')} value={form.values.password} error={issueText(t, form.issueOf('password'))} onChange={(e) => form.setValue('password', e.target.value)} onBlur={() => form.blur('password')} />
+        <PasswordInput size="lg" name="password" autoComplete="current-password" label={t('fields.password')} value={form.values.password} error={issueText(t, form.issueOf('password'))} onChange={(e) => form.setValue('password', e.target.value)} onBlur={() => form.blur('password')} />
         {providers.data?.email && (
           <div className="-mt-2 text-right">
             <Link to="/forgot-password" data-testid="forgot-password-link" className="text-meta text-accent underline">

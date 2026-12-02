@@ -155,6 +155,10 @@
       "feature2": "A watchlist synced across your devices",
       "feature3": "Instant price alerts when a level is reached"
     },
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
     "placeholders": {
       "email": "you@example.com",
       "displayName": "Jane Doe",

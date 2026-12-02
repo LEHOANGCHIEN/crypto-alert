@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { appToast } from '../../helpers/toast';
+import { nextGoogleIdentity, googleSignIn } from '../../helpers/oauth';
 import { DEMO, NEW_USER, VI, loginViaUi, logoutViaUi, registerViaUi } from '../../helpers/auth';
 
 test.beforeEach(async ({ request }) => resetApp(request));
@@ -174,4 +175,70 @@ test('AC-AUTH-10 login rate limit', async ({ page }) => {
   await page.getByTestId('submit-login').click();
   await expect(page.getByTestId('form-error')).toHaveText(VI.RATE_LIMITED);
   await expect(page.getByTestId('user-menu')).toHaveCount(0);
+});
+
+test('AC-AUTH-11 show/hide password button', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const toggleOf = (name: string) => page.getByTestId(`field-${name}`).locator('xpath=following-sibling::button[@data-testid="password-toggle"]');
+
+  // /login: type switch keeps the value and the caret, toggles back, Enter still submits
+  await page.goto('/login');
+  const password = page.getByTestId('field-password');
+  const toggle = toggleOf('password');
+  await expect(toggle).toHaveAttribute('type', 'button');
+  await expect(toggle).toHaveAttribute('aria-label', 'Hiện mật khẩu');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await password.fill('Secret123');
+  await password.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 3));
+  await toggle.click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('Secret123');
+  await expect(toggle).toHaveAttribute('aria-label', 'Ẩn mật khẩu');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(await password.evaluate((el: HTMLInputElement) => el.selectionStart)).toBe(3);
+  await toggle.click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(password).toHaveValue('Secret123');
+  await page.getByTestId('field-email').fill(DEMO.email);
+  await password.fill(DEMO.password);
+  await password.press('Enter');
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+
+  // /register: two fields toggle independently
+  await logoutViaUi(page);
+  await page.goto('/register');
+  await toggleOf('password').click();
+  await expect(page.getByTestId('field-password')).toHaveAttribute('type', 'text');
+  await expect(page.getByTestId('field-confirmPassword')).toHaveAttribute('type', 'password');
+
+  // /reset-password: new + confirm
+  await page.goto('/reset-password#token=' + 'A'.repeat(43));
+  await expect(page.getByTestId('password-toggle')).toHaveCount(2);
+  await toggleOf('confirmPassword').click();
+  await expect(page.getByTestId('field-confirmPassword')).toHaveAttribute('type', 'text');
+  await expect(page.getByTestId('field-newPassword')).toHaveAttribute('type', 'password');
+
+  // /account: change-password form (current / new / confirm)
+  await loginViaUi(page);
+  await page.goto('/account');
+  await expect(page.getByTestId('password-form').getByTestId('password-toggle')).toHaveCount(3);
+  await toggleOf('currentPassword').click();
+  await expect(page.getByTestId('field-currentPassword')).toHaveAttribute('type', 'text');
+  await expect(page.getByTestId('field-newPassword')).toHaveAttribute('type', 'password');
+
+  // /account: set-password form of a Google-only account (mock identity provider), new + confirm
+  await logoutViaUi(page);
+  await nextGoogleIdentity(request, { sub: 'g-au11', email: 'au11.google@gmail.com', emailVerified: true, name: 'Au Eleven' });
+  await googleSignIn(page);
+  await page.goto('/account');
+  await expect(page.getByTestId('set-password-form').getByTestId('password-toggle')).toHaveCount(2);
+  await toggleOf('newPassword').click();
+  await expect(page.getByTestId('field-newPassword')).toHaveAttribute('type', 'text');
+  await expect(page.getByTestId('field-confirmPassword')).toHaveAttribute('type', 'password');
+
+  // below 1024 px the hit area is at least 44 x 44
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await toggleOf('confirmPassword').boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
 });

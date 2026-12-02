@@ -5,7 +5,7 @@ import { ApiError, request } from '../../shared/api/http';
 import { useAuth } from '../../shared/auth/auth.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { Button } from '../../shared/ui/Button';
-import { FormField } from '../../shared/ui/FormField';
+import { PasswordInput } from '../../shared/ui/PasswordInput';
 import { toast } from '../../shared/ui/toast';
 import { useForm } from '../../shared/ui/useForm';
 import { validateConfirm, validatePassword, type Issue } from '../../shared/validation/rules';
@@ -70,8 +70,8 @@ export function ResetPasswordPage() {
               {errorText(t, formError.err)}
             </p>
           )}
-          <FormField size="lg" name="newPassword" type="password" autoComplete="new-password" placeholder={t('auth.placeholders.password')} label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
-          <FormField size="lg" name="confirmPassword" type="password" autoComplete="new-password" placeholder={t('auth.placeholders.confirmPassword')} label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
+          <PasswordInput size="lg" name="newPassword" autoComplete="new-password" placeholder={t('auth.placeholders.password')} label={t('fields.newPassword')} value={form.values.newPassword} error={issueText(t, form.issueOf('newPassword'))} onChange={(e) => form.setValue('newPassword', e.target.value)} onBlur={() => form.blur('newPassword')} />
+          <PasswordInput size="lg" name="confirmPassword" autoComplete="new-password" placeholder={t('auth.placeholders.confirmPassword')} label={t('fields.confirmPassword')} value={form.values.confirmPassword} error={issueText(t, form.issueOf('confirmPassword'))} onChange={(e) => form.setValue('confirmPassword', e.target.value)} onBlur={() => form.blur('confirmPassword')} />
           <Button size="lg" type="submit" disabled={busy} data-testid="reset-submit">
             {t('auth.reset.submit')}
           </Button>
