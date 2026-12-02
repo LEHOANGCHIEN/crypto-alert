@@ -426,7 +426,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 | ADR-17 | 2026-11-28 · Market-wide data cached in Postgres, refreshed by @nestjs/schedule jobs; own market-cap history from 30-min snapshots | CoinGecko Demo has 10k calls/month and no global history endpoint | Market-cap chart starts at first deploy; ranges 1D/1W/1M/All |
 | ADR-18 | 2026-12-01 · Google sign-in via server-side authorization code + PKCE, ID token from the token endpoint over TLS, auto-link on verified email | Owner request; no new dependency | Mock provider in tests. The ID token is received directly from Google's token endpoint over TLS, so only its payload is decoded and checked (OIDC Core §3.1.3.7) and no JWKS fetch exists. **Residual risk — closed in 7c3 (ADR-19):** registration did not verify email ownership, so someone who pre-registered a victim's email would still know that password after the victim's first Google link; since 7c3 an account whose email was never verified loses its password and all sessions when Google is linked to it |
 
-| ADR-19 | 2026-12-02 · Account email via Brevo HTTPS API, hashed single-use tokens in the URL fragment, soft verification, unverified-account Google link clears the password | Railway blocks SMTP; owner request | Mock provider in tests |
+| ADR-19 | 2026-12-02 · Account email via Brevo HTTPS API, hashed single-use tokens in the URL fragment, soft verification, unverified-account Google link clears the password | Railway blocks SMTP; owner request | Mock provider in tests. Token issuance runs after the response, so forgot-password timing does not depend on account existence |
 
 ## 13. Future extensions (NOT to be built now)
 

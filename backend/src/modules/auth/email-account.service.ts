@@ -20,7 +20,7 @@ export class EmailAccountService {
   ) {}
 
   /**
-   * Same `200 null` for an existing, a Google-only and an unknown address. The token row is written here; the send runs after
+   * Same `200 null` for an existing, a Google-only and an unknown address. Token issuance and the send both run after
    * the response (EmailService.queue), so neither the answer nor its timing depends on Brevo.
    */
   async forgotPassword(email: string): Promise<null> {
@@ -28,12 +28,15 @@ export class EmailAccountService {
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, settings: { select: { locale: true } } } });
     if (!user) return null;
     if (this.mail.acquireWindow(`reset:${email}`) > 0) return null; // asked less than 60 s ago: same answer, no second email
-    try {
-      const token = await this.tokens.issue(user.id, 'RESET_PASSWORD');
-      this.mail.queue({ userId: user.id, to: email, displayName: user.displayName, locale: (user.settings?.locale ?? 'vi') as EmailLocale, purpose: 'RESET_PASSWORD', token });
-    } catch {
-      this.log.error(JSON.stringify({ purpose: 'RESET_PASSWORD', userId: user.id, result: 'issue_failed' }));
-    }
+    const locale = (user.settings?.locale ?? 'vi') as EmailLocale;
+    void (async () => {
+      try {
+        const token = await this.tokens.issue(user.id, 'RESET_PASSWORD');
+        this.mail.queue({ userId: user.id, to: email, displayName: user.displayName, locale, purpose: 'RESET_PASSWORD', token });
+      } catch {
+        this.log.error(JSON.stringify({ purpose: 'RESET_PASSWORD', userId: user.id, result: 'issue_failed' }));
+      }
+    })();
     return null;
   }
 
