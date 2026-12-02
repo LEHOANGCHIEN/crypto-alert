@@ -35,40 +35,6 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
       el.scrollTop = 0;
       return;
     }
-    // Lazy pages may still be loading when the hash is applied: retry for up to 3 s while the layout settles.
-    // Stops at the first user scroll gesture or at the next navigation.
-    const apply = () => document.getElementById(id)?.scrollIntoView();
-    apply();
-    let tries = 0;
-    const timer = window.setInterval(() => {
-      apply();
-      if (++tries >= 30) window.clearInterval(timer);
-    }, 100);
-    const stop = () => window.clearInterval(timer);
-    el.addEventListener('wheel', stop, { passive: true, once: true });
-    el.addEventListener('touchstart', stop, { passive: true, once: true });
-    return () => {
-      stop();
-      el.removeEventListener('wheel', stop);
-      el.removeEventListener('touchstart', stop);
-    };
-  }, [containerRef]);
-
-  // useEffect (not layout): the container ref of the parent is attached only after children's layout effects ran (first mount).
-  useEffect(() => {
-    const el = containerRef.current;
-    currentKey.current = location.key;
-    if (!el) return;
-    const saved = positions.current.get(location.key);
-    if (navType === 'POP' && saved !== undefined) {
-      el.scrollTop = saved;
-      return;
-    }
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (!id) {
-      el.scrollTop = 0;
-      return;
-    }
     // Lazy pages may still be loading when the hash is applied: retry while the layout settles (cancelled on the next navigation).
     const apply = () => document.getElementById(id)?.scrollIntoView();
     apply();
