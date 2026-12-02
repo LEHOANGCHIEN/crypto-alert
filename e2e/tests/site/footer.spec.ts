@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 
 const TITLE = 'Xây dựng ứng dụng web theo dõi thị trường tiền mã hóa với biểu đồ kỹ thuật thời gian thực và cảnh báo giá';
 
@@ -19,7 +20,7 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
   await expect(page.getByTestId('footer-col-products')).toBeVisible();
   await expect(page.getByTestId('footer-close')).toHaveCount(0); // no close button any more
 
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByTestId('footer-title')).toHaveText(TITLE_EN);
   await expect(page.getByTestId('footer-disclaimer')).toHaveText('Information is for reference only and is not investment advice.');
@@ -51,9 +52,9 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
     expect(box.width).toBeGreaterThanOrEqual(32);
     expect(box.height).toBeGreaterThanOrEqual(32);
   }
-  await page.getByTestId('lang-vi').click();
+  await setLanguage(page, 'vi');
   await expect(page.getByTestId('footer-social-github')).toHaveAttribute('aria-label', 'GitHub của Lê Hoàng Chiến');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
 
   // /contact lists the same 7 links with icon + label.
   await page.goto('/contact');

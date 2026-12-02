@@ -16,15 +16,16 @@ async function openProducts(page: Page) {
 test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Site header (64 px): logo → `/`, search button, Products menu, language, theme, Login/Register.
+  // Site header (72 px): logo → `/`, search button, Products menu, one language toggle, Settings icon, Login/Register (no theme toggle).
   await page.goto('/');
   const header = page.getByTestId('site-header');
   await expect(header).toBeVisible();
-  expect(Math.round((await header.boundingBox())!.height)).toBe(64);
+  expect(Math.round((await header.boundingBox())!.height)).toBe(72);
   await expect(page.getByTestId('logo')).toHaveAttribute('href', '/');
   await expect(page.getByTestId('search-trigger')).toHaveText('Tìm kiếm (Ctrl+K)');
-  await expect(page.getByTestId('lang-switcher')).toBeVisible();
-  await expect(page.getByTestId('theme-toggle')).toBeVisible();
+  await expect(page.getByTestId('lang-toggle')).toBeVisible();
+  await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
   await expect(header.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
 
   // Guest header on a phone (390×844): Login and Register stay visible and nothing overflows (site-shell included).
@@ -41,7 +42,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(products).not.toHaveAttribute('aria-current', 'page'); // home is not inside this section
   const panel = await openProducts(page);
   await expect(page.getByTestId('nav-chart-label')).toHaveText('Siêu biểu đồ');
-  await expect(page.getByTestId('nav-overview-label')).toHaveText('Tổng quan coin');
+  await expect(page.getByTestId('nav-watchlist-label')).toHaveText('Danh sách theo dõi');
   await expect(page.getByTestId('nav-alerts-label')).toHaveText('Cảnh báo giá');
   await expect(page.getByTestId('nav-notifications-label')).toHaveText('Thông báo');
   // 7b: Products also lists Screener and Heatmap (4 → 6 items).
@@ -53,16 +54,16 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(panel.locator('a svg')).toHaveCount(6);
   await expect(page.getByTestId('nav-chart')).toContainText('Biểu đồ nến toàn màn hình');
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/BTCUSDT');
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/BTCUSDT');
+  await expect(page.getByTestId('nav-watchlist')).toHaveAttribute('href', '/watchlist');
   await expect(page.getByTestId('nav-alerts')).toHaveAttribute('href', '/alerts');
   await expect(page.getByTestId('nav-notifications')).toHaveAttribute('href', '/notifications');
   // 7b: the Markets menu lists Crypto overview, Screener and Heatmap.
   await page.keyboard.press('Escape');
   await page.getByTestId('nav-markets').click();
   const markets = page.getByTestId('nav-markets-panel');
-  await expect(markets.locator('a')).toHaveCount(3);
+  await expect(markets.locator('a')).toHaveCount(4);
   await expect(page.getByTestId('nav-markets-crypto-label')).toHaveText('Tổng quan crypto');
-  await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto');
+  await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto#overview');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   // Keyboard reachable: focus the trigger, Enter opens the panel with focusable links.
@@ -78,7 +79,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await products.hover();
   await expect(panel).toBeVisible();
 
-  // Last opened symbol: Supercharts and Coin overview follow it. Chart page → click ETHUSDT → back home via the logo.
+  // Last opened symbol: Supercharts follows it. Chart page → click ETHUSDT → back home via the logo.
   await page.goto('/chart/BTCUSDT');
   await expect(page.getByTestId('chart-root')).toHaveAttribute('data-candle-count', '1000');
   await page.getByTestId('market-row-ETHUSDT').click();
@@ -87,7 +88,6 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page).toHaveURL(/:\/\/[^/]+\/$/);
   await openProducts(page);
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/ETHUSDT');
 
   // An unknown pair is not remembered.
   await page.goto('/chart/FAKEUSDT');
@@ -99,7 +99,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   // The memory survives a reload (localStorage).
   await page.reload();
   await openProducts(page);
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('href', '/symbols/ETHUSDT');
+  await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
 
   // Guest: Notifications goes to /login; Alerts goes to /login and comes back after login (return-to).
   await page.getByTestId('nav-notifications').click();
@@ -121,7 +121,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('nav-products')).toHaveAttribute('aria-current', 'page');
   await openProducts(page);
   await expect(page.getByTestId('nav-alerts')).toHaveAttribute('aria-current', 'page');
-  for (const id of ['chart', 'overview', 'notifications']) {
+  for (const id of ['chart', 'watchlist', 'notifications']) {
     await expect(page.getByTestId(`nav-${id}`)).not.toHaveAttribute('aria-current', 'page');
   }
   await page.getByTestId('nav-notifications').click();
@@ -135,13 +135,14 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('site-header')).toHaveCount(0); // the chart page uses the chart shell
 
   // Below 1024 px the menus move into a menu button (drawer).
-  await page.goto('/symbols/ETHUSDT');
+  await page.goto('/screener');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('nav-main')).toHaveCount(0);
   await expect(page.getByTestId('nav-menu-button')).toBeVisible();
   await page.getByTestId('nav-menu-button').click();
   await expect(page.getByTestId('nav-main')).toBeVisible();
-  await expect(page.getByTestId('nav-overview')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-screener')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-settings-drawer')).toHaveAttribute('href', '/settings');
   await page.getByTestId('nav-alerts').click();
   await expect(page).toHaveURL(/\/alerts$/);
   await expect(page.getByTestId('nav-main')).toHaveCount(0);

@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Response } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { appToast } from '../../helpers/toast';
 import { DEMO, NEW_USER, VI, loginViaUi, logoutViaUi, registerViaUi } from '../../helpers/auth';
 import { googleSignIn, nextGoogleIdentity } from '../../helpers/oauth';
@@ -191,7 +192,7 @@ test('AC-EMAIL-03 token rules: used, expired, superseded, wrong purpose, weak pa
 
 test('AC-EMAIL-04 register shows the banner, the verification link verifies once', async ({ page, request }) => {
   await page.goto('/register');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await registerViaUi(page);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('verify-email-banner')).toHaveText(new RegExp(EN_EMAIL.BANNER));

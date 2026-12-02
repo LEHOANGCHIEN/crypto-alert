@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { loginViaUi } from '../../helpers/auth';
 import { left, pushTick, viPrice, type Candle, type Ticker } from '../../helpers/market';
@@ -105,7 +106,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   await page.keyboard.press('Escape');
 
   // English: translated tabs and headline.
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('home-title')).toHaveText('See the market clearly before you decide');
   await expect(page.getByTestId('movers-tab-gainers')).toHaveText('Gainers');
   await expect(page.getByTestId('movers-tab-losers')).toHaveText('Losers');

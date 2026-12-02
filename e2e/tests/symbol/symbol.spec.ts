@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { api, parseVi, vi, waitLive } from '../../helpers/markets';
 import { oracleTechnicals, type Kline } from '../../helpers/technicals';
 import { left, pinOpenCandle, pushTick } from '../../helpers/market';
@@ -504,12 +505,12 @@ test('AC-SYM-08 sidebar and FAQ', async ({ page, request }) => {
   await expect(page.getByTestId('faq-description-lang')).toHaveText('Mô tả gốc bằng tiếng Anh');
   // English UI: always the English text, never the label (BTC has both languages).
   await openSymbol(page, 'BTCUSDT');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('faq-q-what')).toContainText('What is Bitcoin?');
   await page.getByTestId('faq-q-what').click();
   await expect(page.getByTestId('faq-a-what')).toHaveText(profile.description.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(0, 2).join(' '));
   await expect(page.getByTestId('faq-description-lang')).toHaveCount(0);
-  await page.getByTestId('lang-vi').click();
+  await setLanguage(page, 'vi');
   await expect(page.getByTestId('faq-q-what')).toContainText('Bitcoin là gì?');
 
   // Unknown values are omitted (no CoinGecko data): only the price question remains.

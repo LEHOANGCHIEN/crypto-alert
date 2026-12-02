@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { NEW_USER, loginToChart, registerToChart } from '../../helpers/auth';
 import { lastPrice, left, pushTick, upstreamStreams, viPrice } from '../../helpers/market';
 import { notificationToast } from '../../helpers/toast';
@@ -106,7 +107,7 @@ test('AC-ALERT-02 alert validation and already-met', async ({ page, request }) =
 
 test('AC-ALERT-03 above alert triggers toast within 5s', async ({ page, request }) => {
   await loginToChart(page);
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   const price = await lastPrice(request, 'BTCUSDT');
   await openAlertsTab(page);
