@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { expectPopoverMotion } from '../../helpers/nav';
 import { DEMO } from '../../helpers/auth';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 
@@ -147,4 +148,31 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page).toHaveURL(/\/alerts$/);
   await expect(page.getByTestId('nav-main')).toHaveCount(0);
   await expectNoSiteOverflow(page, '/alerts at 390');
+
+  // Animations on (7c4 review, ruling 5): the same click paths with the OS motion preference at "no preference",
+  // set before any click; the popover really animates (140 ms), and nothing else changes.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
+  const animated = await openProducts(page);
+  await expectPopoverMotion(animated);
+  await page.getByTestId('nav-screener').click();
+  await expect(page).toHaveURL(/\/screener$/);
+  await page.getByTestId('nav-markets').click();
+  await expectPopoverMotion(page.getByTestId('nav-markets-panel'));
+  await page.getByTestId('nav-markets-derivatives').click();
+  await expect(page).toHaveURL(/\/markets\/crypto#derivatives$/);
+  await expect
+    .poll(async () => {
+      const box = await page.locator('#derivatives').boundingBox();
+      return box !== null && box.y >= 0 && box.y < 900;
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId('nav-menu-button').click();
+  await expect(page.getByTestId('nav-main')).toBeVisible();
+  await page.getByTestId('nav-alerts').click();
+  await expect(page).toHaveURL(/\/alerts$/);
+  await expect(page.getByTestId('nav-main')).toHaveCount(0);
 });

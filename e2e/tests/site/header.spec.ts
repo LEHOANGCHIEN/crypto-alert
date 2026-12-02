@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { expectPopoverMotion } from '../../helpers/nav';
 import { loginViaUi } from '../../helpers/auth';
 
 test.beforeEach(async ({ request }) => resetApp(request));
@@ -86,4 +87,33 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await theme.click();
   await expect(theme).toContainText('Tối');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // Animations on (7c4 review, ruling 5): the same click paths with the OS motion preference at "no preference",
+  // set before any click; each popover really animates (140 ms).
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
+  await page.getByTestId('nav-products').click();
+  await expectPopoverMotion(page.getByTestId('nav-products-panel'));
+  await page.getByTestId('nav-heatmap').click();
+  await expect(page).toHaveURL(/\/heatmap$/);
+  await page.getByTestId('nav-markets').click();
+  await expectPopoverMotion(page.getByTestId('nav-markets-panel'));
+  await page.getByTestId('nav-markets-movers').click();
+  await expect(page).toHaveURL(/\/markets\/crypto#movers$/);
+  await page.getByTestId('user-menu').click();
+  await expectPopoverMotion(page.getByRole('menu'));
+  const animatedTheme = page.getByTestId('menu-theme');
+  await expect(animatedTheme).toContainText('Tối');
+  await animatedTheme.click();
+  await expect(animatedTheme).toContainText('Theo hệ thống');
+  await animatedTheme.click();
+  await expect(animatedTheme).toContainText('Sáng');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await animatedTheme.click();
+  await expect(animatedTheme).toContainText('Tối');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByTestId('menu-settings').click();
+  await expect(page).toHaveURL(/\/settings$/);
 });
