@@ -1,0 +1,89 @@
+import { test, expect, type Page } from '@playwright/test';
+import { resetApp } from '../../helpers/reset';
+import { loginViaUi } from '../../helpers/auth';
+
+test.beforeEach(async ({ request }) => resetApp(request));
+
+const PRODUCTS = ['/chart/BTCUSDT', '/screener', '/heatmap', '/alerts', '/watchlist', '/notifications'];
+const MARKETS = ['/markets/crypto#overview', '/markets/crypto#movers', '/markets/crypto#derivatives', '/markets/crypto#fear-greed'];
+
+const hrefs = (panel: ReturnType<Page['getByTestId']>) => panel.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+/** Number of distinct left edges among the panel's links = number of columns. */
+const columns = (panel: ReturnType<Page['getByTestId']>) =>
+  panel.locator('a').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+
+test('AC-UI-11 header menus, language toggle and account entries', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  // Header height 72 px.
+  const header = page.getByTestId('site-header');
+  await expect(header).toBeVisible();
+  expect(Math.round((await header.boundingBox())!.height)).toBe(72);
+
+  // Products: exactly six items in two columns.
+  await page.getByTestId('nav-products').click();
+  const products = page.getByTestId('nav-products-panel');
+  await expect(products).toBeVisible();
+  expect(await hrefs(products)).toEqual(PRODUCTS);
+  expect(await columns(products)).toBe(2);
+
+  // Markets: exactly four items in one column, all on /markets/crypto.
+  await page.getByTestId('nav-markets').click();
+  const markets = page.getByTestId('nav-markets-panel');
+  await expect(markets).toBeVisible();
+  expect(await hrefs(markets)).toEqual(MARKETS);
+  expect(await columns(markets)).toBe(1);
+  await expect(page.getByTestId('nav-markets-crypto-label')).toHaveText('Tổng quan crypto');
+  await expect(page.getByTestId('nav-markets-movers-label')).toHaveText('Tăng / giảm mạnh');
+  await expect(page.getByTestId('nav-markets-derivatives-label')).toHaveText('Phái sinh');
+  await expect(page.getByTestId('nav-markets-fear-greed-label')).toHaveText('Sợ hãi & Tham lam');
+
+  // No href appears in both menus.
+  expect(new Set([...PRODUCTS, ...MARKETS]).size).toBe(PRODUCTS.length + MARKETS.length);
+
+  // Markets › Derivatives lands on the section, whose top is inside the viewport.
+  await page.getByTestId('nav-markets-derivatives').click();
+  await expect(page).toHaveURL(/\/markets\/crypto#derivatives$/);
+  await expect
+    .poll(async () => {
+      const box = await page.locator('#derivatives').boundingBox();
+      return box !== null && box.y >= 0 && box.y < 900;
+    })
+    .toBe(true);
+
+  // One language toggle: VI → EN, page in English; no theme toggle in the site header.
+  await expect(header.getByTestId('lang-toggle')).toHaveCount(1);
+  await expect(page.getByTestId('lang-toggle')).toHaveText('VI');
+  await expect(page.getByTestId('lang-toggle')).toHaveAttribute('aria-label', 'Đổi ngôn ngữ sang English');
+  await page.getByTestId('lang-toggle').click();
+  await expect(page.getByTestId('lang-toggle')).toHaveText('EN');
+  await expect(page.getByTestId('lang-toggle')).toHaveAttribute('aria-label', 'Switch language to Tiếng Việt');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByTestId('search-trigger')).toHaveText('Search (Ctrl+K)');
+  await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
+
+  // Guest: a Settings icon button links to /settings.
+  await expect(page.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
+  await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-label', 'Settings');
+  await page.getByTestId('lang-toggle').click(); // back to Vietnamese for the logged-in part
+  await expect(page.getByTestId('lang-toggle')).toHaveText('VI');
+
+  // Logged in: the avatar menu has Settings and a Theme item (Light → Dark → System); no Settings icon button, no theme toggle.
+  await loginViaUi(page);
+  await expect(page.getByTestId('nav-settings')).toHaveCount(0);
+  await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
+  await page.getByTestId('user-menu').click();
+  await expect(page.getByTestId('menu-settings')).toHaveAttribute('href', '/settings');
+  const theme = page.getByTestId('menu-theme');
+  await expect(theme).toBeVisible();
+  await expect(theme).toContainText('Tối'); // first visit is dark
+  await theme.click();
+  await expect(theme).toContainText('Theo hệ thống');
+  await theme.click();
+  await expect(theme).toContainText('Sáng');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await theme.click();
+  await expect(theme).toContainText('Tối');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

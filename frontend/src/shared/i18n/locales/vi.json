@@ -24,17 +24,32 @@
     "screener": "Bộ lọc coin",
     "screenerDesc": "Lọc và sắp xếp mọi cặp USDT",
     "heatmap": "Bản đồ nhiệt",
-    "heatmapDesc": "Sơ đồ khối các coin lớn theo quy mô và biến động"
+    "heatmapDesc": "Sơ đồ khối các coin lớn theo quy mô và biến động",
+    "settings": "Cài đặt",
+    "watchlist": "Danh sách theo dõi",
+    "watchlistDesc": "Các cặp bạn theo dõi, giá cập nhật trực tiếp",
+    "movers": "Tăng / giảm mạnh",
+    "moversDesc": "Coin tăng và giảm mạnh nhất trong 24 giờ",
+    "derivatives": "Phái sinh",
+    "derivativesDesc": "Open interest, funding và thanh lý",
+    "fearGreed": "Sợ hãi & Tham lam",
+    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày"
   },
   "language": {
     "label": "Ngôn ngữ",
     "vi": "VI",
-    "en": "EN"
+    "en": "EN",
+    "switchTo": "Đổi ngôn ngữ sang {{name}}",
+    "name": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
   },
   "theme": {
     "toggle": "Đổi giao diện sáng/tối",
     "dark": "Tối",
-    "light": "Sáng"
+    "light": "Sáng",
+    "system": "Theo hệ thống"
   },
   "footer": {
     "title": "Xây dựng ứng dụng web theo dõi thị trường tiền mã hóa với biểu đồ kỹ thuật thời gian thực và cảnh báo giá",
@@ -127,7 +142,9 @@
   "menu": {
     "user": "Menu tài khoản",
     "account": "Tài khoản",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "settings": "Cài đặt",
+    "theme": "Giao diện"
   },
   "auth": {
     "login": {

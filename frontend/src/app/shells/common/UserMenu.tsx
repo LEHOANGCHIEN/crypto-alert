@@ -2,12 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../shared/auth/auth.store';
+import type { Theme } from '../../../shared/api/types';
+import { useTheme } from '../../../shared/theme/ThemeProvider';
+import { usePreferenceActions } from '../../usePreferenceActions';
 
-/** Avatar button + dropdown (account link, logout). */
-export function UserMenu() {
+/** Theme item of the avatar menu cycles Light → Dark → System (AC-UI-11, AC-THEME-02). */
+const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' };
+
+/** Avatar button + dropdown (account, settings, theme, logout). */
+export function UserMenu({ variant = 'site' }: { variant?: 'site' | 'chart' }) {
   const { t } = useTranslation();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
+  const { preference } = useTheme();
+  const { changeTheme } = usePreferenceActions();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -29,10 +37,11 @@ export function UserMenu() {
 
   if (!user) return null;
   const initial = user.displayName.trim().charAt(0).toUpperCase();
+  const itemClass = 'rounded-input px-3 py-2 text-left text-body text-text hover:bg-surface-2';
 
   return (
     <div ref={ref} className="relative flex items-center gap-2">
-      <span data-testid="user-display-name" className="hidden text-body text-text sm:inline">
+      <span data-testid="user-display-name" className="hidden text-body text-text lg:inline">
         {user.displayName}
       </span>
       <button
@@ -42,15 +51,23 @@ export function UserMenu() {
         aria-expanded={open}
         aria-label={t('menu.user')}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 w-8 items-center justify-center rounded-button bg-accent text-body font-semibold text-bg"
+        className={`flex shrink-0 items-center justify-center rounded-full bg-accent text-body font-semibold text-bg ${variant === 'chart' ? 'h-8 w-8' : 'h-avatar w-avatar'}`}
       >
         {initial}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-40 flex w-44 flex-col popover p-1">
-          <Link role="menuitem" to="/account" data-testid="menu-account" onClick={() => setOpen(false)} className="rounded-input px-3 py-2 text-body text-text hover:bg-surface-2">
+        <div role="menu" className="absolute right-0 top-full z-40 mt-1 flex w-56 flex-col popover p-1">
+          <span className="truncate px-3 py-2 text-meta font-medium text-text-faint">{user.displayName}</span>
+          <Link role="menuitem" to="/account" data-testid="menu-account" onClick={() => setOpen(false)} className={itemClass}>
             {t('menu.account')}
           </Link>
+          <Link role="menuitem" to="/settings" data-testid="menu-settings" onClick={() => setOpen(false)} className={itemClass}>
+            {t('menu.settings')}
+          </Link>
+          <button type="button" role="menuitem" data-testid="menu-theme" data-theme-pref={preference} onClick={() => changeTheme(NEXT_THEME[preference])} className={`${itemClass} flex justify-between gap-3`}>
+            <span>{t('menu.theme')}</span>
+            <span className="text-text-muted">{t(`theme.${preference}`)}</span>
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -59,7 +76,7 @@ export function UserMenu() {
               setOpen(false);
               void logout();
             }}
-            className="rounded-input px-3 py-2 text-left text-body text-text hover:bg-surface-2"
+            className={itemClass}
           >
             {t('menu.logout')}
           </button>

@@ -24,17 +24,32 @@
     "screener": "Screener",
     "screenerDesc": "Filter and sort every USDT pair",
     "heatmap": "Heatmap",
-    "heatmapDesc": "Treemap of the largest coins by size and change"
+    "heatmapDesc": "Treemap of the largest coins by size and change",
+    "settings": "Settings",
+    "watchlist": "Watchlist",
+    "watchlistDesc": "Pairs you follow, with live prices",
+    "movers": "Top gainers / losers",
+    "moversDesc": "Biggest 24h movers",
+    "derivatives": "Derivatives",
+    "derivativesDesc": "Open interest, funding and liquidations",
+    "fearGreed": "Fear & Greed",
+    "fearGreedDesc": "Market sentiment over 30 days"
   },
   "language": {
     "label": "Language",
     "vi": "VI",
-    "en": "EN"
+    "en": "EN",
+    "switchTo": "Switch language to {{name}}",
+    "name": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
   },
   "theme": {
     "toggle": "Toggle dark/light theme",
     "dark": "Dark",
-    "light": "Light"
+    "light": "Light",
+    "system": "System"
   },
   "footer": {
     "title": "Building a Web Application for Cryptocurrency Market Tracking with Real-Time Technical Charts and Price Alerts",
@@ -127,7 +142,9 @@
   "menu": {
     "user": "Account menu",
     "account": "Account",
-    "logout": "Log out"
+    "logout": "Log out",
+    "settings": "Settings",
+    "theme": "Theme"
   },
   "auth": {
     "login": {

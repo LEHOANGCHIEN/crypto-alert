@@ -7,54 +7,73 @@ import { usePreferenceActions } from '../../usePreferenceActions';
 import { UserMenu } from './UserMenu';
 import { Bell } from '../../../features/notifications';
 
-const LOCALES: Locale[] = ['vi', 'en'];
-
-/** Right side of both headers: language, theme, bell + user menu (logged in) or Login/Register (guest). */
-export function HeaderControls() {
+/**
+ * Right side of both headers: ONE language toggle (shows the current code, switches to the other language), bell + user
+ * menu (logged in) or Settings icon + Login/Register (guest). The theme toggle exists only in the chart header
+ * (`variant="chart"`); the site header changes the theme in Settings / the avatar menu (AC-UI-11).
+ */
+export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { changeLocale, changeTheme } = usePreferenceActions();
   const status = useAuth((s) => s.status);
+  const current: Locale = i18n.language === 'en' ? 'en' : 'vi';
+  const next: Locale = current === 'en' ? 'vi' : 'en';
+  const chart = variant === 'chart';
+  const sizeClass = chart ? 'h-8' : 'h-9 lg:h-nav-button';
 
   return (
     <>
-      <div data-testid="lang-switcher" role="group" aria-label={t('language.label')} className="flex gap-1">
-        {LOCALES.map((l) => (
-          <button
-            key={l}
-            type="button"
-            data-testid={`lang-${l}`}
-            aria-pressed={i18n.language === l}
-            onClick={() => changeLocale(l)}
-            className={`h-8 X{
-              i18n.language === l ? 'bg-surface-3 text-text' : 'text-text-muted hover:bg-surface-2'
-            }`}
-          >
-            {t(`language.${l}`)}
-          </button>
-        ))}
-      </div>
       <button
         type="button"
-        data-testid="theme-toggle"
-        aria-label={t('theme.toggle')}
-        title={t('theme.toggle')}
-        onClick={() => changeTheme(theme === 'dark' ? 'light' : 'dark')}
-        className="h-8 rounded-button bg-surface-2 px-2 text-meta font-medium text-text sm:px-3"
+        data-testid="lang-toggle"
+        data-lang={current}
+        aria-label={t('language.switchTo', { name: t(`language.name.${next}`) })}
+        title={t('language.switchTo', { name: t(`language.name.${next}`) })}
+        onClick={() => changeLocale(next)}
+        className={`${sizeClass} shrink-0 rounded-button px-2 text-body font-semibold text-text hover:bg-surface-2 lg:px-3`}
       >
-        {theme === 'dark' ? t('theme.dark') : t('theme.light')}
+        {t(`language.${current}`)}
       </button>
+      {chart && (
+        <button
+          type="button"
+          data-testid="theme-toggle"
+          aria-label={t('theme.toggle')}
+          title={t('theme.toggle')}
+          onClick={() => changeTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="h-8 rounded-button bg-surface-2 px-2 text-meta font-medium text-text sm:px-3"
+        >
+          {theme === 'dark' ? t('theme.dark') : t('theme.light')}
+        </button>
+      )}
       {status === 'authenticated' && <Bell />}
-      {status === 'authenticated' && <UserMenu />}
+      {status === 'authenticated' && <UserMenu variant={variant} />}
       {status === 'guest' && (
-        <nav className="flex gap-2">
-          <Link to="/login" className="h-8 whitespace-nowrap rounded-button px-2 text-section leading-8 text-text sm:px-3">
-            {t('nav.login')}
-          </Link>
-          <Link to="/register" className="h-8 whitespace-nowrap rounded-button bg-accent px-2 text-section font-medium leading-8 text-bg sm:px-3">
-            {t('nav.register')}
-          </Link>
-        </nav>
+        <>
+          {!chart && (
+            <Link
+              to="/settings"
+              data-testid="nav-settings"
+              aria-label={t('nav.settings')}
+              title={t('nav.settings')}
+              className="hidden h-nav-button w-nav-button shrink-0 items-center justify-center rounded-button text-text-muted hover:bg-surface-2 lg:flex"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+            </Link>
+          )}
+          <nav className="flex gap-1 lg:gap-2">
+            <Link to="/login" className={`${sizeClass} flex items-center whitespace-nowrap rounded-button px-2 text-body text-text hover:bg-surface-2 lg:px-4 lg:text-menu-label`}>
+              {t('nav.login')}
+            </Link>
+            <Link to="/register" className={`${sizeClass} hidden items-center whitespace-nowrap rounded-button bg-accent px-2 text-body font-medium text-bg @[19.5rem]:flex lg:flex lg:px-4 lg:text-menu-label`}>
+              {t('nav.register')}
+            </Link>
+          </nav>
+        </>
       )}
     </>
   );
