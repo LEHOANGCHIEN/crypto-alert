@@ -408,4 +408,82 @@ describe('account email (mock provider, real test DB)', () => {
       expect((await prisma.user.findUniqueOrThrow({ where: { email: DEMO.email } })).emailVerifiedAt).toBeNull();
     });
   });
+
+  describe('Google linking rules (decision 7c3 §5)', () => {
+    const nextIdentity = (i: { sub: string; email: string; emailVerified: boolean; name?: string }) => http().post('/api/v1/test/oauth/google/next-identity').send(i).expect(201);
+    async function googleSignIn() {
+      const start = await http().get('/api/v1/auth/google/start').expect(302);
+      const authorize = new URL(start.headers.location, 'http://app.test');
+      const authorized = await http().get(authorize.pathname + authorize.search).expect(302);
+      const cookie = (start.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('oauth_google='))!.split(';')[0];
+      return http().get(authorized.headers.location).set('Cookie', cookie).expect(302);
+    }
+
+    it('an UNVERIFIED account with a password: password cleared, sessions revoked, verified, Google session works', async () => {
+      const victim = await register('victim@gmail.com');
+      await nextIdentity({ sub: 'g-victim', email: 'Victim@gmail.com', emailVerified: true });
+      const res = await googleSignIn();
+      expect(res.headers.location).toBe('/');
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: victim.id }, include: { identities: true } });
+      expect(user.passwordHash).toBeNull();
+      expect(user.emailVerifiedAt).not.toBeNull();
+      expect(user.identities.map((i) => i.provider)).toEqual(['GOOGLE']);
+      expect(await prisma.refreshToken.count({ where: { userId: victim.id, revokedAt: null } })).toBe(1); // only the new Google session
+      await http().post('/api/v1/auth/refresh').set('Cookie', victim.cookie).expect(401);
+      await http().post('/api/v1/auth/login').send({ email: 'victim@gmail.com', password: 'Passw0rdX1' }).expect(401);
+      const google = (res.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('refresh_token='))!.split(';')[0];
+      const refreshed = await http().post('/api/v1/auth/refresh').set('Cookie', google).expect(200);
+      const me = await http().get('/api/v1/users/me').set('Authorization', `Bearer ${refreshed.body.data.accessToken}`).expect(200);
+      expect(me.body.data).toMatchObject({ hasPassword: false, emailVerified: true, identities: ['google'] });
+    });
+
+    it('a VERIFIED account keeps its password (the demo account)', async () => {
+      await nextIdentity({ sub: 'g-demo', email: DEMO.email, emailVerified: true });
+      await googleSignIn();
+      const demo = await prisma.user.findUniqueOrThrow({ where: { email: DEMO.email } });
+      expect(demo.passwordHash).not.toBeNull();
+      await http().post('/api/v1/auth/login').send(DEMO).expect(200);
+    });
+
+    it('a verified (by link) registered account keeps its password too', async () => {
+      const u = await register('verified.later@gmail.com');
+      await prisma.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } });
+      await nextIdentity({ sub: 'g-vl', email: 'verified.later@gmail.com', emailVerified: true });
+      await googleSignIn();
+      await http().post('/api/v1/auth/login').send({ email: 'verified.later@gmail.com', password: 'Passw0rdX1' }).expect(200);
+    });
+
+    it('a brand-new Google user is verified; an already linked identity touches nothing', async () => {
+      await nextIdentity({ sub: 'g-new', email: 'brand.new@gmail.com', emailVerified: true, name: 'Brand New' });
+      await googleSignIn();
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: 'brand.new@gmail.com' } });
+      expect(user.emailVerifiedAt).not.toBeNull();
+      const before = user.emailVerifiedAt!.getTime();
+      await nextIdentity({ sub: 'g-new', email: 'brand.new@gmail.com', emailVerified: true });
+      await googleSignIn();
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt!.getTime()).toBe(before);
+    });
+
+    it('rollback: when the identity insert fails the unverified account keeps its password, sessions and unverified state', async () => {
+      const victim = await register('rollback@gmail.com');
+      await nextIdentity({ sub: 'g-rb', email: 'rollback@gmail.com', emailVerified: true });
+      await prisma.$executeRawUnsafe(`ALTER TABLE user_identities ADD CONSTRAINT tmp_block CHECK (subject <> 'g-rb')`); // makes the insert fail
+      try {
+        const start = await http().get('/api/v1/auth/google/start').expect(302);
+        const authorize = new URL(start.headers.location, 'http://app.test');
+        const authorized = await http().get(authorize.pathname + authorize.search).expect(302);
+        const cookie = (start.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('oauth_google='))!.split(';')[0];
+        const failed = await http().get(authorized.headers.location).set('Cookie', cookie).expect(302);
+        expect(failed.headers.location).toMatch(/^\/login\?error=/);
+        expect((failed.headers['set-cookie'] as unknown as string[] | undefined)?.some((c) => c.startsWith('refresh_token=')) ?? false).toBe(false);
+      } finally {
+        await prisma.$executeRawUnsafe('ALTER TABLE user_identities DROP CONSTRAINT tmp_block');
+      }
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: victim.id } });
+      expect(user.passwordHash).not.toBeNull();
+      expect(user.emailVerifiedAt).toBeNull();
+      expect(await prisma.refreshToken.count({ where: { userId: victim.id, revokedAt: null } })).toBe(1);
+      await http().post('/api/v1/auth/refresh').set('Cookie', victim.cookie).expect(200);
+    });
+  });
 });
