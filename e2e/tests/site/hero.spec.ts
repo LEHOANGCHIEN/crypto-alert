@@ -19,7 +19,7 @@ async function headlineLines(page: Page): Promise<string[]> {
       lines.set(top, [...(lines.get(top) ?? []), word]);
       offset += word.length + 1;
     }
-    return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, words]) => words.join(' ').replace(/ /g, ' '));
+    return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, words]) => words.join(' ').replace(/\u00a0/g, ' '));
   });
 }
 
