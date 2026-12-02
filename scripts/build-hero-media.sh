@@ -5,7 +5,7 @@
 #   SRC=/path/to/BlackMarble_2016_rotate_2160p.mp4 scripts/build-hero-media.sh
 #
 # Needs ffmpeg (libvpx-vp9, libx264, libwebp). Outputs in frontend/public/media/:
-#   hero-earth-1920.webm / .mp4   1920x1080, 24 fps, no audio   (budget 5 MB each)
+#   hero-earth-1920.webm / .mp4   1920x1080, 24 fps, no audio   (budget 5 MB WebM; 5.5 MB MP4, owner-approved exception)
 #   hero-earth-960.webm  / .mp4   960x540,   24 fps, no audio   (budget 2 MB each)
 #   hero-earth-poster.webp        first frame, 1920x1080         (budget 250 KB)
 # Rules: the clip is never shortened, sped up, below 24 fps or below the stated resolution. Quality (CRF) rises step by
@@ -26,6 +26,8 @@ mkdir -p "$OUT"
 VP9_START=34; VP9_CAP=42; X264_START=26; X264_CAP=32
 # Budgets in decimal units (5 MB = 5,000,000 bytes), the stricter reading of the decision.
 BUDGET_1920=5000000; BUDGET_960=2000000; BUDGET_POSTER=250000
+# owner-approved 2026-12-02: MP4 is the fallback source after WebM (x264 CRF cap stays 32)
+BUDGET_1920_MP4=5500000
 
 # --- 1. Crop geometry: 1400 px wide around the globe centre (x = 1220), source rows 0-588 (the top of the globe and
 # the horizon arc), then 199 px of padding on top to reach 16:9 (1400x788). The padding must be the exact colour of
@@ -90,7 +92,7 @@ fit() {
 echo "encoding the four videos in parallel ..."
 pids=()
 fit hero-earth-1920.webm encode_vp9 1920 1080 $VP9_START $VP9_CAP $BUDGET_1920 & pids+=($!)
-fit hero-earth-1920.mp4 encode_x264 1920 1080 $X264_START $X264_CAP $BUDGET_1920 & pids+=($!)
+fit hero-earth-1920.mp4 encode_x264 1920 1080 $X264_START $X264_CAP $BUDGET_1920_MP4 & pids+=($!)
 fit hero-earth-960.webm encode_vp9 960 540 $VP9_START $VP9_CAP $BUDGET_960 & pids+=($!)
 fit hero-earth-960.mp4 encode_x264 960 540 $X264_START $X264_CAP $BUDGET_960 & pids+=($!)
 failed=0

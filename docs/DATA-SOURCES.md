@@ -113,7 +113,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Item | Value |
 |---|---|
 | What | NASA SVS 30878 "Black Marble 2016 (Rotating Globe)", credit "NASA's Goddard Space Flight Center" (US government work). The home hero background |
-| Runtime calls | **None.** The source files are compressed once by `scripts/build-hero-media.sh` and the outputs are committed in `frontend/public/media/`; the app serves them itself (`/media/*`, `Cache-Control: public, max-age=31536000, immutable`). The browser never calls NASA |
+| Runtime calls | **None.** The source files are compressed once by `scripts/build-hero-media.sh` and the outputs are committed in `frontend/public/media/`; the app serves them itself (`/media/*`, `Cache-Control: public, max-age=31536000, immutable`). The browser never calls NASA Size budgets: 1920 WebM ≤ 5,000,000 B, 1920 MP4 ≤ 5,500,000 B (owner-approved 2026-12-02: MP4 is the fallback source after WebM; x264 CRF cap stays 32), 960 variants ≤ 2,000,000 B, poster ≤ 250,000 B. |
 | Attribution | Footer line "Background: NASA's Goddard Space Flight Center" → `https://svs.gsfc.nasa.gov/30878` (AC-UI-03); no NASA logo anywhere |
 
 ## 4. Binance spot (existing `MarketDataProvider`)
