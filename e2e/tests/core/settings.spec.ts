@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectHeroContentOnTop } from '../../helpers/hero';
 import { resetApp } from '../../helpers/reset';
 import { loginViaUi } from '../../helpers/auth';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
@@ -234,6 +235,7 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
   await expect(page.getByTestId('hero-video')).toHaveCount(0);
   await expect(page.locator('video')).toHaveCount(0);
   await expect(page.getByTestId('hero-poster')).toHaveAttribute('src', /^\/media\/.+\.webp$/);
+  await expectHeroContentOnTop(page); // the poster must not cover the headline and buttons either
   await page.getByTestId('nav-markets').click();
   await expect(page.getByTestId('nav-markets-panel')).toBeVisible();
   const durations = await page.evaluate(() => {

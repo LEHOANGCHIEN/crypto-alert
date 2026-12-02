@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
+import { expectHeroContentOnTop } from '../../helpers/hero';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -91,6 +92,9 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   expect(props.sources[0].type).toContain('webm');
   for (const s of props.sources) expect(new URL(s.src!, props.origin).origin).toBe(props.origin);
 
+  // Headline and buttons are painted above the video (not only "visible"), and the primary button takes a real click.
+  await expectHeroContentOnTop(page);
+
   // Playing → scrolled out of view → paused → back in view → plays again.
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
   await page.getByTestId('site-shell').evaluate((e) => (e.scrollTop = e.scrollHeight));
@@ -106,4 +110,10 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   expect((await headlineLines(page)).length).toBeLessThanOrEqual(3);
   await expect(page.getByTestId('hero-video')).toHaveAttribute('data-variant', '960');
   await expect(page.getByTestId('hero-video').locator('source').first()).toHaveAttribute('src', '/media/hero-earth-960.webm');
+  await expectHeroContentOnTop(page);
+
+  // A real click (no force) on the primary button opens the chart.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByTestId('home-open-chart').click();
+  await expect(page).toHaveURL(/\/chart\/BTCUSDT$/);
 });
