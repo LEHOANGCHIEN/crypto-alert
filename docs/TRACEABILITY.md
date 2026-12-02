@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 145 ACs · passing 143 · failing 0 · pending 2 · last CI run: see PROGRESS log (phase-7c4-ui-settings, review fixes)
+**Summary:** 145 ACs · passing 143 · failing 0 · pending 2 · last CI run: 46969150855 (phase-7c4-ui-settings, review fixes, c7461c0)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
