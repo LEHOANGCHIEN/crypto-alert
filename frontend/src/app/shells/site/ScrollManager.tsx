@@ -3,7 +3,8 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 
 /**
  * The site pages scroll inside the shell container, not the window, so React Router cannot reset the scroll itself.
- * PUSH/REPLACE: go to the top, or bring the `#hash` element into view. POP (Back/Forward): restore the position saved
+ * PUSH/REPLACE: go to the top, or bring the `#hash` element into view; a change of only the query string on the same
+ * page (a filter chip, a sort) keeps the position, otherwise every filter click would jump the page to the top. POP (Back/Forward): restore the position saved
  * for that history entry (in memory, keyed by `location.key`). Chart shell is not involved.
  */
 export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLElement | null> }) {
@@ -11,6 +12,7 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
   const navType = useNavigationType();
   const positions = useRef(new Map<string, number>());
   const currentKey = useRef(location.key);
+  const lastPath = useRef({ pathname: location.pathname, search: location.search });
 
   useEffect(() => {
     const el = containerRef.current;
@@ -24,6 +26,8 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
   useEffect(() => {
     const el = containerRef.current;
     currentKey.current = location.key;
+    const last = lastPath.current;
+    lastPath.current = { pathname: location.pathname, search: location.search };
     if (!el) return;
     const saved = positions.current.get(location.key);
     if (navType === 'POP' && saved !== undefined) {
@@ -32,7 +36,8 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
     }
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) {
-      el.scrollTop = 0;
+      const queryOnly = navType !== 'POP' && last.pathname === location.pathname && last.search !== location.search;
+      if (!queryOnly) el.scrollTop = 0;
       return;
     }
     // Lazy pages may still be loading when the hash is applied: retry while the layout settles (cancelled on the next navigation).
@@ -40,7 +45,7 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
     apply();
     const timers = [100, 300, 700].map((ms) => window.setTimeout(apply, ms));
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [containerRef, location.key, location.hash, navType]);
+  }, [containerRef, location.key, location.hash, location.pathname, location.search, navType]);
 
   return null;
 }
