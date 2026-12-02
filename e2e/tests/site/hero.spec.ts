@@ -3,6 +3,7 @@ import { resetApp } from '../../helpers/reset';
 import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { expectHeroContentOnTop } from '../../helpers/hero';
+import { chooseTheme } from '../../helpers/theme';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -64,6 +65,14 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   // The hero stays dark (hero token) in the light theme as well; pure black, the same as the media's faded bottom.
   const heroBg = await hero.evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(heroBg).toBe('rgb(0, 0, 0)');
+  // Light theme (7c4 review, ruling 9): the page turns light, the hero background and its text stay the dark values.
+  const heroText = await page.getByTestId('home-title').evaluate((e) => getComputedStyle(e).color);
+  await chooseTheme(page, 'light', '/');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 248, 250)');
+  await expect(hero).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(page.getByTestId('home-title')).toHaveCSS('color', heroText);
+  await chooseTheme(page, 'dark', '/');
+  await expect(hero).toBeVisible();
 
   // en headline: no line with a single word.
   await setLanguage(page, 'en');

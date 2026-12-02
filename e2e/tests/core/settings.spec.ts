@@ -148,6 +148,8 @@ test('AC-SET-02 font size scales the text and never overflows', async ({ page })
   expect(await fontPx(page, '[data-testid="markets-subtitle"]')).toBe('17px'); // section text 1.0625 rem
   expect(await fontPx(page, row)).toBe('15px'); // table rows 0.9375 rem
   expect(await fontPx(page, meta)).toBe('14px'); // meta 0.875 rem
+  const bodyText = '[data-testid="ranking-view-all"]'; // a `text-body` element
+  expect(await fontPx(page, bodyText)).toBe('16px'); // body text 1 rem
 
   const expected = { sm: 14, md: 16, lg: 18, xl: 20 } as const;
   for (const size of ['sm', 'lg', 'xl', 'md'] as const) {
@@ -169,6 +171,7 @@ test('AC-SET-02 font size scales the text and never overflows', async ({ page })
     await expect(page.locator(row).first()).toBeVisible();
     expect(await fontPx(page, row)).toBe(`${expected[size] * 0.9375}px`);
     expect(await fontPx(page, meta)).toBe(`${expected[size] * 0.875}px`);
+    expect(await fontPx(page, bodyText)).toBe(`${expected[size]}px`);
   }
 
   // The chart canvas resizes to its container without overflow.
@@ -278,6 +281,14 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
   await expect(page.locator('video')).toHaveCount(0);
   await expect(page.getByTestId('hero-poster')).toHaveAttribute('src', /^\/media\/.+\.webp$/);
   await expectHeroContentOnTop(page); // the poster must not cover the headline and buttons either
+  // … on a phone too (390×844), then back to the default viewport.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByTestId('hero-poster')).toBeVisible();
+  await expect(page.locator('video')).toHaveCount(0);
+  await expectHeroContentOnTop(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
   await page.getByTestId('nav-markets').click();
   await expect(page.getByTestId('nav-markets-panel')).toBeVisible();
   const durations = await page.evaluate(() => {
@@ -302,9 +313,30 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
   await expect(page.getByTestId('hero-video')).toHaveCount(0);
   await expect(page.getByTestId('hero-poster')).toBeVisible();
+  // … and the menu and skeleton durations are 0 s as well.
+  await page.getByTestId('nav-markets').click();
+  await expect(page.getByTestId('nav-markets-panel')).toBeVisible();
+  const osDurations = await menuAndSkeletonDurations(page);
+  for (const d of osDurations.menu.split(',')) expect(parseFloat(d)).toBe(0);
+  expect(parseFloat(osDurations.skeleton)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('nav-markets-panel')).toBeHidden();
 
   // Switch off and no OS preference → the video is back.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
   await expect(page.getByTestId('hero-video')).toBeVisible();
 });
+
+/** Computed open-transition duration of the Markets menu panel and animation duration of a skeleton probe. */
+function menuAndSkeletonDurations(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'skeleton';
+    document.body.append(probe);
+    const menu = getComputedStyle(document.querySelector('[data-testid="nav-markets-panel"]')!).transitionDuration;
+    const skeleton = getComputedStyle(probe).animationDuration;
+    probe.remove();
+    return { menu, skeleton };
+  });
+}
