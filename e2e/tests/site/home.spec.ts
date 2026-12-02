@@ -34,10 +34,9 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   await page.goto('/');
   await expect(page.getByTestId('page-home')).toBeVisible();
 
-  // Hero: translated headline + subline, large search field, "Open Supercharts" → /chart/BTCUSDT.
-  await expect(page.getByTestId('home-title')).toHaveText('Nhìn rõ thị trường trước khi quyết định');
-  await expect(page.getByTestId('home-hero')).toContainText('Giá thời gian thực, biểu đồ kỹ thuật');
-  await expect(page.getByTestId('home-search')).toBeVisible();
+  // Hero (full-screen, AC-SITE-07): translated headline, "Open Supercharts" → /chart/BTCUSDT; no subline, no search field (search stays in the header).
+  await expect(page.getByTestId('home-title')).toHaveText('Nắm thị trường trước khi quyết định');
+  await expect(page.getByTestId('home-search')).toHaveCount(0);
   await expect(page.getByTestId('home-open-chart')).toHaveText('Mở siêu biểu đồ');
   await expect(page.getByTestId('home-open-chart')).toHaveAttribute('href', '/chart/BTCUSDT');
 
@@ -98,16 +97,9 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   await pushTick(request, 'ETHUSDT', price);
   await expect(page.getByTestId('summary-price-ETHUSDT')).toHaveText(viPrice(price, precision('ETHUSDT')), { timeout: left(deadline) });
 
-  // The search field opens the search dialog with the typed text.
-  await page.getByTestId('home-search').fill('eth');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByTestId('search-input')).toHaveValue('eth');
-  await expect(page.getByRole('option').first()).toContainText('ETH/USDT');
-  await page.keyboard.press('Escape');
-
   // English: translated tabs and headline.
   await setLanguage(page, 'en');
-  await expect(page.getByTestId('home-title')).toHaveText('See the market clearly before you decide');
+  await expect(page.getByTestId('home-title')).toHaveText('Know the market before you decide');
   await expect(page.getByTestId('movers-tab-gainers')).toHaveText('Gainers');
   await expect(page.getByTestId('movers-tab-losers')).toHaveText('Losers');
   await expect(page.getByTestId('home-open-chart')).toHaveText('Open Supercharts');

@@ -217,3 +217,50 @@ test('AC-SET-05 number format and default timeframe', async ({ page, request }) 
   await req15;
   await expect(page.getByTestId('tf-15m')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('AC-SET-04 reduce motion stops the video and every animation', async ({ page }) => {
+  // The e2e run has the OS "reduce motion" on; start from "no preference" (switch off): the video is there.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
+  await expect(page.getByTestId('hero-video')).toBeVisible();
+  await expect(page.getByTestId('hero-poster')).toHaveCount(0);
+
+  // Switch on: no <video>, the poster image instead; menu and skeleton durations are 0 s.
+  await page.goto('/settings');
+  await page.getByTestId('settings-reduce-motion').click();
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+  await page.goto('/');
+  await expect(page.getByTestId('hero-video')).toHaveCount(0);
+  await expect(page.locator('video')).toHaveCount(0);
+  await expect(page.getByTestId('hero-poster')).toHaveAttribute('src', /^\/media\/.+\.webp$/);
+  await page.getByTestId('nav-markets').click();
+  await expect(page.getByTestId('nav-markets-panel')).toBeVisible();
+  const durations = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'skeleton';
+    document.body.append(probe);
+    const menu = getComputedStyle(document.querySelector('[data-testid="nav-markets-panel"]')!).transitionDuration;
+    const skeleton = getComputedStyle(probe).animationDuration;
+    probe.remove();
+    return { menu, skeleton };
+  });
+  for (const d of durations.menu.split(',')) expect(parseFloat(d)).toBe(0);
+  expect(parseFloat(durations.skeleton)).toBe(0);
+
+  // Switch off again, but the OS asks for reduced motion → same result, live.
+  await page.goto('/settings');
+  await page.getByTestId('settings-reduce-motion').click();
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
+  await page.goto('/');
+  await expect(page.getByTestId('hero-video')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+  await expect(page.getByTestId('hero-video')).toHaveCount(0);
+  await expect(page.getByTestId('hero-poster')).toBeVisible();
+
+  // Switch off and no OS preference → the video is back.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
+  await expect(page.getByTestId('hero-video')).toBeVisible();
+});
