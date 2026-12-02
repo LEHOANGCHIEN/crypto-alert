@@ -41,6 +41,10 @@ function serveFrontend(app: NestExpressApplication, distPath: string): void {
   const dist = resolve(process.cwd(), distPath);
   const index = resolve(dist, 'index.html');
   if (!existsSync(index)) throw new Error(`SERVE_FRONTEND=true but ${index} does not exist (run the frontend build)`);
+  // Hero media: file names carry the variant, so browsers may keep them for a year (decision 7c4 §4). A missing file is a 404, never the SPA page.
+  app.use('/media', express.static(resolve(dist, 'media'), { index: false, maxAge: '1y', immutable: true }), (_req: Request, res: Response) => {
+    res.status(404).end();
+  });
   app.use(express.static(dist, { index: false }));
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) return next();
