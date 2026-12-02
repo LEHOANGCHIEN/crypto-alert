@@ -70,6 +70,20 @@ export function accountOverGuest(guest: StoredSettings, account: Partial<UserSet
   };
 }
 
+/** Display values sent once after registering (the timezone travels in the register body). */
+export type GuestDisplayPatch = Partial<Pick<StoredSettings, 'fontSize' | 'reduceMotion' | 'numberFormat' | 'defaultInterval'>>;
+
+/** The guest's display values that differ from the defaults (they become the new account's settings), or `null`. */
+export function guestSettingsPatch(guest: StoredSettings): GuestDisplayPatch | null {
+  const d = DEFAULT_STORED_SETTINGS;
+  const patch: GuestDisplayPatch = {};
+  if (guest.fontSize !== d.fontSize) patch.fontSize = guest.fontSize;
+  if (guest.reduceMotion !== d.reduceMotion) patch.reduceMotion = guest.reduceMotion;
+  if (guest.numberFormat !== d.numberFormat) patch.numberFormat = guest.numberFormat;
+  if (guest.defaultInterval !== d.defaultInterval) patch.defaultInterval = guest.defaultInterval;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
 /** The theme actually shown: `system` follows the OS. */
 export function resolveTheme(preference: Theme, systemIsDark: boolean): 'dark' | 'light' {
   if (preference === 'system') return systemIsDark ? 'dark' : 'light';

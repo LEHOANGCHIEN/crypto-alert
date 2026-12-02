@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectHeroContentOnTop } from '../../helpers/hero';
 import { resetApp } from '../../helpers/reset';
-import { loginViaUi } from '../../helpers/auth';
+import { loginViaUi, NEW_USER, registerViaUi } from '../../helpers/auth';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { settingsSaved } from '../../helpers/theme';
 import { api, type Ticker } from '../../helpers/markets';
@@ -91,6 +91,48 @@ test('AC-SET-01 settings page: sections, immediate apply, guest persistence, acc
     await expect(p2.getByTestId('settings-timeframe-15m')).toHaveAttribute('aria-checked', 'true');
   } finally {
     await other.close();
+  }
+
+  // Registering keeps the guest's values: they become the new account's settings (7c4 review, ruling 8).
+  const guestCtx = await browser.newContext({ baseURL });
+  try {
+    const g = await guestCtx.newPage();
+    await g.goto('/settings');
+    await g.getByTestId('settings-font-lg').click();
+    await g.getByTestId('settings-reduce-motion').click();
+    await g.getByTestId('settings-number-dot_decimal').click(); // 1,234.56
+    await g.getByTestId('settings-timeframe-4h').click();
+    await g.getByTestId('settings-timezone').selectOption('UTC');
+    await expect(g.locator('html')).toHaveAttribute('data-font-size', 'lg');
+    await expect(g.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+    await expect(g.getByTestId('settings-timeframe-4h')).toHaveAttribute('aria-checked', 'true');
+
+    const registerSent = g.waitForRequest((r) => r.url().endsWith('/api/v1/auth/register') && r.method() === 'POST');
+    const saved = settingsSaved(g);
+    await registerViaUi(g);
+    expect((await registerSent).postDataJSON()).toMatchObject({ timezone: 'UTC' });
+    const res = await saved;
+    expect(res.ok()).toBe(true);
+    expect(res.request().postDataJSON()).toEqual({ fontSize: 'lg', reduceMotion: true, numberFormat: 'dot_decimal', defaultInterval: '4h' });
+    await expect(g.getByTestId('user-menu')).toBeVisible();
+    await expect(g.locator('html')).toHaveAttribute('data-font-size', 'lg'); // not reset to the defaults
+    await expect(g.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+  } finally {
+    await guestCtx.close();
+  }
+  const fresh = await browser.newContext({ baseURL });
+  try {
+    const p3 = await fresh.newPage();
+    await loginViaUi(p3, NEW_USER.email, NEW_USER.password);
+    await expect(p3.locator('html')).toHaveAttribute('data-font-size', 'lg');
+    await expect(p3.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
+    await p3.goto('/settings');
+    await expect(p3.getByTestId('settings-timezone')).toHaveValue('UTC');
+    await expect(p3.getByTestId('settings-number-dot_decimal')).toHaveAttribute('aria-checked', 'true');
+    await expect(p3.getByTestId('settings-timeframe-4h')).toHaveAttribute('aria-checked', 'true');
+    await expect(p3.getByTestId('settings-font-lg')).toHaveAttribute('aria-checked', 'true');
+  } finally {
+    await fresh.close();
   }
 });
 

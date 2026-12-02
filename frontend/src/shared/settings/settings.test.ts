@@ -4,6 +4,7 @@ import {
   DEFAULT_STORED_SETTINGS,
   effectiveNumberFormat,
   FONT_SIZE_PX,
+  guestSettingsPatch,
   parseStoredSettings,
   resolveReduceMotion,
   resolveTheme,
@@ -59,5 +60,18 @@ describe('effective values', () => {
     expect(effectiveNumberFormat(null, 'vi')).toBe('comma_decimal');
     expect(effectiveNumberFormat(null, 'en')).toBe('dot_decimal');
     expect(effectiveNumberFormat('dot_decimal', 'vi')).toBe('dot_decimal');
+  });
+});
+
+describe('guestSettingsPatch (sent once after registering)', () => {
+  it('nothing to send when the guest kept the defaults (the timezone goes in the register body)', () => {
+    expect(guestSettingsPatch(DEFAULT_STORED_SETTINGS)).toBeNull();
+    expect(guestSettingsPatch({ ...DEFAULT_STORED_SETTINGS, timezone: 'UTC' })).toBeNull();
+  });
+  it('only the display values that differ from the defaults', () => {
+    expect(guestSettingsPatch({ ...DEFAULT_STORED_SETTINGS, fontSize: 'lg' })).toEqual({ fontSize: 'lg' });
+    expect(
+      guestSettingsPatch({ fontSize: 'lg', reduceMotion: true, numberFormat: 'dot_decimal', defaultInterval: '4h', timezone: 'UTC' }),
+    ).toEqual({ fontSize: 'lg', reduceMotion: true, numberFormat: 'dot_decimal', defaultInterval: '4h' });
   });
 });

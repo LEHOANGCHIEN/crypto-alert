@@ -10,6 +10,7 @@ import { useForm } from '../../shared/ui/useForm';
 import { useTheme } from '../../shared/theme/ThemeProvider';
 import { validateConfirm, validateDisplayName, validateEmail, validatePassword, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
+import { useSettings } from '../../shared/settings/settings.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { AuthShell } from './AuthShell';
 import { GoogleButton } from './GoogleButton';
@@ -43,13 +44,14 @@ export function RegisterPage() {
     if (!form.beginSubmit()) return;
     setBusy(true);
     try {
-      // The guest's current language/theme become the new account's settings.
+      // The guest's current language/theme/timezone become the new account's settings (display values: see register()).
       await register({
         email: form.values.email.trim(),
         displayName: form.values.displayName.trim(),
         password: form.values.password,
         locale: i18n.language as Locale,
         theme,
+        timezone: useSettings.getState().timezone,
       });
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;

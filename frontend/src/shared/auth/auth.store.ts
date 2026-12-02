@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { refreshSession, request, setAccessToken, setAuthFailureHandler } from '../api/http';
 import type { AuthResult, Locale, Theme, UserMe, UserSettings } from '../api/types';
+import { guestSettingsPatch } from '../settings/settings';
+import { useSettings } from '../settings/settings.store';
 
 type Status = 'loading' | 'authenticated' | 'guest';
 
-type RegisterInput = { email: string; password: string; displayName: string; locale: Locale; theme: Theme };
+type RegisterInput = { email: string; password: string; displayName: string; locale: Locale; theme: Theme; timezone: string };
 
 type AuthState = {
   status: Status;
@@ -47,7 +49,18 @@ export const useAuth = create<AuthState>((set, get) => ({
   async register(input) {
     const r = await request<AuthResult>('POST', '/auth/register', input, { auth: false });
     setAccessToken(r.accessToken);
-    set({ status: 'authenticated', user: r.user });
+    // The guest's display values become the account's settings (AC-SET-01): applied at once (PreferencesSync keeps
+    // them instead of the defaults) and saved by one PATCH that registration never waits for and never fails on.
+    const guest = guestSettingsPatch(useSettings.getState());
+    set({ status: 'authenticated', user: guest ? { ...r.user, settings: { ...r.user.settings, ...guest } } : r.user });
+    if (guest) {
+      void request<UserSettings>('PATCH', '/users/me/settings', guest)
+        .then((settings) => {
+          const user = get().user;
+          if (user?.id === r.user.id) set({ user: { ...user, settings } });
+        })
+        .catch((err: unknown) => console.warn('[settings] saving the guest settings after registering failed', err));
+    }
   },
 
   async logout() {
