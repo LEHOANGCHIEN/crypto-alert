@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useChartInterval } from "../chart/useChartInterval";
 import { priceDirection } from "../../shared/format";
 import { useFormat } from "../../shared/format/useFormat";
 import { errorText } from "../../shared/i18n/errorText";
@@ -13,7 +14,6 @@ const DIRECTION_CLASS = {
   down: "text-down",
   flat: "text-text-muted",
 } as const;
-const INTERVALS = ["1m", "5m", "15m", "1h", "4h", "1d"];
 
 /** Right panel, Watchlist tab (logged-in users): live prices from the shared tickers cache. */
 export function WatchlistPanel({ onSelect }: { onSelect?: () => void }) {
@@ -21,7 +21,6 @@ export function WatchlistPanel({ onSelect }: { onSelect?: () => void }) {
   const fmt = useFormat();
   const navigate = useNavigate();
   const { symbol: current = "" } = useParams();
-  const [params] = useSearchParams();
   const list = useWatchlist();
   const symbols = useSymbols();
   const tickers = useTickers();
@@ -35,9 +34,7 @@ export function WatchlistPanel({ onSelect }: { onSelect?: () => void }) {
     () => new Map((tickers.data ?? []).map((x) => [x.symbol, x])),
     [tickers.data],
   );
-  const tf = INTERVALS.includes(params.get("tf") ?? "")
-    ? params.get("tf")
-    : "1h";
+  const tf = useChartInterval();
 
   const open = (symbol: string) => {
     navigate(`/chart/${symbol}?tf=${tf}`);

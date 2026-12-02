@@ -228,18 +228,13 @@
     "identities": {
       "google": "Signed in with Google"
     },
-    "preferences": {
-      "title": "Preferences",
-      "saved": "Preferences saved.",
-      "localeVi": "Vietnamese",
-      "localeEn": "English"
-    },
     "email": {
       "status": "Email status",
       "verified": "Verified",
       "unverified": "Not verified",
       "resend": "Resend verification email"
-    }
+    },
+    "settingsLink": "Display and region settings →"
   },
   "dashboard": {
     "tabs": {
@@ -1053,5 +1048,57 @@
       "cap": "What is the market cap of {{name}}?",
       "capAnswer": "The market cap of {{name}} is {{cap}}."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "breadcrumbAccount": "Account",
+    "navLabel": "Settings groups",
+    "nav": {
+      "display": "Display",
+      "region": "Language and region",
+      "chart": "Chart",
+      "account": "Account"
+    },
+    "fontSize": {
+      "title": "Font size",
+      "hint": "Scale all text on the page up or down.",
+      "sm": "Small",
+      "md": "Medium",
+      "lg": "Large",
+      "xl": "Extra large"
+    },
+    "preview": {
+      "label": "Preview (sample figures)",
+      "meta": "24h volume · Updated just now"
+    },
+    "theme": {
+      "title": "Theme",
+      "hint": "Light, dark, or follow your device.",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "reduceMotion": {
+      "title": "Reduce motion",
+      "hint": "Turn off motion effects and stop the home page background video."
+    },
+    "language": {
+      "title": "Language",
+      "hint": "Language of the whole interface."
+    },
+    "timezone": {
+      "title": "Timezone",
+      "hint": "Used for times on charts and notifications."
+    },
+    "numberFormat": {
+      "title": "Number format",
+      "hint": "Thousands and decimal separators.",
+      "hintAuto": "Following the language. Pick one to fix it."
+    },
+    "timeframe": {
+      "title": "Default timeframe",
+      "hint": "Used when a chart opens without a timeframe in the address."
+    },
+    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account."
   }
 }

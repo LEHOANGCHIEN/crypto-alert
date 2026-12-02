@@ -4,6 +4,7 @@ import { SiteShell } from './shells/site/SiteShell';
 import { ChartShell } from './shells/chart/ChartShell';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AccountPage } from '../features/account/AccountPage';
+import { SettingsPage } from '../features/settings/SettingsPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
           { path: '/markets/crypto', element: <MarketsCryptoPage /> },
           { path: '/screener', element: <ScreenerPage /> },
           { path: '/heatmap', element: <HeatmapPage /> },
+          { path: '/settings', element: <SettingsPage /> },
           { path: '/trade/:symbol', element: <TradeRedirect /> },
           { path: '/coin/:symbol', element: <CoinRedirect /> },
           {

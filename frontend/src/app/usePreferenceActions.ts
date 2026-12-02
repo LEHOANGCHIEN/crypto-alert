@@ -33,14 +33,5 @@ export function usePreferenceActions() {
   const changeLocale = useCallback((locale: UserSettings['locale']) => change({ locale }), [change]);
   const changeTheme = useCallback((theme: UserSettings['theme']) => change({ theme }), [change]);
 
-  /** Account page "Save" (removed when the preferences form moves to /settings): one request; throws on failure. */
-  const savePreferences = useCallback(
-    async (next: UserSettings) => {
-      await updateSettings(next);
-      change(next);
-    },
-    [change, updateSettings],
-  );
-
-  return { change, changeLocale, changeTheme, savePreferences };
+  return { change, changeLocale, changeTheme };
 }

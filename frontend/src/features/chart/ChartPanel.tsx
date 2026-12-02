@@ -13,14 +13,15 @@ import { ChartHeaderStats } from './ChartHeaderStats';
 import { useChartType } from './chart-type.store';
 import { ChartTypeMenu } from './ChartTypeMenu';
 import { ChartLegend } from './ChartLegend';
-import { parseInterval, TimeframeBar } from './TimeframeBar';
+import { TimeframeBar } from './TimeframeBar';
+import { useChartInterval } from './useChartInterval';
 
 /** Center panel: header (symbol, price, 24h change), timeframe bar, candlestick chart with legend. */
 export function ChartPanel() {
   const { t } = useTranslation();
   const { symbol = '' } = useParams();
-  const [params, setParams] = useSearchParams();
-  const interval = parseInterval(params.get('tf'));
+  const [, setParams] = useSearchParams();
+  const interval = useChartInterval();
   const [hoveredTime, setHoveredTime] = useState<number | null>(null);
   const chartType = useChartType((s) => s.type);
   const maximized = useMaximized((s) => s.maximized);

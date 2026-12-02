@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useChartInterval } from '../chart/useChartInterval';
 import type { Notification } from '../../shared/api/types';
 import { useMarkAllRead, useMarkRead, useNotificationFormat, useNotifications } from './useNotifications';
 
-const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'];
 
 /** Dropdown list, newest first (AC-NOTIF-02); click = mark read + open the chart (AC-NOTIF-03). */
 export function NotificationsPanel({ onClose }: { onClose: () => void }) {
@@ -13,8 +13,7 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const markAll = useMarkAllRead();
   const { price, text, dateTime } = useNotificationFormat();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const tf = INTERVALS.includes(params.get('tf') ?? '') ? params.get('tf') : '1h';
+  const tf = useChartInterval();
   const items = list.data?.items ?? [];
 
   const open = (n: Notification) => {

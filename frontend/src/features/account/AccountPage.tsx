@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../shared/api/http';
-import type { Locale, Theme } from '../../shared/api/types';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { PasswordInput } from '../../shared/ui/PasswordInput';
@@ -10,12 +10,8 @@ import { useForm } from '../../shared/ui/useForm';
 import { validateConfirm, validateDisplayName, validatePassword, validateRequired, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
-import { usePreferenceActions } from '../../app/usePreferenceActions';
 import { useProviders } from '../../shared/auth/useProviders';
 import { useResendVerification } from '../../shared/auth/useResendVerification';
-
-const timezoneOptions = (current: string) =>
-  [...new Set(['UTC', 'Asia/Ho_Chi_Minh', current, ...Intl.supportedValuesOf('timeZone')])].sort();
 
 function ProfileForm() {
   const { t } = useTranslation();
@@ -181,59 +177,6 @@ function Identities() {
   );
 }
 
-function PreferencesForm() {
-  const { t } = useTranslation();
-  const settings = useAuth((s) => s.user)!.settings;
-  const { savePreferences } = usePreferenceActions();
-  const [draft, setDraft] = useState(settings);
-  const [busy, setBusy] = useState(false);
-  const selectClass = 'h-8 rounded-input border border-border bg-surface-2 px-3 text-body text-text';
-
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await savePreferences(draft);
-      toast.success(t('account.preferences.saved'));
-    } catch (err) {
-      toast.error(errorText(t, err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form noValidate onSubmit={onSubmit} data-testid="preferences-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
-      <h2 className="text-section font-semibold">{t('account.preferences.title')}</h2>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="pref-locale" className="text-meta font-medium text-text-muted">{t('fields.locale')}</label>
-        <select id="pref-locale" data-testid="pref-locale" className={selectClass} value={draft.locale} onChange={(e) => setDraft({ ...draft, locale: e.target.value as Locale })}>
-          <option value="vi">{t('account.preferences.localeVi')}</option>
-          <option value="en">{t('account.preferences.localeEn')}</option>
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="pref-theme" className="text-meta font-medium text-text-muted">{t('fields.theme')}</label>
-        <select id="pref-theme" data-testid="pref-theme" className={selectClass} value={draft.theme} onChange={(e) => setDraft({ ...draft, theme: e.target.value as Theme })}>
-          <option value="dark">{t('theme.dark')}</option>
-          <option value="light">{t('theme.light')}</option>
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="pref-timezone" className="text-meta font-medium text-text-muted">{t('fields.timezone')}</label>
-        <select id="pref-timezone" data-testid="pref-timezone" className={selectClass} value={draft.timezone} onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}>
-          {timezoneOptions(draft.timezone).map((tz) => (
-            <option key={tz} value={tz}>{tz}</option>
-          ))}
-        </select>
-      </div>
-      <Button type="submit" disabled={busy} data-testid="save-preferences" className="self-start">
-        {t('account.save')}
-      </Button>
-    </form>
-  );
-}
-
 export function AccountPage() {
   const { t } = useTranslation();
   const hasPassword = useAuth((s) => s.user)!.hasPassword;
@@ -242,7 +185,9 @@ export function AccountPage() {
       <h1 className="text-page font-semibold">{t('account.title')}</h1>
       <ProfileForm />
       {hasPassword ? <PasswordForm /> : <SetPasswordForm />}
-      <PreferencesForm />
+      <Link to="/settings" data-testid="account-settings-link" className="rounded-card border border-border bg-surface p-6 text-section font-semibold text-accent hover:bg-surface-2">
+        {t('account.settingsLink')}
+      </Link>
     </section>
   );
 }

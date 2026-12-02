@@ -228,18 +228,13 @@
     "identities": {
       "google": "Đăng nhập bằng Google"
     },
-    "preferences": {
-      "title": "Tùy chọn",
-      "saved": "Đã lưu tùy chọn.",
-      "localeVi": "Tiếng Việt",
-      "localeEn": "English"
-    },
     "email": {
       "status": "Trạng thái email",
       "verified": "Đã xác minh",
       "unverified": "Chưa xác minh",
       "resend": "Gửi lại email xác minh"
-    }
+    },
+    "settingsLink": "Cài đặt hiển thị và khu vực →"
   },
   "dashboard": {
     "tabs": {
@@ -1053,5 +1048,57 @@
       "cap": "Vốn hóa hiện tại của {{name}}?",
       "capAnswer": "Vốn hóa hiện tại của {{name}} là {{cap}}."
     }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "breadcrumbAccount": "Tài khoản",
+    "navLabel": "Các nhóm cài đặt",
+    "nav": {
+      "display": "Hiển thị",
+      "region": "Ngôn ngữ và khu vực",
+      "chart": "Biểu đồ",
+      "account": "Tài khoản"
+    },
+    "fontSize": {
+      "title": "Cỡ chữ",
+      "hint": "Phóng to hoặc thu nhỏ toàn bộ chữ trên trang.",
+      "sm": "Nhỏ",
+      "md": "Vừa",
+      "lg": "Lớn",
+      "xl": "Rất lớn"
+    },
+    "preview": {
+      "label": "Xem trước (số liệu minh họa)",
+      "meta": "Khối lượng 24 giờ · Cập nhật vừa xong"
+    },
+    "theme": {
+      "title": "Giao diện",
+      "hint": "Sáng, tối hoặc theo cài đặt của thiết bị.",
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo hệ thống"
+    },
+    "reduceMotion": {
+      "title": "Giảm chuyển động",
+      "hint": "Tắt hiệu ứng chuyển động và dừng video nền ở trang chủ."
+    },
+    "language": {
+      "title": "Ngôn ngữ",
+      "hint": "Ngôn ngữ của toàn bộ giao diện."
+    },
+    "timezone": {
+      "title": "Múi giờ",
+      "hint": "Dùng để hiển thị giờ trên biểu đồ và thông báo."
+    },
+    "numberFormat": {
+      "title": "Định dạng số",
+      "hint": "Dấu phân cách hàng nghìn và phần thập phân.",
+      "hintAuto": "Đang theo ngôn ngữ. Chọn một kiểu để cố định."
+    },
+    "timeframe": {
+      "title": "Khung thời gian mặc định",
+      "hint": "Dùng khi mở biểu đồ mà địa chỉ chưa chỉ rõ khung thời gian."
+    },
+    "savedNote": "Thay đổi được lưu ngay. Khi đăng nhập, cài đặt được lưu vào tài khoản của bạn."
   }
 }

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
-import { parseInterval } from '../../../features/chart/TimeframeBar';
+import { Link } from 'react-router-dom';
+import { useChartInterval } from '../../../features/chart/useChartInterval';
 import { priceDirection } from '../../../shared/format';
 import { useFormat } from '../../../shared/format/useFormat';
 import { useSymbols, useTickers } from '../../../shared/market/queries';
@@ -13,10 +13,9 @@ const DIRECTION_CLASS = { up: 'text-up', down: 'text-down', flat: 'text-text-mut
 export function PulseBar() {
   const { t } = useTranslation();
   const fmt = useFormat();
-  const [params] = useSearchParams();
   const symbols = useSymbols();
   const tickers = useTickers();
-  const tf = parseInterval(params.get('tf'));
+  const tf = useChartInterval();
   const items = PULSE_SYMBOLS.flatMap((s) => {
     const info = symbols.data?.find((x) => x.symbol === s);
     const ticker = tickers.data?.find((x) => x.symbol === s);
