@@ -1,11 +1,16 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
+/** How long a `#hash` target is watched while the page above it is still loading, and how often. */
+const HASH_RETRY_MS = 3000;
+const HASH_RETRY_EVERY_MS = 100;
+
 /**
  * The site pages scroll inside the shell container, not the window, so React Router cannot reset the scroll itself.
- * PUSH/REPLACE: go to the top, or bring the `#hash` element into view; a change of only the query string on the same
- * page (a filter chip, a sort) keeps the position, otherwise every filter click would jump the page to the top. POP (Back/Forward): restore the position saved
- * for that history entry (in memory, keyed by `location.key`). Chart shell is not involved.
+ * PUSH/REPLACE: go to the top, or bring the `#hash` element into view. A query-only change made by the page's own
+ * controls (`state: KEEP_SCROLL`, e.g. a filter chip or a sort) keeps the position; every link click (header, footer,
+ * menus) goes to the top. POP (Back/Forward): restore the position saved for that history entry (in memory, keyed by
+ * `location.key`). Chart shell is not involved.
  */
 export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLElement | null> }) {
   const location = useLocation();
@@ -36,16 +41,40 @@ export function ScrollManager({ containerRef }: { containerRef: RefObject<HTMLEl
     }
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) {
-      const queryOnly = navType !== 'POP' && last.pathname === location.pathname && last.search !== location.search;
-      if (!queryOnly) el.scrollTop = 0;
+      const keep =
+        navType !== 'POP' && last.pathname === location.pathname && (location.state as { keepScroll?: boolean } | null)?.keepScroll === true;
+      if (!keep) el.scrollTop = 0;
       return;
     }
-    // Lazy pages may still be loading when the hash is applied: retry while the layout settles (cancelled on the next navigation).
+    // The sections above the target may still be loading (late data pushes it down): for up to 3 s, bring it back
+    // whenever its top is outside the visible area. Stops at the user's first wheel / touch / key, or the next navigation.
+    const shell = el;
     const apply = () => document.getElementById(id)?.scrollIntoView();
+    const outOfView = () => {
+      const target = document.getElementById(id);
+      if (!target) return true;
+      const top = target.getBoundingClientRect().top;
+      const box = shell.getBoundingClientRect();
+      return top < box.top - 1 || top >= box.bottom;
+    };
     apply();
-    const timers = [100, 300, 700].map((ms) => window.setTimeout(apply, ms));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [containerRef, location.key, location.hash, location.pathname, location.search, navType]);
+    let elapsed = 0;
+    const timer = window.setInterval(() => {
+      elapsed += HASH_RETRY_EVERY_MS;
+      if (outOfView()) apply();
+      if (elapsed >= HASH_RETRY_MS) stop();
+    }, HASH_RETRY_EVERY_MS);
+    function stop() {
+      window.clearInterval(timer);
+      shell.removeEventListener('wheel', stop);
+      shell.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    }
+    shell.addEventListener('wheel', stop, { passive: true });
+    shell.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', stop);
+    return stop;
+  }, [containerRef, location.key, location.hash, location.pathname, location.search, location.state, navType]);
 
   return null;
 }
