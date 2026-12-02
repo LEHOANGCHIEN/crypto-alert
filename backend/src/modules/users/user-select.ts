@@ -1,5 +1,8 @@
 import type { Prisma } from '@prisma/client';
 
+/** Every field of `UserSettings` (API.md §2). */
+export const settingsSelect = { locale: true, theme: true, timezone: true, fontSize: true, reduceMotion: true, numberFormat: true, defaultInterval: true } as const;
+
 /** The only user shape ever returned to clients: never passwordHash (CLAUDE.md). */
 export const userPublicSelect = {
   id: true,
@@ -8,7 +11,7 @@ export const userPublicSelect = {
   role: true,
   createdAt: true,
   emailVerifiedAt: true,
-  settings: { select: { locale: true, theme: true, timezone: true } },
+  settings: { select: settingsSelect },
   identities: { select: { provider: true }, orderBy: { id: 'asc' } },
 } satisfies Prisma.UserSelect;
 
@@ -25,7 +28,7 @@ export function toUserMe(u: Row, hasPassword: boolean) {
     displayName: u.displayName,
     role: u.role,
     createdAt: u.createdAt,
-    settings: u.settings ?? { locale: 'vi' as const, theme: 'dark' as const, timezone: 'Asia/Ho_Chi_Minh' },
+    settings: u.settings ?? { locale: 'vi' as const, theme: 'dark' as const, timezone: 'Asia/Ho_Chi_Minh', fontSize: 'md' as const, reduceMotion: false, numberFormat: null, defaultInterval: '1h' },
     hasPassword,
     identities: u.identities.map((i) => i.provider.toLowerCase() as 'google'),
     emailVerified: u.emailVerifiedAt !== null,

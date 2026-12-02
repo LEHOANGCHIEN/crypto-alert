@@ -44,7 +44,7 @@ describe('auth + users (real test DB)', () => {
 
   it('register: applies optional settings', async () => {
     const res = await http().post('/api/v1/auth/register').send({ ...valid, locale: 'en', theme: 'light', timezone: 'UTC' }).expect(201);
-    expect(res.body.data.user.settings).toEqual({ locale: 'en', theme: 'light', timezone: 'UTC' });
+    expect(res.body.data.user.settings).toEqual({ locale: 'en', theme: 'light', timezone: 'UTC', fontSize: 'md', reduceMotion: false, numberFormat: null, defaultInterval: '1h' });
   });
 
   it('register: duplicate email in any letter case → EMAIL_TAKEN 409', async () => {
@@ -181,10 +181,10 @@ describe('auth + users (real test DB)', () => {
     const bad = await http().patch('/api/v1/users/me').set(auth).send({ displayName: 'x'.repeat(51) }).expect(400);
     expect(bad.body.error.details).toEqual([{ field: 'displayName', code: 'TOO_LONG', params: { max: 50 } }]);
     const s = await http().patch('/api/v1/users/me/settings').set(auth).send({ locale: 'en', timezone: 'UTC' }).expect(200);
-    expect(s.body.data).toEqual({ locale: 'en', theme: 'dark', timezone: 'UTC' });
+    expect(s.body.data).toEqual({ locale: 'en', theme: 'dark', timezone: 'UTC', fontSize: 'md', reduceMotion: false, numberFormat: null, defaultInterval: '1h' });
     await http().patch('/api/v1/users/me/settings').set(auth).send({ timezone: 'Asia/Ho_Chi_Minh' }).expect(200);
     const full = await http().patch('/api/v1/users/me/settings').set(auth).send({ locale: 'en', theme: 'light', timezone: 'Asia/Ho_Chi_Minh' }).expect(200);
-    expect(full.body.data).toEqual({ locale: 'en', theme: 'light', timezone: 'Asia/Ho_Chi_Minh' });
+    expect(full.body.data).toEqual({ locale: 'en', theme: 'light', timezone: 'Asia/Ho_Chi_Minh', fontSize: 'md', reduceMotion: false, numberFormat: null, defaultInterval: '1h' });
     const badTz = await http().patch('/api/v1/users/me/settings').set(auth).send({ timezone: 'Mars/Base' }).expect(400);
     expect(badTz.body.error.code).toBe('VALIDATION_ERROR');
     expect(badTz.body.error.details).toEqual([{ field: 'timezone', code: 'INVALID_TIMEZONE' }]);

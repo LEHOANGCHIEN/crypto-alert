@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
-import { toUserMe, userPublicSelect } from './user-select';
+import { settingsSelect, toUserMe, userPublicSelect } from './user-select';
 import type { UpdateSettingsDto } from './dto/users.dto';
 
 @Injectable()
@@ -26,10 +26,15 @@ export class UsersService {
   }
 
   async updateSettings(id: number, dto: UpdateSettingsDto) {
+    // `null` is a value only for numberFormat ("follow the language"); `false` is a real value for reduceMotion.
     const data = {
       ...(dto.locale && { locale: dto.locale }),
       ...(dto.theme && { theme: dto.theme }),
       ...(dto.timezone && { timezone: dto.timezone }),
+      ...(dto.fontSize && { fontSize: dto.fontSize }),
+      ...(typeof dto.reduceMotion === 'boolean' && { reduceMotion: dto.reduceMotion }),
+      ...(dto.numberFormat !== undefined && { numberFormat: dto.numberFormat }),
+      ...(dto.defaultInterval && { defaultInterval: dto.defaultInterval }),
     };
     if (Object.keys(data).length === 0) throw new AppError('VALIDATION_ERROR', [{ field: 'settings', code: 'REQUIRED' }]);
     await this.me(id);
@@ -37,7 +42,7 @@ export class UsersService {
       where: { userId: id },
       update: data,
       create: { userId: id, ...data },
-      select: { locale: true, theme: true, timezone: true },
+      select: settingsSelect,
     });
     return s;
   }

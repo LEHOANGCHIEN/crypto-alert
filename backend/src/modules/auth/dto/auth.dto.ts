@@ -6,7 +6,7 @@ export class RegisterDto {
   @PasswordField() password!: string;
   @TextField(2, 50) displayName!: string;
   @OptionalEnum(['vi', 'en']) locale?: 'vi' | 'en';
-  @OptionalEnum(['dark', 'light']) theme?: 'dark' | 'light';
+  @OptionalEnum(['dark', 'light', 'system']) theme?: 'dark' | 'light' | 'system';
   @IsTimezone() timezone?: string;
 }
 
