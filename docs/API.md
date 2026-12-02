@@ -96,7 +96,10 @@ Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `
 
 ```ts
 type Locale = "vi" | "en";
-type Theme = "dark" | "light";
+type Theme = "dark" | "light" | "system"; // `system` follows the OS scheme (Phase 7c4); a first visit is still dark
+type FontSize = "sm" | "md" | "lg" | "xl";
+type NumberFormat = "comma_decimal" | "dot_decimal"; // 1.234,56 / 1,234.56; null = follows the language
+type DefaultInterval = "1m" | "15m" | "1h" | "4h" | "1d";
 type Role = "user" | "admin";
 type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
 type KlineInterval = Interval | "1w"; // klines endpoint and symbol technicals only
@@ -104,7 +107,15 @@ type AlertCondition = "ABOVE" | "BELOW";
 type AlertStatus = "ACTIVE" | "TRIGGERED";
 type NotificationType = "ALERT_TRIGGERED";
 
-type UserSettings = { locale: Locale; theme: Theme; timezone: string };
+type UserSettings = {
+  locale: Locale;
+  theme: Theme;
+  timezone: string;
+  fontSize: FontSize;                 // default "md" (Phase 7c4)
+  reduceMotion: boolean;              // default false
+  numberFormat: NumberFormat | null;  // default null
+  defaultInterval: DefaultInterval;   // default "1h"
+};
 
 type UserMe = {
   id: number;
@@ -237,7 +248,7 @@ Auth column: **public** = no token needed; **user** = valid access token require
 
 | Method & path | Auth | Request body | Success | Errors |
 |---|---|---|---|---|
-| `POST /auth/register` | public (rate-limited) | `{ email: string, password: string, displayName: string, locale?: Locale, theme?: Theme, timezone?: string }` | **201** `AuthResult` + sets `refresh_token` cookie. After the commit, when account email is enabled, a `VERIFY_EMAIL` token is issued and the email is sent without blocking the response (a failure never fails the registration). | `VALIDATION_ERROR`, `EMAIL_TAKEN`, `RATE_LIMITED` |
+| `POST /auth/register` | public (rate-limited) | `{ email: string, password: string, displayName: string, locale?: Locale, theme?: Theme, timezone?: string }` (`theme` may be `system`) | **201** `AuthResult` + sets `refresh_token` cookie. After the commit, when account email is enabled, a `VERIFY_EMAIL` token is issued and the email is sent without blocking the response (a failure never fails the registration). | `VALIDATION_ERROR`, `EMAIL_TAKEN`, `RATE_LIMITED` |
 | `POST /auth/login` | public (rate-limited) | `{ email: string, password: string }` | **200** `AuthResult` + sets cookie | `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `RATE_LIMITED` |
 | `POST /auth/refresh` | cookie | — | **200** `RefreshResult` + **rotated** cookie | `REFRESH_TOKEN_INVALID` (cookie cleared) |
 | `POST /auth/logout` | cookie (optional) | — | **200** `null`; revokes current refresh token, clears cookie. Always succeeds. | — |
@@ -287,7 +298,7 @@ Only the backend talks to Google (OAuth 2.0 authorization code + PKCE, OpenID Co
 |---|---|---|---|---|
 | `GET /users/me` | user | — | **200** `UserMe` | `UNAUTHENTICATED`, `TOKEN_EXPIRED` |
 | `PATCH /users/me` | user | `{ displayName: string }` | **200** `UserMe` | `VALIDATION_ERROR` |
-| `PATCH /users/me/settings` | user | `{ locale?: Locale, theme?: Theme, timezone?: string }` (≥ 1 field) | **200** `UserSettings` | `VALIDATION_ERROR` (`INVALID_ENUM`, `INVALID_TIMEZONE`, `REQUIRED` if empty) |
+| `PATCH /users/me/settings` | user | `{ locale?: Locale, theme?: Theme, timezone?: string, fontSize?: FontSize, reduceMotion?: boolean, numberFormat?: NumberFormat \| null, defaultInterval?: DefaultInterval }` (≥ 1 field; `numberFormat: null` resets it to "follow the language") | **200** `UserSettings` | `VALIDATION_ERROR` (`INVALID_ENUM`, `INVALID_TYPE`, `INVALID_TIMEZONE`, `REQUIRED` if empty) |
 
 ### 3.3 Market — `/api/v1/market` (public)
 

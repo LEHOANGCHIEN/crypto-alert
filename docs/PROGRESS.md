@@ -22,6 +22,7 @@
 | 7c | Symbol page | `phase-7c-symbol` | Sonnet 5.5 + Medium | — | done |
 | 7c2 | Google sign-in (+ Vietnamese coin descriptions O1) | `phase-7c2-google-auth` | Sonnet 5.5 + High | v0.7.3.1 | done |
 | 7c3 | Forgot password + email verification (Brevo) | `phase-7c3-email` | Sonnet 5.5 + High | v0.7.3.2 | done |
+| 7c4 | Interface + settings (header, menus, rem type scale, `/settings`, hero video, `/watchlist`) | `phase-7c4-ui-settings` | Sonnet 5.5 + High | v0.7.3.3 | in progress |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
@@ -358,6 +359,25 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 
 - 2026-12-02 · Sonnet 5.5 + Medium · Phase 7c3 review fixes (reviews/phase-7c3-review.decision.md): (0.1) `forgotPassword` now issues the token and queues the email in one background task after the response (known path = 1 SELECT + in-memory window check; ADR-19 sentence added) · (0.2) owner request O1: shared `PasswordInput` (eye button, `password-toggle`) on /login, /register, /reset-password and both /account password forms, keys `auth.password.show|hide` vi+en, new AC-AUTH-11 (SPEC row added with the owner's explicit authorization; TRACEABILITY 135 → 136 ACs), Playwright test covers every form incl. the Google-only set-password form · ruling 1: decision §4 wording corrected to "user" for `POST /auth/resend-verification` (API.md and code were already right), no code change · changed assertions: none (no old → new; the integration tests already waited on the outbox state, no wait was needed) · docs changed: SPEC (AC-AUTH-11), TRACEABILITY, ARCHITECTURE (ADR-19), frontend/CONTEXT.md · commits 2260f5d, a56e96c
 - 2026-12-02 · MERGED into main · merge ce49dff · tag v0.7.3.2 · CI green · deployed (owner confirmed the 5 email variables are set in Railway; production /auth/providers = {google:true,email:true}, /health ok · db up · binance connected · sources.email = brevo status ok, callsToday 0; POST /test/reset → 404; no real email sent)
+---
+
+## Phase 7c4 — Interface + settings
+**Settings before starting:** Sonnet 5.5 + High · Plan mode ON · source of truth: `reviews/phase-7c4-ui-settings.decision.md` (wins over older docs for this phase; shared rules in `reviews/phase-7a-foundation.decision.md`)
+**ACs:** AC-UI-11, AC-UI-12, AC-SITE-07, AC-SET-01…05, AC-WL-08 (new) · edited: AC-UI-09, AC-OVW-07, AC-SITE-01, AC-I18N-02, AC-THEME-02, AC-PROF-05, AC-UI-03
+
+- [ ] Doc edits §6 + this decision (`docs: open phase 7c4 interface and settings`)
+- [ ] Migration + API settings fields + persistence (guest storage / account) + format `numberFormat` (unit + integration)
+- [ ] Tokens: rem type scale, root size, radius, shadows, motion, reduce-motion switch (all pages restyled to the tokens; no hard-coded px text)
+- [ ] Header + menus + lang toggle + avatar/guest settings entry + drawer; `/markets/crypto` section ids
+- [ ] `/settings` page (vi/en) and `/account` link; chart default timeframe
+- [ ] Hero: media build script + committed outputs + hero component + footer attribution + `/media` caching
+- [ ] `/watchlist` page
+- [ ] Playwright AC-UI-11, AC-UI-12, AC-SITE-07, AC-SET-01…05, AC-WL-08; edited ACs updated; full regression green; TRACEABILITY; CONTEXT test ids; log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §10
+**Log:**
+- 2026-12-02 · Sonnet 5.5 + High · Phase 7c4 opened (item 0): SPEC edits authorised by the owner (AC-UI-09, AC-OVW-07, AC-SITE-01, AC-I18N-02, AC-THEME-02, AC-PROF-05, AC-UI-03 edited; AC-UI-11/12, AC-SITE-07, AC-WL-08, new F20 Settings with AC-SET-01…05 added; §1 scope "· F20 Settings (7c4)"; §3 routes `/settings`, `/watchlist`); other docs: API.md (`UserSettings` fields, `Theme` + `system`), DATABASE.md (enums, columns, CHECK, §3.7 migration, seed note), ARCHITECTURE (§11 rem scale, radius, shadows, motion, header 72, `/settings`, `/watchlist`, ADR-20), DATA-SOURCES (§3d NASA media), TRACEABILITY (new ACs pending). Owner-approved deviations: guest storage keeps `crypto-alert.locale` / `crypto-alert.theme` and adds `crypto-alert.settings.v1` for the four new values (decision §3 said one versioned key); text tokens not covered by the decision converted 1:1 to rem, `--text-section` = 1.0625 rem (site) / 0.9375 rem (chart shell). Note: the SPEC rows after the first seven edits were applied with one scripted replace per row instead of the Edit tool (identical result, same rows only).
+
 ---
 
 ## Phase 7d — News + AI base

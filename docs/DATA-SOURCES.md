@@ -109,5 +109,12 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Cache | nothing cached; no personal data is logged (only `{ purpose, userId, provider, result }`) |
 | Attribution | none required |
 
+## 3d. NASA Black Marble video (Phase 7c4) — static media, not a data source
+| Item | Value |
+|---|---|
+| What | NASA SVS 30878 "Black Marble 2016 (Rotating Globe)", credit "NASA's Goddard Space Flight Center" (US government work). The home hero background |
+| Runtime calls | **None.** The source files are compressed once by `scripts/build-hero-media.sh` and the outputs are committed in `frontend/public/media/`; the app serves them itself (`/media/*`, `Cache-Control: public, max-age=31536000, immutable`). The browser never calls NASA |
+| Attribution | Footer line "Background: NASA's Goddard Space Flight Center" → `https://svs.gsfc.nasa.gov/30878` (AC-UI-03); no NASA logo anywhere |
+
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).

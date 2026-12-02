@@ -31,6 +31,8 @@ toast.error(err.message ?? 'Something went wrong');
 - Tailwind utilities mapped to tokens (`bg-surface`, `text-muted`, `text-up`, `border-border`…). No hex colors, no arbitrary values like `p-[13px]`, no inline `style` for colors.
 - Green/red (`up`/`down`) only for price direction. Errors use `danger` (orange).
 - Breakpoint: `< 1024px` → mobile tab layout.
+- Phase 7c4 tokens: every text size is a **rem** token (`text-meta`, `text-row`, `text-body`, `text-menu-label`…); the root size comes from Settings (`html[data-font-size]` 14/16/18/20 px) — never write `text-[..px]`, `font-size: ..px` or inline sizes. Radius: chip 4 · button/input 6 · card/menu/dialog 8; only avatars, switches and dots use `rounded-full`. No shadow on cards (1 px border); only `shadow-popover` on menus, popovers, dialogs, toasts. Motion only from `--duration-*` tokens (menus use `starting:` transitions); no hover lift, bounce, glow, gradients or page transitions. Reduce motion = `html[data-reduce-motion="true"]` (switch or OS) → durations 0, no hero `<video>`.
+- Guest settings storage (deviation from decision 7c4 §3 "one versioned key", approved by the owner): `crypto-alert.locale` and `crypto-alert.theme` stay as they are (tests write them); the other four settings live in `crypto-alert.settings.v1`.
 
 ## Chart (Lightweight Charts v5)
 - `createChart(el, { layout: { attributionLogo: true, … } })`; series via `chart.addSeries(CandlestickSeries | LineSeries | HistogramSeries, options, paneIndex)` — price pane 0, RSI and MACD in their own panes.
