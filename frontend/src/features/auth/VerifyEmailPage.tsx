@@ -10,6 +10,7 @@ import { AuthShell } from './AuthShell';
 import { TOKEN_RE, useFragmentToken } from './lib/fragment-token';
 
 type State = { kind: 'loading' } | { kind: 'ok' } | { kind: 'invalid'; err: unknown };
+type Result = { token: string; state: State };
 
 /** `/verify-email#token=…`: the token is read once, removed from the URL and POSTed exactly once (a second POST would burn it). */
 export function VerifyEmailPage() {
@@ -17,21 +18,21 @@ export function VerifyEmailPage() {
   const token = useFragmentToken();
   const loggedIn = useAuth((s) => s.status === 'authenticated');
   const resend = useResendVerification();
-  const [requested, setState] = useState<State>({ kind: 'loading' });
+  const [result, setResult] = useState<Result | null>(null);
   const malformed = token !== undefined && (token === null || !TOKEN_RE.test(token));
-  const state: State = malformed ? { kind: 'invalid', err: new ApiError('EMAIL_TOKEN_INVALID') } : requested;
-  const started = useRef(false);
+  const state: State = malformed ? { kind: 'invalid', err: new ApiError('EMAIL_TOKEN_INVALID') } : result && result.token === token ? result.state : { kind: 'loading' };
+  const started = useRef<string | null>(null); // the token already sent: a token is POSTed exactly once
 
   useEffect(() => {
-    if (token === undefined || started.current) return;
+    if (token === undefined || started.current === token) return;
     if (token === null || !TOKEN_RE.test(token)) return; // malformed: shown as invalid below, no request
-    started.current = true;
+    started.current = token;
     request<null>('POST', '/auth/verify-email', { token }, { auth: false }).then(
       async () => {
-        setState({ kind: 'ok' });
+        setResult({ token, state: { kind: 'ok' } });
         await useAuth.getState().refreshMe().catch(() => undefined);
       },
-      (err: unknown) => setState({ kind: 'invalid', err }),
+      (err: unknown) => setResult({ token, state: { kind: 'invalid', err } }),
     );
   }, [token]);
 

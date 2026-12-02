@@ -20,14 +20,22 @@ export function takeFragmentToken(win: Pick<Window, 'location' | 'history'> = wi
 
 /**
  * `undefined` until the first effect has run, then the token or null. React StrictMode runs effects twice: the ref keeps the
- * first read, so the second run cannot lose the token (the fragment is already gone) or read it again.
+ * first read, so the second run cannot lose the token (the fragment is already gone) or read it again. A later fragment
+ * navigation to the same page (a second link pasted into the address bar) is a `hashchange` and is read the same way.
  */
 export function useFragmentToken(): string | null | undefined {
-  const taken = useRef<string | null | undefined>(undefined);
+  const initial = useRef(false);
   const [token, setToken] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    if (taken.current === undefined) taken.current = takeFragmentToken();
-    setToken(taken.current);
+    if (!initial.current) {
+      initial.current = true;
+      setToken(takeFragmentToken());
+    }
+    const onHashChange = () => {
+      if (window.location.hash !== '') setToken(takeFragmentToken());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   return token;
 }

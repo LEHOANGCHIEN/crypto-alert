@@ -28,7 +28,7 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const token = useFragmentToken();
   const form = useForm<Values>({ newPassword: '', confirmPassword: '' }, validate);
-  const [invalid, setInvalid] = useState(false);
+  const [invalidFor, setInvalidFor] = useState<string | null>(null); // the token the server refused
   const [formError, setFormError] = useState<{ err: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,14 +44,14 @@ export function ResetPasswordPage() {
       toast.success(t('auth.reset.success'));
       navigate('/login', { replace: true });
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'EMAIL_TOKEN_INVALID') setInvalid(true);
+      if (err instanceof ApiError && err.code === 'EMAIL_TOKEN_INVALID') setInvalidFor(token);
       else if (!form.applyServerErrors(err instanceof ApiError ? err.details : undefined)) setFormError({ err });
     } finally {
       setBusy(false);
     }
   };
 
-  const bad = token !== undefined && (invalid || token === null || !TOKEN_RE.test(token));
+  const bad = token !== undefined && (token === null || invalidFor === token || !TOKEN_RE.test(token));
   return (
     <AuthShell testId="page-reset" title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
       {token === undefined ? null : bad ? (
