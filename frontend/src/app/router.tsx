@@ -5,6 +5,7 @@ import { ChartShell } from './shells/chart/ChartShell';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { WatchlistPage } from '../features/watchlist/WatchlistPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/account', element: <AccountPage /> },
               { path: '/alerts', element: <AlertsPage /> },
+              { path: '/watchlist', element: <WatchlistPage /> },
               { path: '/notifications', element: <NotificationsPage /> },
             ],
           },

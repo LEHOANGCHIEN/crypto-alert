@@ -1,38 +1,27 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useSearch } from '../../shared/search/search.store';
+import { HeroMedia } from './HeroMedia';
 
-/** Home hero (docs/design/v2/01-home.png): headline, subline, large search field, "Open Supercharts". */
+/**
+ * Home hero (decision 7c4 §4): full height below the header, centered headline + two buttons over the NASA video. Always dark
+ * (hero tokens), in both themes. The headline keeps `thị trường` / `trước khi quyết định` together with U+00A0 (in the i18n strings).
+ */
 export function Hero() {
   const { t } = useTranslation();
-  const show = useSearch((s) => s.show);
   return (
-    <section data-testid="home-hero" className="flex flex-col items-center gap-6 pb-4 pt-10 text-center lg:pt-16">
-      <h1 data-testid="home-title" className="max-w-3xl text-page-title font-extrabold leading-tight text-text lg:text-hub">
+    <section data-testid="home-hero" className="relative isolate flex min-h-[calc(100svh-var(--spacing-site-header))] flex-col items-center justify-center overflow-hidden bg-hero-bg px-6 py-16 text-center">
+      <HeroMedia />
+      <h1 data-testid="home-title" className="max-w-hero text-balance text-hero font-bold leading-hero tracking-hero text-hero-text hero-text-shadow">
         {t('home.title')}
       </h1>
-      <p className="max-w-2xl text-section text-text-muted">{t('home.subtitle')}</p>
-      <input
-        type="search"
-        data-testid="home-search"
-        aria-label={t('search.title')}
-        placeholder={t('home.searchPlaceholder')}
-        value=""
-        onChange={(e) => show(e.currentTarget, e.target.value)}
-        className="h-12 w-full max-w-xl rounded-full border border-border bg-surface px-6 text-section text-text placeholder:text-text-faint"
-      />
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Link
-          to="/chart/BTCUSDT"
-          data-testid="home-open-chart"
-          className="flex h-11 items-center rounded-full bg-accent px-6 text-section font-semibold text-bg"
-        >
+      <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+        <Link to="/chart/BTCUSDT" data-testid="home-open-chart" className="flex h-15 items-center rounded-button bg-accent px-9 text-hero-button font-semibold text-hero-text">
           {t('home.openChart')}
         </Link>
         <Link
           to="/markets/crypto"
           data-testid="home-view-markets"
-          className="flex h-11 items-center rounded-full border border-border px-6 text-section font-semibold text-text hover:bg-surface-2"
+          className="flex h-15 items-center rounded-button border border-hero-glass-border bg-hero-glass px-9 text-hero-button font-semibold text-hero-text"
         >
           {t('home.viewMarkets')}
         </Link>

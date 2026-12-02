@@ -66,7 +66,8 @@
     "colMarkets": "Thị trường",
     "attrCoingecko": "Vốn hóa và thông tin coin:",
     "attrAlternative": "Chỉ số Sợ hãi & Tham lam:",
-    "attrFutures": "Dữ liệu phái sinh:"
+    "attrFutures": "Dữ liệu phái sinh:",
+    "attrNasa": "Hình nền:"
   },
   "pages": {
     "trade": {
@@ -528,9 +529,7 @@
     }
   },
   "home": {
-    "title": "Nhìn rõ thị trường trước khi quyết định",
-    "subtitle": "Giá thời gian thực, biểu đồ kỹ thuật, cảnh báo giá và danh sách theo dõi — tất cả trên một ứng dụng web.",
-    "searchPlaceholder": "Tìm coin hoặc cặp giao dịch…",
+    "title": "Nắm thị trường trước khi quyết định",
     "openChart": "Mở siêu biểu đồ",
     "summary": "Tóm tắt thị trường",
     "movers": "Biến động",
@@ -1100,5 +1099,14 @@
       "hint": "Dùng khi mở biểu đồ mà địa chỉ chưa chỉ rõ khung thời gian."
     },
     "savedNote": "Thay đổi được lưu ngay. Khi đăng nhập, cài đặt được lưu vào tài khoản của bạn."
+  },
+  "watchlistPage": {
+    "title": "Danh sách theo dõi",
+    "pair": "Cặp",
+    "price": "Giá gần nhất",
+    "change": "24h",
+    "volume": "Khối lượng 24h",
+    "empty": "Danh sách theo dõi trống. Bấm ngôi sao ở một cặp để thêm.",
+    "emptyLink": "Xem thị trường"
   }
 }

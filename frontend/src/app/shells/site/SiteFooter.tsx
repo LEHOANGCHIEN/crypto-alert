@@ -11,6 +11,8 @@ const SOURCES = [
   { id: 'coingecko', url: 'https://www.coingecko.com/', text: 'footer.attrCoingecko', link: 'CoinGecko' },
   { id: 'alternative', url: 'https://alternative.me/crypto/fear-and-greed-index/', text: 'footer.attrAlternative', link: 'alternative.me' },
   { id: 'binance-futures', url: 'https://www.binance.com/en/futures', text: 'footer.attrFutures', link: 'Binance Futures' },
+  // Home hero background (public-domain NASA media, no logo): credit required by the decision 7c4 §4.
+  { id: 'nasa', url: 'https://svs.gsfc.nasa.gov/30878', text: 'footer.attrNasa', link: "NASA's Goddard Space Flight Center" },
 ] as const;
 
 /**

@@ -17,6 +17,8 @@ export function SiteShell() {
   const isReset = useMatch('/reset-password') !== null;
   const isVerify = useMatch('/verify-email') !== null;
   const isAuth = isLogin || isRegister || isForgot || isReset || isVerify;
+  // The home hero is full-bleed under the header (decision 7c4 §4); its content below keeps its own padding.
+  const isHome = useMatch({ path: '/', end: true }) !== null;
   // Test hook: the realtime socket to our backend is connected (site pages have no status bar).
   const connected = useConnection((s) => s.connected);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -25,7 +27,7 @@ export function SiteShell() {
       <SiteHeader />
       <ConnBanner />
       <VerifyEmailBanner />
-      <main className={`flex flex-1 flex-col ${isAuth ? '' : 'p-4'}`}>
+      <main className={`flex flex-1 flex-col ${isAuth || isHome ? '' : 'p-4'}`}>
         <Outlet />
       </main>
       <SiteFooter flush={isAuth} />
