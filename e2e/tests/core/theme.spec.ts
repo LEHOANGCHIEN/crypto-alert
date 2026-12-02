@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { chooseTheme, settingsSaved } from '../../helpers/theme';
 import { loginViaUi } from '../../helpers/auth';
 
 test.beforeEach(async ({ request }) => resetApp(request));
@@ -13,9 +14,7 @@ test('AC-THEME-01 dark theme by default', async ({ page }) => {
 
 test('AC-THEME-03 theme persists for guest and account', async ({ page, browser, baseURL }) => {
   // guest: choice survives a reload
-  await page.goto('/');
-  await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await chooseTheme(page, 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
@@ -25,8 +24,8 @@ test('AC-THEME-03 theme persists for guest and account', async ({ page, browser,
 
   // logged-in choice is saved to the account
   // The app silently refreshes an expired token (JWT_ACCESS_TTL_SECONDS=5 in e2e) and resends: ignore the 401 and wait for the final response.
-  const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/users/me/settings') && r.request().method() === 'PATCH' && r.status() !== 401);
-  await page.getByTestId('theme-toggle').click();
+  const saved = settingsSaved(page);
+  await chooseTheme(page, 'light');
   expect((await saved).ok()).toBe(true);
 
   const other = await browser.newContext({ baseURL });

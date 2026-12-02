@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { chooseTheme } from '../../helpers/theme';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { left, pushTick } from '../../helpers/market';
 import { api, vi, waitLive, type CatalogCoin, type Ticker } from '../../helpers/markets';
@@ -84,7 +85,7 @@ test('AC-HEAT-01 heatmap treemap area and colours', async ({ page, request }) =>
 
   // Label contrast ≥ 4.5:1 on every heat colour in both themes (tokens read from the computed styles).
   for (const theme of ['dark', 'light']) {
-    if ((await page.locator('html').getAttribute('data-theme')) !== theme) await page.getByTestId('theme-toggle').click();
+    if ((await page.locator('html').getAttribute('data-theme')) !== theme) await chooseTheme(page, theme as 'dark' | 'light', '/heatmap');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const colors = await page.evaluate((buckets) => {
       const cs = getComputedStyle(document.documentElement);
@@ -93,6 +94,7 @@ test('AC-HEAT-01 heatmap treemap area and colours', async ({ page, request }) =>
     for (const b of BUCKETS) expect(contrast(colors.text, colors.heat[b]), `${theme} ${b}`).toBeGreaterThanOrEqual(4.5);
     // …and the rendered tile really uses the token as its background and the text token as its label colour.
     const t = tile(page, 'BTC');
+    await expect(t).toHaveAttribute('data-bucket', /.+/);
     const bucket = (await t.getAttribute('data-bucket'))!;
     const probe = await page.evaluate((tok) => {
       const p = document.createElement('span');

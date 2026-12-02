@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { settingsSaved } from '../../helpers/theme';
 import { appToast } from '../../helpers/toast';
 import { DEMO, VI, loginViaUi, logoutViaUi } from '../../helpers/auth';
 
@@ -104,11 +105,11 @@ test('AC-PROF-05 timezone setting changes displayed times', async ({ page }) => 
   await page.goto('/chart/BTCUSDT');
   const before = await legendNow('Asia/Ho_Chi_Minh');
 
-  await page.goto('/account');
-  await expect(page.getByTestId('pref-timezone')).toHaveValue('Asia/Ho_Chi_Minh');
-  await page.getByTestId('pref-timezone').selectOption('UTC');
-  await page.getByTestId('save-preferences').click();
-  await expect(appToast(page)).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByTestId('settings-timezone')).toHaveValue('Asia/Ho_Chi_Minh');
+  const saved = settingsSaved(page);
+  await page.getByTestId('settings-timezone').selectOption('UTC');
+  expect((await saved).ok()).toBe(true);
 
   await page.goto('/chart/BTCUSDT');
   const after = await legendNow('UTC');

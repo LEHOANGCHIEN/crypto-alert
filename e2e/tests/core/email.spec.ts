@@ -30,6 +30,8 @@ test('AC-EMAIL-01 forgot password: reset link, new password, other sessions logg
   await page.goto('/login');
   await page.getByTestId('forgot-password-link').click();
   await expect(page).toHaveURL(/\/forgot-password$/);
+  // The URL changes before the new page is rendered and the login page has a `field-email` too: wait for the forgot page itself.
+  await expect(page.getByTestId('page-forgot')).toBeVisible();
   await page.getByTestId('field-email').fill('Demo@Example.com');
   await page.getByTestId('forgot-submit').click();
   await expect(page.getByTestId('forgot-sent')).toHaveText(VI_EMAIL.SENT);

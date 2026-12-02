@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { settingsSaved } from '../../helpers/theme';
 import { setLanguage } from '../../helpers/lang';
 import { loginViaUi } from '../../helpers/auth';
 import { cssVar } from '../../helpers/chart';
@@ -294,9 +295,10 @@ test('AC-UI-08 status bar shows connection state, last update and a clock', asyn
 
   // Logged-in user with timezone UTC: the clock follows the account timezone.
   await loginViaUi(page);
-  await page.goto('/account');
-  await page.getByTestId('pref-timezone').selectOption('UTC');
-  await page.getByTestId('save-preferences').click();
+  await page.goto('/settings');
+  const saved = settingsSaved(page);
+  await page.getByTestId('settings-timezone').selectOption('UTC');
+  expect((await saved).ok()).toBe(true);
   await page.goto('/chart/BTCUSDT');
   await expect.poll(async () => {
     const e = Number(await clock.getAttribute('data-epoch'));
