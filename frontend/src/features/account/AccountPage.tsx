@@ -10,6 +10,8 @@ import { validateConfirm, validateDisplayName, validatePassword, validateRequire
 import { useAuth } from '../../shared/auth/auth.store';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { usePreferenceActions } from '../../app/usePreferenceActions';
+import { useProviders } from '../../shared/auth/useProviders';
+import { useResendVerification } from '../../shared/auth/useResendVerification';
 
 const timezoneOptions = (current: string) =>
   [...new Set(['UTC', 'Asia/Ho_Chi_Minh', current, ...Intl.supportedValuesOf('timeZone')])].sort();
@@ -42,6 +44,7 @@ function ProfileForm() {
     <form noValidate onSubmit={onSubmit} data-testid="profile-form" className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6">
       <h2 className="text-section font-semibold">{t('account.profile.title')}</h2>
       <FormField name="email" label={t('fields.email')} value={user.email} readOnly />
+      <EmailStatus />
       <Identities />
       <FormField name="displayName" label={t('fields.displayName')} value={form.values.displayName} error={issueText(t, form.issueOf('displayName'))} onChange={(e) => form.setValue('displayName', e.target.value)} onBlur={() => form.blur('displayName')} />
       <Button type="submit" disabled={busy} data-testid="save-profile" className="self-start">
@@ -141,6 +144,27 @@ function SetPasswordForm() {
         {t('account.password.setSubmit')}
       </Button>
     </form>
+  );
+}
+
+/** Verified / not verified next to the read-only email, with "Resend" while unverified and account email is on (Phase 7c3). */
+function EmailStatus() {
+  const { t } = useTranslation();
+  const verified = useAuth((s) => s.user)!.emailVerified;
+  const providers = useProviders();
+  const resend = useResendVerification();
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-body text-text-muted">
+      <span>{t('account.email.status')}:</span>
+      <span data-testid="email-verified-status" data-verified={String(verified)} className="text-text">
+        {verified ? t('account.email.verified') : t('account.email.unverified')}
+      </span>
+      {!verified && providers.data?.email && (
+        <Button type="button" variant="secondary" onClick={() => void resend.resend()} disabled={resend.busy} data-testid="email-resend">
+          {t('account.email.resend')}
+        </Button>
+      )}
+    </div>
   );
 }
 

@@ -349,7 +349,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Migration `phase7c3_email` + `EmailProvider` (brevo, mock, off) + config/env + budget guard + `/auth/providers.email` + `/health sources.email`
 - [x] Tokens + forgot/reset/verify/resend endpoints + register sending + email templates vi/en (unit + integration tests)
 - [x] Google linking change §5 (integration tests)
-- [ ] Frontend: `/forgot-password`, `/reset-password`, `/verify-email`, login link, site-shell banner, `/account` status + resend (vi/en)
+- [x] Frontend: `/forgot-password`, `/reset-password`, `/verify-email`, login link, site-shell banner, `/account` status + resend (vi/en)
 - [ ] Playwright AC-EMAIL-01…07 (`e2e/tests/core/email.spec.ts`), regression (AC-AUTH-*, AC-PROF-*, AC-OAUTH-* unchanged and green), TRACEABILITY, CONTEXT test ids, log line
 
 **Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §13

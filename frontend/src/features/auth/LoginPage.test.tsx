@@ -75,3 +75,18 @@ describe('Google button', () => {
     expect(await screen.findByTestId('google-button')).toHaveAttribute('href', '/api/v1/auth/google/start?returnTo=%2F');
   });
 });
+
+describe('Forgot password link (Phase 7c3)', () => {
+  it('is hidden while account email is off and shown, linking to /forgot-password, when it is on', async () => {
+    request.mockResolvedValue({ google: false, email: false });
+    const view = renderAt('');
+    await waitFor(() => expect(request).toHaveBeenCalledWith('GET', '/auth/providers', undefined, { auth: false }));
+    expect(screen.queryByTestId('forgot-password-link')).toBeNull();
+    view.unmount();
+    request.mockResolvedValue({ google: false, email: true });
+    renderAt('');
+    const link = await screen.findByTestId('forgot-password-link');
+    expect(link).toHaveTextContent('Quên mật khẩu?');
+    expect(link).toHaveAttribute('href', '/forgot-password');
+  });
+});

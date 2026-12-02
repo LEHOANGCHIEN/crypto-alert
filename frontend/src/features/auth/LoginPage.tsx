@@ -7,6 +7,7 @@ import { FormField } from '../../shared/ui/FormField';
 import { useForm } from '../../shared/ui/useForm';
 import { validateEmail, validateRequired, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
+import { useProviders } from '../../shared/auth/useProviders';
 import { issueText, errorText } from '../../shared/i18n/errorText';
 import { AuthShell } from './AuthShell';
 import { GoogleButton } from './GoogleButton';
@@ -35,6 +36,7 @@ export function LoginPage() {
     return code && REDIRECT_ERRORS.includes(code) ? { err: new ApiError(code) } : null;
   });
   const [busy, setBusy] = useState(false);
+  const providers = useProviders();
 
   // The message is already in state: remove the parameter so a reload or a copied link does not show it again.
   useEffect(() => {
@@ -70,6 +72,13 @@ export function LoginPage() {
         )}
         <FormField size="lg" name="email" type="email" autoComplete="email" placeholder={t('auth.placeholders.email')} label={t('fields.email')} value={form.values.email} error={issueText(t, form.issueOf('email'))} onChange={(e) => form.setValue('email', e.target.value)} onBlur={() => form.blur('email')} />
         <FormField size="lg" name="password" type="password" autoComplete="current-password" label={t('fields.password')} value={form.values.password} error={issueText(t, form.issueOf('password'))} onChange={(e) => form.setValue('password', e.target.value)} onBlur={() => form.blur('password')} />
+        {providers.data?.email && (
+          <div className="-mt-2 text-right">
+            <Link to="/forgot-password" data-testid="forgot-password-link" className="text-meta text-accent underline">
+              {t('auth.login.forgot')}
+            </Link>
+          </div>
+        )}
         <Button size="lg" type="submit" disabled={busy} data-testid="submit-login">
           {t('auth.login.submit')}
         </Button>

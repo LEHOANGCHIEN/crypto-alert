@@ -6,6 +6,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
+import { VerifyEmailPage } from '../features/auth/VerifyEmailPage';
 import { GuestOnly, RequireAuth } from '../features/auth/RequireAuth';
 import { ChartPage } from './pages/ChartPage';
 import { HomePage } from './pages/HomePage';
@@ -72,7 +75,9 @@ export const router = createBrowserRouter([
               { path: '*', element: <SymbolTabFallback /> },
             ],
           },
-          { element: <GuestOnly />, children: [{ path: '/login', element: <LoginPage /> }, { path: '/register', element: <RegisterPage /> }] },
+          { element: <GuestOnly />, children: [{ path: '/login', element: <LoginPage /> }, { path: '/register', element: <RegisterPage /> }, { path: '/forgot-password', element: <ForgotPasswordPage /> }] },
+          { path: '/reset-password', element: <ResetPasswordPage /> },
+          { path: '/verify-email', element: <VerifyEmailPage /> },
           {
             element: <RequireAuth />,
             children: [

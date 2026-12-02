@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { siGoogle } from 'simple-icons';
-import { API_BASE, request } from '../../shared/api/http';
-import type { Providers } from '../../shared/api/types';
+import { API_BASE } from '../../shared/api/http';
+import { useProviders } from '../../shared/auth/useProviders';
 
 /** Only a relative path of our own site may be sent as returnTo; the backend validates it again. */
 const safeReturnTo = (from: string | undefined): string => (from && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/\\') ? from : '/');
@@ -13,7 +12,7 @@ const safeReturnTo = (from: string | undefined): string => (from && from.startsW
  */
 export function GoogleButton({ from }: { from?: string }) {
   const { t } = useTranslation();
-  const providers = useQuery({ queryKey: ['auth', 'providers'], queryFn: () => request<Providers>('GET', '/auth/providers', undefined, { auth: false }), staleTime: 60_000 });
+  const providers = useProviders();
   if (!providers.data?.google) return null;
   return (
     <>
