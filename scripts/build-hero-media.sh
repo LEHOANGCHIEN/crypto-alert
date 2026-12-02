@@ -8,6 +8,8 @@
 #   hero-earth-1920.webm / .mp4   1920x1080, 24 fps, no audio   (budget 5 MB WebM; 5.5 MB MP4, owner-approved exception)
 #   hero-earth-960.webm  / .mp4   960x540,   24 fps, no audio   (budget 2 MB each)
 #   hero-earth-poster.webp        first frame, 1920x1080         (budget 250 KB)
+# Composition D (see section 1-2): globe apex at ~34 % of the height, darkened, side fades, bottom fade 55 % -> 92 %
+# (rows below 92 % pure black), BT.709 limited range, tagged on every encode.
 # Rules: the clip is never shortened, sped up, below 24 fps or below the stated resolution. Quality (CRF) rises step by
 # step until the file fits its budget, but never past CRF 42 (VP9) / 32 (x264): if it still does not fit, the script
 # stops and prints the sizes (the owner decides what to give up).
@@ -29,9 +31,12 @@ BUDGET_1920=5000000; BUDGET_960=2000000; BUDGET_POSTER=250000
 # owner-approved 2026-12-02: MP4 is the fallback source after WebM (x264 CRF cap stays 32)
 BUDGET_1920_MP4=5500000
 
-# --- 1. Crop geometry: 1400 px wide around the globe centre (x = 1220), source rows 0-588 (the top of the globe and
-# the horizon arc), then 199 px of padding on top to reach 16:9 (1400x788). The padding must be the exact colour of
-# the source's own space background, measured here (mean RGB of rows 0-199 over five frames) so there is no seam.
+# --- 1. Composition D (owner-approved 2026-12-03, TradingView-like: the globe sits under the headline and its bottom
+# melts into the page). Source 3840x2160, globe centre ~(1920, 1085), radius ~850 px, top of the globe at y ~234.
+#   window 1458x820 (16:9) centred on the globe (x = 1191): source rows 0-774 + 45 px padding on top,
+#   scaled 1080/820 = 1.317x (<= 1.5x) -> globe radius ~1120 px, arc apex at ~34 % of the height, arc ends ~84 % at the sides.
+# The padding must be the exact colour of the source's own space background, measured here (mean RGB of rows 0-199
+# over five frames) so there is no seam.
 measure_pad() {
   local sums
   sums=$(ffmpeg -v error -i "$SRC" \
@@ -52,24 +57,42 @@ measure_pad() {
 }
 PAD="$(measure_pad)"
 echo "measured pad colour (rows 0-199, 5 frames): #$PAD"
-BASE="crop=1400:589:1220:0,pad=1400:788:0:199:color=0x$PAD"
+GEOMETRY="crop=1458:775:1191:0,pad=1458:820:0:45:color=0x$PAD,scale=1920:1080:flags=lanczos"
 
-# --- 2. Loop check: the first and the last frame should match (the clip is one full rotation).
+# --- 2. Grading + fades, baked into the pixels (no CSS overlay).
+# Colour: the source is untagged HD; it is read as BT.709 limited range and every output is written and tagged the same way.
+# Darken: slightly lower brightness/saturation, then a curve that pulls the mid-tones (daytime clouds, the blue limb)
+# down hard while the brightest values (city lights) stay almost unchanged.
+GRADE="eq=brightness=-0.03:saturation=0.85,scale=in_color_matrix=bt709:in_range=tv,format=gbrp,curves=all='0/0 0.30/0.14 0.60/0.38 0.85/0.75 1/1'"
+# Mask (multiplied in, so 0 in the mask = exactly 0 in R, G and B):
+#   bottom: 1 - smoothstep(0.55 H, 0.92 H, Y)  -> fades from 55 % of the height, rows >= 92 % are pure black
+#   sides:  smoothstep(0, 0.18 W, distance to the nearest side edge) -> the arc ends dissolve before the frame edges
+#   smoothstep(e0, e1, v) = t^2 (3 - 2t), t = clip((v - e0) / (e1 - e0), 0, 1): zero slope at both ends (no start edge, no banding step)
+TB="clip((Y-0.55*H)/(0.37*H),0,1)"; TS="clip(min(X,W-1-X)/(0.18*W),0,1)"
+MASK_EXPR="255*(1-($TB)*($TB)*(3-2*($TB)))*(($TS)*($TS)*(3-2*($TS)))"
+ffmpeg -v error -y -f lavfi -i "color=white:s=1920x1080:d=1,format=gray,geq=lum='$MASK_EXPR'" -frames:v 1 "$WORK/mask.png"
+COMPOSE="[0:v]fps=24,$GEOMETRY,$GRADE[f];[1:v]format=gbrp[m];[f][m]blend=all_mode=multiply:shortest=1"
+MASK_IN=(-framerate 24 -loop 1 -i "$WORK/mask.png")
+# to_yuv <w> <h>: final size, BT.709 matrix, limited ("tv") range, 4:2:0
+to_yuv() { echo "scale=$1:$2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p"; }
+TAGS=(-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709)
+
+# --- 3. Loop check: the first and the last frame should match (the clip is one full rotation).
 loop_ssim() {
   ffmpeg -hide_banner -i "$SRC" -sseof -0.05 -i "$SRC" -frames:v 1 \
-    -lavfi "[0:v]select=eq(n\,0),$BASE,scale=480:-1[a];[1:v]$BASE,scale=480:-1[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1
+    -lavfi "[0:v]select=eq(n\,0),$GEOMETRY,scale=480:-1[a];[1:v]$GEOMETRY,scale=480:-1[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1
 }
 echo "loop check, SSIM first vs last frame: $(loop_ssim)  (1.0 = identical)"
 
 size_of() { stat -c %s "$1"; }
 
 encode_vp9() { # w h crf out
-  ffmpeg -v error -y -i "$SRC" -an -vf "$BASE,fps=24,scale=$1:$2:flags=lanczos,format=yuv420p" \
-    -c:v libvpx-vp9 -crf "$3" -b:v 0 -row-mt 1 -tile-columns 2 -deadline good -cpu-used 2 -g 240 "$4"
+  ffmpeg -v error -y -i "$SRC" "${MASK_IN[@]}" -an -filter_complex "$COMPOSE,$(to_yuv "$1" "$2")[v]" -map "[v]" \
+    -c:v libvpx-vp9 -crf "$3" -b:v 0 -row-mt 1 -tile-columns 2 -deadline good -cpu-used 2 -g 240 "${TAGS[@]}" "$4"
 }
 encode_x264() {
-  ffmpeg -v error -y -i "$SRC" -an -vf "$BASE,fps=24,scale=$1:$2:flags=lanczos,format=yuv420p" \
-    -c:v libx264 -profile:v high -crf "$3" -preset slow -g 240 -movflags +faststart "$4"
+  ffmpeg -v error -y -i "$SRC" "${MASK_IN[@]}" -an -filter_complex "$COMPOSE,$(to_yuv "$1" "$2")[v]" -map "[v]" \
+    -c:v libx264 -profile:v high -crf "$3" -preset slow -g 240 "${TAGS[@]}" -movflags +faststart "$4"
 }
 
 # fit <name> <encoder> <w> <h> <start-crf> <cap-crf> <budget>
@@ -102,16 +125,30 @@ for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 echo "poster ..."
 q=80
 while true; do
-  ffmpeg -v error -y -i "$SRC" -frames:v 1 -vf "$BASE,scale=1920:1080:flags=lanczos" -c:v libwebp -quality "$q" "$WORK/poster.webp"
+  ffmpeg -v error -y -i "$SRC" "${MASK_IN[@]}" -filter_complex "$COMPOSE,format=rgb24[v]" -map "[v]" -frames:v 1 -c:v libwebp -quality "$q" "$WORK/poster.webp"
   sz=$(size_of "$WORK/poster.webp"); echo "  poster quality=$q size=$sz (budget $BUDGET_POSTER)"
   [ "$sz" -le "$BUDGET_POSTER" ] && { cp "$WORK/poster.webp" "$OUT/hero-earth-poster.webp"; break; }
   [ "$q" -le 40 ] && { echo "STOP: poster still over budget at quality 40" >&2; exit 2; }
   q=$((q - 10))
 done
 
-# --- 3. Seam check on the encoded 1920 file: the padded band (rows above y = 273) and the first rows of real picture
-# below it must have the same average luma (no horizontal line where the padding meets the source).
-band() { ffmpeg -v error -i "$OUT/hero-earth-1920.webm" -frames:v 1 -vf "crop=1920:$2:0:$1,signalstats,metadata=print:file=-" -f null - | grep -E 'YAVG|YMAX' | tr '\n' ' '; echo; }
-echo "seam check (y 240-270 = padding | y 276-306 = source top): $(band 240 30) | $(band 276 30)"
+# --- 4. Bottom check on every encoded video: the last 8 % of the rows must be pure black (Y = 16 in tv range) at
+# five points of the clip, so the hero melts into the page with no horizontal line.
+bottom_y() { # file seconds -> "mean max" of the raw Y plane, last 8 % of rows
+  local w h; IFS=, read -r w h < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$1")
+  local y0=$(( (h * 92 + 99) / 100 ))
+  # extractplanes=y gives the raw luma plane (no range conversion)
+  ffmpeg -v error -ss "$2" -i "$1" -frames:v 1 -vf "crop=$w:$((h - y0)):0:$y0,extractplanes=y" -f rawvideo - | od -An -v -tu1 | tr -s ' \n' '\n' | awk 'NF { s += $1; if ($1 > m) m = $1; n++ } END { printf "%.3f %d\n", s / n, m }'
+}
+bad=0
+for f in hero-earth-1920.webm hero-earth-1920.mp4 hero-earth-960.webm hero-earth-960.mp4; do
+  echo "  $f tags: $(ffprobe -v error -select_streams v:0 -show_entries stream=color_range,color_space,color_primaries,color_transfer -of csv=p=0 "$OUT/$f")"
+  for t in 0 36 72 108 144; do
+    read -r mean max < <(bottom_y "$OUT/$f" "$t")
+    echo "    t=${t}s last 8 % rows: Y mean=$mean max=$max (16 = black)"
+    [ "$max" -le 17 ] || bad=1
+  done
+done
+[ "$bad" -eq 0 ] || { echo "STOP: the bottom of a video is not black" >&2; exit 3; }
 
 echo "done:"; ls -l "$OUT"
