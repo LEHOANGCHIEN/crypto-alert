@@ -42,7 +42,7 @@ export function ChartTypeMenu() {
         {t(`chart.type.${type}`)}
       </button>
       {open && (
-        <ul role="menu" aria-label={t('chart.type.label')} className="absolute left-0 top-9 z-30 flex w-36 flex-col rounded-card border border-border bg-surface py-1">
+        <ul role="menu" aria-label={t('chart.type.label')} className="absolute left-0 top-9 z-30 flex w-36 flex-col popover py-1">
           {CHART_TYPES.map((id) => (
             <li key={id} role="none">
               <button

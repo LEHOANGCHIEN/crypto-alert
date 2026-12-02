@@ -28,7 +28,7 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-label={t('notifications.title')}
       data-testid="notifications-panel"
-      className="absolute right-0 top-10 z-40 flex max-h-96 w-80 flex-col rounded-card border border-border bg-surface"
+      className="absolute right-0 top-10 z-40 flex max-h-96 w-80 flex-col popover"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <h2 className="text-section font-semibold">{t('notifications.title')}</h2>

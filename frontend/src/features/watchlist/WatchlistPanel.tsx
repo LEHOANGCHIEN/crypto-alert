@@ -71,7 +71,7 @@ export function WatchlistPanel({ onSelect }: { onSelect?: () => void }) {
         {Array.from({ length: 3 }, (_, i) => (
           <div
             key={i}
-            className="h-row animate-pulse rounded-input bg-surface-2"
+            className="h-row skeleton rounded-input bg-surface-2"
           />
         ))}
       </div>

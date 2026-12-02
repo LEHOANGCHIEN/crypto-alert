@@ -19,7 +19,7 @@ export function SiteHeader() {
         data-testid="search-trigger"
         aria-label={t('search.open')}
         onClick={(e) => show(e.currentTarget)}
-        className="flex h-9 items-center gap-2 rounded-full border border-border bg-surface-2 px-3 text-body text-text-muted hover:bg-surface-3 lg:w-64"
+        className="flex h-9 items-center gap-2 rounded-button border border-border bg-surface-2 px-3 text-body text-text-muted hover:bg-surface-3 lg:w-64"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />

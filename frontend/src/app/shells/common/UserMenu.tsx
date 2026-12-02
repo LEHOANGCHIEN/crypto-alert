@@ -47,7 +47,7 @@ export function UserMenu() {
         {initial}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-40 flex w-44 flex-col rounded-card border border-border bg-surface p-1">
+        <div role="menu" className="absolute right-0 top-10 z-40 flex w-44 flex-col popover p-1">
           <Link role="menuitem" to="/account" data-testid="menu-account" onClick={() => setOpen(false)} className="rounded-input px-3 py-2 text-body text-text hover:bg-surface-2">
             {t('menu.account')}
           </Link>

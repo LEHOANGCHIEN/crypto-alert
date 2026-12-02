@@ -24,7 +24,7 @@ export function PriceCell({ testId, price, text }: { testId: string; price: numb
     <span
       data-testid={testId}
       data-flash={flash ?? undefined}
-      className={`rounded-input text-right font-mono transition-colors duration-600 motion-reduce:transition-none ${flash ? FLASH_CLASS[flash] : ''}`}
+      className={`rounded-input text-right font-mono transition-colors duration-600 ${flash ? FLASH_CLASS[flash] : ''}`}
     >
       {text}
     </span>

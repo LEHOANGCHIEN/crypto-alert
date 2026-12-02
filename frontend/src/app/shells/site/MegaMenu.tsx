@@ -77,7 +77,7 @@ function TopMenu({ section, items }: { section: MenuSection; items: MenuItem[] }
           {t(`nav.${section}`)}
         </button>
         {open && (
-          <div data-testid={`nav-${section}-panel`} className="absolute left-0 top-full z-30 w-80 rounded-card border border-border bg-surface p-2">
+          <div data-testid={`nav-${section}-panel`} className="absolute left-0 top-full z-30 w-80 popover p-2">
             {items.map((i) => (
               <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
             ))}

@@ -18,7 +18,7 @@ export function WatchlistLoginPrompt() {
         aria-label={t("watchlist.loginPrompt.title")}
         data-testid="watchlist-login-prompt"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-sm flex-col items-center gap-3 rounded-card border border-border bg-surface p-4 text-center"
+        className="flex w-full max-w-sm flex-col items-center gap-3 popover-dialog p-4 text-center"
       >
         <p className="text-body">{t("watchlist.loginPrompt.title")}</p>
         <div className="flex gap-2">

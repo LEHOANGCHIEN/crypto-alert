@@ -52,7 +52,7 @@ export function Dropdown({ testId, label, items, children, className = '', align
         </svg>
       </button>
       {open && (
-        <div role="menu" data-testid={`${testId}-menu`} className={`absolute top-full z-30 mt-2 min-w-48 rounded-card border border-border bg-surface p-1 ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div role="menu" data-testid={`${testId}-menu`} className={`absolute top-full z-30 mt-2 min-w-48 popover p-1 ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {items.map((it) =>
             it.to ? (
               <Link key={it.id} role="menuitem" to={it.to} data-testid={`${testId}-item-${it.id}`} aria-current={it.selected ? 'page' : undefined} onClick={() => setOpen(false)} className={itemClass(it.selected)}>

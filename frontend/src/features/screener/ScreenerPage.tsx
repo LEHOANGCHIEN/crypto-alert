@@ -88,7 +88,7 @@ export function ScreenerPage() {
             data-testid="screener-liquidity-toggle"
             aria-pressed={state.liquidity}
             onClick={() => go({ ...state, liquidity: !state.liquidity })}
-            className={`h-8 rounded-full border px-4 text-body font-medium ${state.liquidity ? 'border-text bg-text text-bg' : 'border-border text-text-muted hover:bg-surface-2'}`}
+            className={`h-8 rounded-button border px-4 text-body font-medium ${state.liquidity ? 'border-text bg-text text-bg' : 'border-border text-text-muted hover:bg-surface-2'}`}
           >
             {t('screener.showLowLiquidity')}
           </button>

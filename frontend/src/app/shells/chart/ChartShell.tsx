@@ -8,7 +8,7 @@ import { SearchDialog } from '../../../shared/search/SearchDialog';
 /** Chart shell (`/chart/:symbol`): compact header, market pulse bar, dashboard, status bar. Never a site header/footer. */
 export function ChartShell() {
   return (
-    <div className="flex h-full flex-col bg-bg text-text">
+    <div data-shell="chart" className="flex h-full flex-col bg-bg text-text">
       <ChartHeader />
       <ConnBanner />
       <PulseBar />

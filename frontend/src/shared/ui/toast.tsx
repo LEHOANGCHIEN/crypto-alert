@@ -42,7 +42,7 @@ export function Toaster() {
           role={i.kind === 'error' ? 'alert' : 'status'}
           data-testid="toast"
           data-kind={i.kind}
-          className={`pointer-events-auto rounded-card border bg-surface-2 p-3 text-body text-text ${KIND_CLASS[i.kind]}`}
+          className={`pointer-events-auto popover-toast p-3 text-body text-text ${KIND_CLASS[i.kind]}`}
         >
           {i.text}
         </div>

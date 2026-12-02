@@ -121,7 +121,7 @@ export function IndicatorMenu() {
           data-testid="indicators-menu"
           role="dialog"
           aria-label={t('indicators.title')}
-          className="absolute right-0 top-10 z-30 flex w-72 flex-col gap-3 rounded-card border border-border bg-surface p-4"
+          className="absolute right-0 top-10 z-30 flex w-72 flex-col gap-3 popover p-4"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-section font-semibold">{t('indicators.title')}</h2>

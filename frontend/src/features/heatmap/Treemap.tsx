@@ -92,7 +92,7 @@ export function Treemap({ items, grouped, pricePrecision }: { items: HeatItem[];
           data-testid="heat-tooltip"
           data-symbol={live.item.symbol.toUpperCase()}
           style={{ left: tipLeft, width: TIP_W, ...(tipBelow ? { top: live.y + live.h + 8 } : { top: Math.max(0, live.y - 128) }) }}
-          className="pointer-events-none absolute z-20 flex flex-col gap-1 rounded-card border border-border bg-surface p-3 text-body"
+          className="pointer-events-none absolute z-20 flex flex-col gap-1 popover-static p-3 text-body"
         >
           <span className="text-section font-semibold text-text">{live.item.name} <span className="text-text-muted">{live.item.symbol.toUpperCase()}</span></span>
           <Row label={t('heatmap.tip.price')} value={price === null ? '—' : fmt.price(price, pricePrecision(live.item) ?? (price >= 1 ? 2 : 6))} testId="heat-tip-price" />

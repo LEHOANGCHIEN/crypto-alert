@@ -116,7 +116,7 @@ export function MarketList({ onSelect }: { onSelect?: () => void }) {
       ) : loading ? (
         <div data-testid="market-loading" aria-busy="true" className="flex flex-col gap-1 p-2">
           {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="h-row animate-pulse rounded-input bg-surface-2" />
+            <div key={i} className="h-row skeleton rounded-input bg-surface-2" />
           ))}
         </div>
       ) : needLogin ? (
