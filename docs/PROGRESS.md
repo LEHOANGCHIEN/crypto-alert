@@ -371,7 +371,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] Header + menus + lang toggle + avatar/guest settings entry + drawer; `/markets/crypto` section ids
 - [x] `/settings` page (vi/en) and `/account` link; chart default timeframe
 - [ ] Hero: media build script + committed outputs + hero component + footer attribution + `/media` caching
-- [ ] `/watchlist` page
+- [x] `/watchlist` page
 - [ ] Playwright AC-UI-11, AC-UI-12, AC-SITE-07, AC-SET-01…05, AC-WL-08; edited ACs updated; full regression green; TRACEABILITY; CONTEXT test ids; log line
 
 **Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §10
