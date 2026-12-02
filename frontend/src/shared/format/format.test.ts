@@ -87,3 +87,23 @@ describe('Phase 7b formatters', () => {
     expect(formatDate(ms, 'en', 'UTC')).toBe('11/29/2026');
   });
 });
+
+describe('number format override (Settings)', () => {
+  it('follows the language until a format is chosen', () => {
+    expect(formatPrice(67234.5, 2, 'vi', null)).toBe('67.234,50');
+    expect(formatPrice(67234.5, 2, 'en', null)).toBe('67,234.50');
+  });
+  it('dot_decimal gives 1,234.56 in Vietnamese and comma_decimal gives 1.234,56 in English', () => {
+    expect(formatPrice(67234.5, 2, 'vi', 'dot_decimal')).toBe('67,234.50');
+    expect(formatPrice(67234.5, 2, 'en', 'comma_decimal')).toBe('67.234,50');
+    expect(formatPrice(1234567.891, 2, 'en', 'comma_decimal')).toBe('1.234.567,89');
+  });
+  it('percent, decimal, funding and compact use the same separators; signs and suffixes stay', () => {
+    expect(formatPercent(1.2345, 'vi', 'dot_decimal')).toBe('+1.23%');
+    expect(formatPercent(-1.2345, 'en', 'comma_decimal')).toBe('−1,23%');
+    expect(formatDecimal(1234.5, 1, 'en', 'comma_decimal')).toBe('1.234,5');
+    expect(formatFundingRate(0.0001, 'vi', 'dot_decimal')).toBe('+0.0100%');
+    expect(formatCompact(1_500_000, 'en', 'comma_decimal')).toBe('1,5M');
+    expect(formatUsd(2_040_000_000_000, 'en', null)).toBe('2T USD');
+  });
+});

@@ -30,7 +30,7 @@ const validate = (v: Values): Partial<Record<keyof Values, Issue>> => {
 
 export function RegisterPage() {
   const { t, i18n } = useTranslation();
-  const { theme } = useTheme();
+  const { preference: theme } = useTheme(); // the choice (may be `system`), not the resolved colour
   const location = useLocation();
   const register = useAuth((s) => s.register);
   const form = useForm<Values>({ email: '', displayName: '', password: '', confirmPassword: '' }, validate);

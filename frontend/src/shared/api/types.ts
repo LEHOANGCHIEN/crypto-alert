@@ -16,10 +16,23 @@ export type ApiSuccess<T> = { success: true; data: T };
 export type ApiErrorEnvelope = { success: false; error: { code: ErrorCode; details?: FieldError[] } };
 
 export type Locale = 'vi' | 'en';
-export type Theme = 'dark' | 'light';
+/** `system` follows the OS colour scheme (Phase 7c4). */
+export type Theme = 'dark' | 'light' | 'system';
+export type FontSize = 'sm' | 'md' | 'lg' | 'xl';
+/** 1.234,56 / 1,234.56; null = follows the language. */
+export type NumberFormat = 'comma_decimal' | 'dot_decimal';
+export type DefaultInterval = '1m' | '15m' | '1h' | '4h' | '1d';
 export type Role = 'user' | 'admin';
 
-export type UserSettings = { locale: Locale; theme: Theme; timezone: string };
+export type UserSettings = {
+  locale: Locale;
+  theme: Theme;
+  timezone: string;
+  fontSize: FontSize;
+  reduceMotion: boolean;
+  numberFormat: NumberFormat | null;
+  defaultInterval: DefaultInterval;
+};
 
 export type UserMe = {
   id: number;

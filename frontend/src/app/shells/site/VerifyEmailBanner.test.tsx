@@ -12,7 +12,7 @@ vi.mock('../../../shared/api/http', async (orig) => ({ ...(await orig<typeof imp
 
 const user = (emailVerified: boolean): UserMe => ({
   id: 1, email: 'a@b.co', displayName: 'A', role: 'user', createdAt: '2026-12-02T00:00:00.000Z',
-  settings: { locale: 'vi', theme: 'dark', timezone: 'UTC' }, hasPassword: true, identities: [], emailVerified,
+  settings: { locale: 'vi', theme: 'dark', timezone: 'UTC', fontSize: 'md', reduceMotion: false, numberFormat: null, defaultInterval: '1h' }, hasPassword: true, identities: [], emailVerified,
 });
 const renderBanner = () =>
   render(

@@ -1,26 +1,40 @@
 /** The ONLY place that formats numbers and dates (CLAUDE.md rule 5). Locale + timezone aware via Intl. */
 export type FormatLocale = 'vi' | 'en';
+/** User override of the decimal / grouping separators (Settings, Phase 7c4); `null` = follows the language. */
+export type NumberFormatSetting = 'comma_decimal' | 'dot_decimal' | null;
 
 const INTL_LOCALE: Record<FormatLocale, string> = { vi: 'vi-VN', en: 'en-US' };
 
-export function formatPrice(value: number, precision: number, locale: FormatLocale): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], {
-    minimumFractionDigits: precision,
-    maximumFractionDigits: precision,
-  }).format(value);
+/**
+ * Formats a number in the language's pattern, then (only when the user chose a format) replaces just the decimal and
+ * grouping separators: `comma_decimal` = 1.234,56, `dot_decimal` = 1,234.56. Compact suffixes and signs stay language-based.
+ */
+export function formatNumber(value: number, locale: FormatLocale, options: Intl.NumberFormatOptions, numberFormat: NumberFormatSetting = null): string {
+  const f = new Intl.NumberFormat(INTL_LOCALE[locale], options);
+  if (!numberFormat) return f.format(value);
+  const group = numberFormat === 'comma_decimal' ? '.' : ',';
+  const decimal = numberFormat === 'comma_decimal' ? ',' : '.';
+  return f
+    .formatToParts(value)
+    .map((p) => (p.type === 'group' ? group : p.type === 'decimal' ? decimal : p.value))
+    .join('');
+}
+
+export function formatPrice(value: number, precision: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  return formatNumber(value, locale, { minimumFractionDigits: precision, maximumFractionDigits: precision }, numberFormat);
 }
 
 /** 1543.02 → "+1.543,02" (vi) / "+1,543.02" (en) with the pair's decimals; sign always shown for non-zero. */
-export function formatSignedPrice(value: number, precision: number, locale: FormatLocale): string {
-  const abs = formatPrice(Math.abs(value), precision, locale);
+export function formatSignedPrice(value: number, precision: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  const abs = formatPrice(Math.abs(value), precision, locale, numberFormat);
   const rounded = Number(Math.abs(value).toFixed(precision));
   const sign = rounded === 0 ? '' : value > 0 ? '+' : '−';
   return `${sign}${abs}`;
 }
 
 /** 1.2345 → "+1,23%" (vi) / "+1.23%" (en); sign always shown for non-zero. */
-export function formatPercent(value: number, locale: FormatLocale): string {
-  const abs = new Intl.NumberFormat(INTL_LOCALE[locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
+export function formatPercent(value: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  const abs = formatNumber(Math.abs(value), locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }, numberFormat);
   const rounded = Number(Math.abs(value).toFixed(2));
   const sign = rounded === 0 ? '' : value > 0 ? '+' : '−';
   return `${sign}${abs}%`;
@@ -32,24 +46,24 @@ export function adaptivePrecision(value: number): number {
   return v >= 1 ? 2 : v >= 0.01 ? 4 : 6;
 }
 
-export function formatCompact(value: number, locale: FormatLocale): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+export function formatCompact(value: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  return formatNumber(value, locale, { notation: 'compact', maximumFractionDigits: 1 }, numberFormat);
 }
 
 /** 2.04e12 → "2 NT USD" (vi) / "2T USD" (en): the compact formatter of the 24h volume, then " USD" (SPEC §4). */
-export function formatUsd(value: number, locale: FormatLocale): string {
-  return `${formatCompact(value, locale)} USD`;
+export function formatUsd(value: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  return `${formatCompact(value, locale, numberFormat)} USD`;
 }
 
 /** Fixed decimals in the locale ("1,84" / "1.84"): ratios, RSI, scores. */
-export function formatDecimal(value: number, decimals: number, locale: FormatLocale): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+export function formatDecimal(value: number, decimals: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
+  return formatNumber(value, locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }, numberFormat);
 }
 
 /** Funding rate (fraction per 8 h) as a signed percent with 4 decimals: 0.0001 → "+0,0100%", −0.00031 → "−0,0310%". */
-export function formatFundingRate(fraction: number, locale: FormatLocale): string {
+export function formatFundingRate(fraction: number, locale: FormatLocale, numberFormat: NumberFormatSetting = null): string {
   const pct = fraction * 100;
-  const abs = formatDecimal(Math.abs(pct), 4, locale);
+  const abs = formatDecimal(Math.abs(pct), 4, locale, numberFormat);
   const rounded = Number(Math.abs(pct).toFixed(4));
   const sign = rounded === 0 ? '' : pct > 0 ? '+' : '−';
   return `${sign}${abs}%`;

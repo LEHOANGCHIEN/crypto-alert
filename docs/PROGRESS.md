@@ -365,8 +365,8 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **Settings before starting:** Sonnet 5.5 + High · Plan mode ON · source of truth: `reviews/phase-7c4-ui-settings.decision.md` (wins over older docs for this phase; shared rules in `reviews/phase-7a-foundation.decision.md`)
 **ACs:** AC-UI-11, AC-UI-12, AC-SITE-07, AC-SET-01…05, AC-WL-08 (new) · edited: AC-UI-09, AC-OVW-07, AC-SITE-01, AC-I18N-02, AC-THEME-02, AC-PROF-05, AC-UI-03
 
-- [ ] Doc edits §6 + this decision (`docs: open phase 7c4 interface and settings`)
-- [ ] Migration + API settings fields + persistence (guest storage / account) + format `numberFormat` (unit + integration)
+- [x] Doc edits §6 + this decision (`docs: open phase 7c4 interface and settings`)
+- [x] Migration + API settings fields + persistence (guest storage / account) + format `numberFormat` (unit + integration)
 - [ ] Tokens: rem type scale, root size, radius, shadows, motion, reduce-motion switch (all pages restyled to the tokens; no hard-coded px text)
 - [ ] Header + menus + lang toggle + avatar/guest settings entry + drawer; `/markets/crypto` section ids
 - [ ] `/settings` page (vi/en) and `/account` link; chart default timeframe
