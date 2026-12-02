@@ -9,6 +9,9 @@ import { RateLimitModule, ResettableThrottlerStorage } from '../rate-limit/rate-
 import { AuthController } from './auth.controller';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
+import { EmailAccountService } from './email-account.service';
+import { EmailAuthController } from './email-auth.controller';
+import { EmailRateLimitGuard } from './email-rate-limit.guard';
 import { GoogleAccountService } from './google-account.service';
 import { GoogleAuthController } from './google-auth.controller';
 import { GoogleIdentityProvider } from './identity/google.provider';
@@ -36,15 +39,17 @@ import { RefreshTokenService } from './refresh-token.service';
       }),
     }),
   ],
-  controllers: [AuthController, GoogleAuthController],
+  controllers: [AuthController, EmailAuthController, GoogleAuthController],
   providers: [
     AuthService,
     PasswordService,
     RefreshTokenService,
     RefreshCookieService,
     GoogleAccountService,
+    EmailAccountService,
     JwtAuthGuard,
     AuthRateLimitGuard,
+    EmailRateLimitGuard,
     {
       provide: IDENTITY_PROVIDER,
       inject: [ConfigService],

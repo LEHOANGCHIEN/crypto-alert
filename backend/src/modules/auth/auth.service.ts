@@ -7,6 +7,7 @@ import type { Env } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toUserMe, userPublicSelect } from '../users/user-select';
 import type { ChangePasswordDto, LoginDto, RegisterDto, SetPasswordDto } from './dto/auth.dto';
+import { EmailAccountService } from './email-account.service';
 import { PasswordService } from './password.service';
 import { RefreshTokenService } from './refresh-token.service';
 
@@ -18,6 +19,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Env, true>,
+    private readonly emailAccount: EmailAccountService,
   ) {}
 
   private async accessToken(userId: number, role: string) {
@@ -43,6 +45,7 @@ export class AuthService {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AppError('EMAIL_TAKEN');
       throw e;
     }
+    await this.emailAccount.sendVerificationOnRegister({ id: user.id, email: user.email, displayName: user.displayName }, dto.locale ?? 'vi');
     const refresh = await this.refreshTokens.issue(user.id);
     return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user, true) }, refreshToken: refresh.raw };
   }

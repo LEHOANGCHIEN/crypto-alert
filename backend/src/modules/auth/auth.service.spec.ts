@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 function make(found: { passwordHash: string | null } | null) {
   const passwords = { verify: jest.fn().mockResolvedValue(false), verifyDummy: jest.fn().mockResolvedValue(undefined), hash: jest.fn() };
   const prisma = { user: { findUnique: jest.fn().mockResolvedValue(found && { id: 1, role: 'user', email: 'a@b.co', displayName: 'A', createdAt: new Date(), settings: null, identities: [], ...found }) } };
-  const service = new AuthService(prisma as never, passwords as never, {} as never, {} as never, {} as never);
+  const service = new AuthService(prisma as never, passwords as never, {} as never, {} as never, {} as never, {} as never);
   return { service, passwords };
 }
 const attempt = (service: AuthService) => service.login({ email: 'a@b.co', password: 'Whatever123' }).then(() => null, (e: unknown) => e);
