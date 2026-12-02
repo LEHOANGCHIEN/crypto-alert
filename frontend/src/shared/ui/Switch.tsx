@@ -1,4 +1,4 @@
-/** On/off switch (`role="switch"`); the track is the only `rounded-full` besides avatars and dots. */
+/** On/off switch (`role="switch"`); fully round like the other allowed indicators (avatars, status/unread dots, count badges, thin progress/dominance bars). */
 export function Switch({ checked, onChange, label, testId }: { checked: boolean; onChange: (v: boolean) => void; label: string; testId?: string }) {
   return (
     <button

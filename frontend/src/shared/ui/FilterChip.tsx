@@ -58,7 +58,7 @@ export function FilterChip(props: Single | Multi) {
             data-testid={`chip-${props.id}-remove`}
             aria-label={t('screener.removeFilter', { name: props.title })}
             onClick={() => (props.multi ? props.onChange([]) : props.onChange(undefined))}
-            className="flex h-full items-center rounded-r-full pl-0 pr-3 text-text-muted hover:text-text"
+            className="flex h-full items-center pl-0 pr-3 text-text-muted hover:text-text"
           >
             <span aria-hidden="true">×</span>
           </button>
