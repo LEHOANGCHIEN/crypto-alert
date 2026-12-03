@@ -33,7 +33,14 @@
     "derivatives": "Phái sinh",
     "derivativesDesc": "Open interest, funding và thanh lý",
     "fearGreed": "Sợ hãi & Tham lam",
-    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày"
+    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày",
+    "news": "Tin tức",
+    "newsLatest": "Tin mới nhất",
+    "newsLatestDesc": "Mọi tin, mới nhất trước",
+    "newsBitcoin": "Tin Bitcoin",
+    "newsBitcoinDesc": "Các tin nhắc đến Bitcoin",
+    "newsEthereum": "Tin Ethereum",
+    "newsEthereumDesc": "Các tin nhắc đến Ethereum"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -919,7 +926,8 @@
       "technicals": "Kỹ thuật",
       "seasonals": "Mùa vụ",
       "pairs": "Cặp giao dịch",
-      "derivatives": "Phái sinh"
+      "derivatives": "Phái sinh",
+      "news": "Tin tức"
     },
     "chartMode": {
       "label": "Loại biểu đồ",
@@ -1149,6 +1157,10 @@
     "readOriginal": "Đọc bài gốc",
     "related": "Tin liên quan",
     "coins": "Coin được nhắc đến",
-    "copyright": "Nguồn: {{source}} (RSS). Bản quyền nội dung thuộc về nguồn gốc."
+    "copyright": "Nguồn: {{source}} (RSS). Bản quyền nội dung thuộc về nguồn gốc.",
+    "emptyCoin": "Chưa có tin nào về coin này.",
+    "homeTitle": "Tin mới",
+    "latestTitle": "Tin mới nhất",
+    "viewAll": "Xem tất cả tin"
   }
 }

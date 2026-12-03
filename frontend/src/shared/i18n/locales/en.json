@@ -33,7 +33,14 @@
     "derivatives": "Derivatives",
     "derivativesDesc": "Open interest, funding and liquidations",
     "fearGreed": "Fear & Greed",
-    "fearGreedDesc": "Market sentiment over 30 days"
+    "fearGreedDesc": "Market sentiment over 30 days",
+    "news": "News",
+    "newsLatest": "Latest news",
+    "newsLatestDesc": "All news, newest first",
+    "newsBitcoin": "Bitcoin news",
+    "newsBitcoinDesc": "News that mentions Bitcoin",
+    "newsEthereum": "Ethereum news",
+    "newsEthereumDesc": "News that mentions Ethereum"
   },
   "language": {
     "label": "Language",
@@ -919,7 +926,8 @@
       "technicals": "Technicals",
       "seasonals": "Seasonals",
       "pairs": "Pairs",
-      "derivatives": "Derivatives"
+      "derivatives": "Derivatives",
+      "news": "News"
     },
     "chartMode": {
       "label": "Chart type",
@@ -1149,6 +1157,10 @@
     "readOriginal": "Read the original",
     "related": "Related news",
     "coins": "Coins mentioned",
-    "copyright": "Source: {{source}} (RSS). The content belongs to its publisher."
+    "copyright": "Source: {{source}} (RSS). The content belongs to its publisher.",
+    "emptyCoin": "No news about this coin yet.",
+    "homeTitle": "Latest news",
+    "latestTitle": "Latest news",
+    "viewAll": "View all news"
   }
 }

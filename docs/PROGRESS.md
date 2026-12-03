@@ -395,7 +395,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 - [x] `news` module: provider rss/mock + `fast-xml-parser`, ingest/dedupe/retention jobs, `/health sources.news`
 - [x] Enrichment + embedding jobs, news API (list, detail, related, keyword + semantic search, cache, rate limit)
 - [x] Frontend `/news`, `/news/:id` → **screenshots + stop for owner approval**
-- [ ] Symbol news tab + overview section, home section, header News menu + drawer
+- [x] Symbol news tab + overview section, home section, header News menu + drawer
 - [ ] Playwright AC-NEWS-01…05, AC-AI-01…04; full regression; TRACEABILITY; CONTEXT test ids; docs/AI.md; log line
 
 **Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §11

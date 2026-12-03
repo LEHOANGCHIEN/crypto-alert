@@ -136,10 +136,10 @@ test('AC-COIN-01 symbol page header, tabs and redirects', async ({ page, request
   await expect(page.getByTestId('alerts-dialog')).toHaveCount(0);
 
   // Tabs are links to the sub-routes; the active one has aria-current="page".
-  const tabs = { overview: '/symbols/BTCUSDT', technicals: '/symbols/BTCUSDT/technicals', seasonals: '/symbols/BTCUSDT/seasonals', pairs: '/symbols/BTCUSDT/pairs', derivatives: '/symbols/BTCUSDT/derivatives' };
+  const tabs = { overview: '/symbols/BTCUSDT', technicals: '/symbols/BTCUSDT/technicals', seasonals: '/symbols/BTCUSDT/seasonals', pairs: '/symbols/BTCUSDT/pairs', derivatives: '/symbols/BTCUSDT/derivatives', news: '/symbols/BTCUSDT/news' };
   for (const [tab, href] of Object.entries(tabs)) await expect(page.getByTestId(`symbol-tab-${tab}`)).toHaveAttribute('href', href);
   await expect(page.getByTestId('symbol-tab-overview')).toHaveAttribute('aria-current', 'page');
-  for (const tab of ['technicals', 'seasonals', 'pairs', 'derivatives']) {
+  for (const tab of ['technicals', 'seasonals', 'pairs', 'derivatives', 'news']) {
     await page.getByTestId(`symbol-tab-${tab}`).click();
     await expect(page).toHaveURL(new RegExp(`/symbols/BTCUSDT/${tab}$`));
     await expect(page.getByTestId(`symbol-tab-${tab}`)).toHaveAttribute('aria-current', 'page');

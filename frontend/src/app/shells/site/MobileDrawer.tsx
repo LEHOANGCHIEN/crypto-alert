@@ -7,7 +7,7 @@ import { MenuLink } from './MegaMenu';
 /** Below 1024 px the menus move into a menu button that opens a drawer (AC-UI-09): same items + a Settings link. */
 export function MobileDrawer() {
   const { t } = useTranslation();
-  const { products, markets } = useMenuItems();
+  const { products, markets, news } = useMenuItems();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -47,6 +47,10 @@ export function MobileDrawer() {
             ))}
             <span className="px-3 pb-1 pt-3 text-meta font-semibold uppercase tracking-wide text-text-faint">{t('nav.markets')}</span>
             {markets.map((i) => (
+              <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
+            ))}
+            <span className="px-3 pb-1 pt-3 text-meta font-semibold uppercase tracking-wide text-text-faint">{t('nav.news')}</span>
+            {news.map((i) => (
               <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
             ))}
             <Link

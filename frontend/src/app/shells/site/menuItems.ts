@@ -1,13 +1,13 @@
 import { useLocation } from 'react-router-dom';
 import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 
-export type MenuSection = 'products' | 'markets';
-/** Products: chart · screener · heatmap · alerts · watchlist · notifications. Markets: crypto · movers · derivatives · fear-greed. */
-export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed';
+export type MenuSection = 'products' | 'markets' | 'news';
+/** Products: chart · screener · heatmap · alerts · watchlist · notifications. Markets: crypto · movers · derivatives · fear-greed. News: latest · bitcoin · ethereum. */
+export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed' | 'latest' | 'bitcoin' | 'ethereum';
 export type MenuItem = { id: MenuItemId; section: MenuSection; to: string; active: boolean; icon: string; labelKey: string };
 
-/** `data-testid` of an item: Products keep `nav-<id>`, Markets use `nav-markets-<id>`. */
-export const itemTestId = (i: Pick<MenuItem, 'id' | 'section'>): string => (i.section === 'products' ? `nav-${i.id}` : `nav-markets-${i.id}`);
+/** `data-testid` of an item: Products keep `nav-<id>`, the others use `nav-<section>-<id>`. */
+export const itemTestId = (i: Pick<MenuItem, 'id' | 'section'>): string => (i.section === 'products' ? `nav-${i.id}` : `nav-${i.section}-${i.id}`);
 
 const ICON = {
   chart: 'M3 17l5-6 4 3 5-8 4 5',
@@ -20,6 +20,9 @@ const ICON = {
   movers: 'M7 17L17 7M9 7h8v8',
   derivatives: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   'fear-greed': 'M4 18a8 8 0 0 1 16 0M12 18l4-6',
+  latest: 'M4 4h13v16H6a2 2 0 0 1-2-2V4zM17 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',
+  bitcoin: 'M8 5h5.5a3.5 3.5 0 0 1 0 7H8zM8 12h6.5a3.5 3.5 0 0 1 0 7H8zM8 5v14M6 5h2M6 19h2M10 3v2M13 3v2M10 19v2M13 19v2',
+  ethereum: 'M12 2l6 10-6 4-6-4 6-10zM6 14.5L12 22l6-7.5-6 4z',
 };
 
 /** The section anchors of `/markets/crypto` (ids on the page sections; the 7c2 ScrollManager scrolls `#hash` targets into view). */
@@ -29,6 +32,9 @@ const MARKET_HASH: Record<'crypto' | 'movers' | 'derivatives' | 'fear-greed', st
   derivatives: 'derivatives',
   'fear-greed': 'fear-greed',
 };
+
+/** `/news` with these filters; "latest" is also the item of every other `/news…` address. */
+const NEWS_COIN = { latest: null, bitcoin: 'BTCUSDT', ethereum: 'ETHUSDT' } as const;
 
 const LABEL_KEY: Record<MenuItemId, string> = {
   chart: 'nav.chart',
@@ -41,18 +47,23 @@ const LABEL_KEY: Record<MenuItemId, string> = {
   movers: 'nav.movers',
   derivatives: 'nav.derivatives',
   'fear-greed': 'nav.fearGreed',
+  latest: 'nav.newsLatest',
+  bitcoin: 'nav.newsBitcoin',
+  ethereum: 'nav.newsEthereum',
 };
 
 /** Description key of an item: `<label key>Desc`. */
 export const descKey = (i: Pick<MenuItem, 'labelKey'>): string => `${i.labelKey}Desc`;
 
+export type Menus = Record<MenuSection, MenuItem[]>;
+
 /**
- * Items of the "Products" and "Markets" menus (AC-UI-09, AC-UI-11). No href appears in both menus. Only pages that exist
- * in the current phase are listed (Community / News menus appear when their first page exists).
+ * Items of the "Products", "Markets" and "News" menus (AC-UI-09, AC-UI-11). No href appears in two menus. Only pages that
+ * exist in the current phase are listed (the Community menu appears when its first page exists).
  */
-export function useMenuItems(): { products: MenuItem[]; markets: MenuItem[] } {
+export function useMenuItems(): Menus {
   const symbol = useLastSymbol((s) => s.symbol);
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   const is = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
   const onMarkets = is('/markets');
   const current = hash.slice(1);
@@ -64,6 +75,12 @@ export function useMenuItems(): { products: MenuItem[]; markets: MenuItem[] } {
     const active = onMarkets && (id === 'crypto' ? !known || current === h : current === h);
     return { id, section: 'markets', to: `/markets/crypto#${h}`, active, icon: ICON[id], labelKey: LABEL_KEY[id] };
   };
+  const coin = is('/news') ? new URLSearchParams(search).get('coin')?.toUpperCase() : undefined;
+  const currentNews = coin === NEWS_COIN.bitcoin ? 'bitcoin' : coin === NEWS_COIN.ethereum ? 'ethereum' : 'latest';
+  const news = (id: keyof typeof NEWS_COIN): MenuItem => {
+    const to = NEWS_COIN[id] === null ? '/news' : `/news?coin=${NEWS_COIN[id]}`;
+    return { id, section: 'news', to, active: is('/news') && id === currentNews, icon: ICON[id], labelKey: LABEL_KEY[id] };
+  };
   return {
     products: [
       product('chart', `/chart/${symbol}`, is('/chart')),
@@ -74,8 +91,9 @@ export function useMenuItems(): { products: MenuItem[]; markets: MenuItem[] } {
       product('notifications', '/notifications', is('/notifications')),
     ],
     markets: [market('crypto'), market('movers'), market('derivatives'), market('fear-greed')],
+    news: [news('latest'), news('bitcoin'), news('ethereum')],
   };
 }
 
-/** Pure helper for tests: the hrefs of both menus. */
-export const menuHrefs = (m: { products: MenuItem[]; markets: MenuItem[] }): string[] => [...m.products, ...m.markets].map((i) => i.to);
+/** Pure helper for tests: the hrefs of all menus. */
+export const menuHrefs = (m: Menus): string[] => [...m.products, ...m.markets, ...m.news].map((i) => i.to);

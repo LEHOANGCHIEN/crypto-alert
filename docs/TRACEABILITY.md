@@ -157,8 +157,8 @@
 | AC-NEWS-02 | 7d | news/news.spec.ts | AC-NEWS-02 filters and search | passing | |
 | AC-NEWS-03 | 7d | news/news.spec.ts | AC-NEWS-03 article page and related news | passing | |
 | AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | passing | |
-| AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | pending | |
-| AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | pending | |
+| AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | passing | |
+| AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | passing | |
 | AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | pending | |
 | AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | pending | |

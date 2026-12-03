@@ -1,3 +1,4 @@
+import { LatestNews } from '../../news';
 import { useSymbolContext } from '../context';
 import { KeyStatsCard } from '../KeyStatsCard';
 import { DerivativesCards } from '../DerivativesCards';
@@ -14,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 export function SymbolOverviewTab() {
   const { symbol, info, ticker, overview } = useSymbolContext();
   const profile = useSymbolProfile(symbol);
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <PriceChartSection symbol={symbol} info={info} hasMarketCap={overview?.hasMarketCapHistory ?? false} />
@@ -25,6 +26,7 @@ export function SymbolOverviewTab() {
       <TechnicalsSummary symbol={symbol} />
       <DerivativesCards symbol={symbol} />
       <SeasonalsTable symbol={symbol} extended={false} />
+      <LatestNews testId="symbol-news" title={t('news.latestTitle')} limit={3} coin={symbol} to={`/symbols/${symbol}/news`} />
       <FaqSection info={info} ticker={ticker} overview={overview} description={pickDescription(profile.data, i18n.language)} />
     </div>
   );

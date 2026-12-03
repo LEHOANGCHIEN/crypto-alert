@@ -24,7 +24,10 @@ export function NewsSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** Articles matching `filters`, newest or most relevant first, with "Load more". `onClear` offers to remove the filters when nothing matches. */
+/**
+ * Articles matching `filters`, newest or most relevant first, with "Load more". `onClear` offers to remove the filters when
+ * nothing matches; without it the filters belong to the page (news tab of a coin).
+ */
 export function NewsList({ filters, onClear }: { filters: NewsFilters; onClear?: () => void }) {
   const { t } = useTranslation();
   const now = useNow();
@@ -61,7 +64,7 @@ export function NewsList({ filters, onClear }: { filters: NewsFilters; onClear?:
       </div>,
     );
   }
-  if (items.length === 0) return message('news-empty', t(filtered ? 'news.emptyFiltered' : 'news.empty'), clear);
+  if (items.length === 0) return message('news-empty', t(!filtered ? 'news.empty' : onClear ? 'news.emptyFiltered' : 'news.emptyCoin'), clear);
   return (
     <div className="flex flex-col gap-4">
       {mode !== 'none' && (

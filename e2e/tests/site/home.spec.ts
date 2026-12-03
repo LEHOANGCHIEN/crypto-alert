@@ -3,6 +3,7 @@ import { resetApp } from '../../helpers/reset';
 import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { loginViaUi } from '../../helpers/auth';
+import { FIXTURES, newsRows, prepareNews } from '../../helpers/news';
 import { left, pushTick, viPrice, type Candle, type Ticker } from '../../helpers/market';
 
 test.beforeEach(async ({ request }) => resetApp(request));
@@ -22,6 +23,7 @@ const colorClass = { up: /text-up/, down: /text-down/, flat: /text-text-muted/ }
 
 test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareNews(request);
   const klineRequests: string[] = [];
   page.on('request', (r) => {
     if (/\/api\/v1\/market\/klines\?/.test(r.url())) klineRequests.push(r.url());
@@ -84,6 +86,17 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   for (const t of order('losers')) {
     await expect(page.getByTestId(`mover-row-${t.symbol}`)).toHaveAttribute('href', `/symbols/${t.symbol}`);
     await expect(page.getByTestId(`mover-change-${t.symbol}`)).toHaveText(viPercent(t.priceChangePercent));
+  }
+
+  // Latest news (7d): the 6 newest articles in the item layout of AC-NEWS-01.
+  const news = page.getByTestId('home-news');
+  await expect(news.locator('h2')).toContainText('Tin mới');
+  await expect(newsRows(news)).toHaveCount(6);
+  for (const [i, fixture] of FIXTURES.slice(0, 6).entries()) {
+    const row = newsRows(news).nth(i);
+    await expect(row.getByTestId('news-headline')).toHaveText(`[vi] ${fixture.title}`);
+    await expect(row.getByTestId('news-original-title')).toHaveText(fixture.title);
+    for (const id of ['news-source', 'news-time', 'news-sentiment', 'news-summary-text', 'news-ai-label']) await expect(row.getByTestId(id)).toBeVisible();
   }
 
   // No placeholder or sample data from the mockup anywhere on the page.

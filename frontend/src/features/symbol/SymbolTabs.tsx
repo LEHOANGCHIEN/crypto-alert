@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 
-export const SYMBOL_TABS = ['overview', 'technicals', 'seasonals', 'pairs', 'derivatives'] as const;
+export const SYMBOL_TABS = ['overview', 'technicals', 'seasonals', 'pairs', 'derivatives', 'news'] as const;
 export type SymbolTab = (typeof SYMBOL_TABS)[number];
 
-/** Overview / Technicals / Seasonals / Pairs / Derivatives: links to the sub-routes (AC-COIN-01); scrolls inside its bar on mobile. */
+/** Overview / Technicals / Seasonals / Pairs / Derivatives / News: links to the sub-routes (AC-COIN-01); scrolls inside its bar on mobile. */
 export function SymbolTabs({ symbol }: { symbol: string }) {
   const { t } = useTranslation();
   return (
