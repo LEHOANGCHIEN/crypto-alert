@@ -135,3 +135,4 @@ Owner, 2026-12-03. Supersedes the "store only title + 600-char summary + link" r
 8. 401, 402, 403, 429, 451, not HTML, > 2 MB, marked as paywalled or < 800 characters → `unavailable`; 404, 5xx, timeout, network → `failed`, one more try. No imitation of a browser: CoinDesk (429) and The Block (403) refused our bot on 2026-12-03 and show the fallback layout.
 9. News lists clamp the now longer summary to 3 lines.
 10. If extracting a real page blocks the event loop for more than about 300 ms, parsing moves to a worker thread (and the gate report says so).
+11. AC-AI-02 uses the existing label 'Mô tả gốc bằng tiếng Anh' (key symbol.project.originalEnglish). The SPEC wording is authoritative; §3 and §9 wording 'Bản gốc tiếng Anh' is superseded.
