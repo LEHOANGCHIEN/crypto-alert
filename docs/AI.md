@@ -97,5 +97,28 @@ Which coins: a profile with an English description and **no** CoinGecko Vietname
 - When an article changes in its feed, its AI text, sentiment and coins are cleared at ingest: a page never shows AI text of an older version.
 - Without AI: articles show the source summary without a label, search is by keyword, "Related news" is empty for articles without an embedding, coins show the English description. No errors.
 
-## 8. What Phase 7f adds
+## 8. Where it is tested
+| Rule | Test |
+|---|---|
+| Once-only (§1), 10 page views = 0 calls, only a changed article is sent again | AC-AI-01 (`ai/ai.spec.ts`), AC-AI-02 (`ai/translation.spec.ts`), AC-NEWS-02 (query cache) |
+| AI off, 3 attempts → `FAILED`, budget used up (§3, §7) | AC-AI-03 |
+| Unusable or unsafe answers, only public text is sent (§7) | AC-AI-04 |
+| Gemini request shape, timeouts, 429 / 5xx, throttle, budgets, schema checks; the prompts of §4 and §5 equal the code | Jest unit specs in `modules/ai` and `modules/news` |
+| Related order, filters, cache, rate limit · HNSW index present | `test/integration/news.int-spec.ts` · `ai.int-spec.ts` |
+
+Tests and CI use the mock provider only. The real path was checked once on 2026-12-03 with a limit of one request: 5 of 5 articles enriched and valid, 5 embedded.
+
+## 9. Decisions made while building (accepted by the coordinator)
+1. The embedding budgets count texts, not requests.
+2. Only unusable answers use up one of the 3 attempts; outages do not.
+3. An article with a failed attempt is retried alone.
+4. A changed article loses its old AI text at ingest.
+5. `fail-next` has an optional `mode`, `/test/news/feed` an optional `error` (API.md §3.8).
+6. The HNSW index is partial (`WHERE embedding IS NOT NULL`, DATABASE.md §3.8).
+7. More than 20 searches per minute and user → `RATE_LIMITED`; a semantic search returns at most the 50 nearest articles.
+8. The footer credits the news publishers in one line (DATA-SOURCES.md §3e).
+
+The English fallback label of a coin description keeps the existing key `originalEnglish`. The privacy page (`/legal/privacy`) says what is sent to the Gemini API and that no account data is.
+
+## 10. What Phase 7f adds
 Assistant (chat with tools), RAG answers over the stored news, key facts, signal explanations, natural-language screener, evaluation set. They use the same `AiService`, budgets and rules; new tasks get their own budget key.
