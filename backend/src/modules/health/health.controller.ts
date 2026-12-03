@@ -35,7 +35,7 @@ export class HealthController {
     } catch {
       /* db down: reported through `db` */
     }
-    const [catalog, derivatives, sentiment] = SOURCE_NAMES.map((n) => this.sources.get(n));
+    const [catalog, derivatives, sentiment, news] = SOURCE_NAMES.map((n) => this.sources.get(n));
     return {
       status: db === 'up' && s.connected ? 'ok' : 'degraded',
       db,
@@ -45,7 +45,7 @@ export class HealthController {
         lastMessageAt: s.lastMessageAt === null ? null : new Date(s.lastMessageAt),
         activeStreams: s.activeStreams,
       },
-      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, email: await this.email.status(), llm: await this.ai.status() },
+      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, news, email: await this.email.status(), llm: await this.ai.status() },
       version: VERSION,
       time: new Date(),
     };

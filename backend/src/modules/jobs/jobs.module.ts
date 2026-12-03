@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AiModule } from '../ai/ai.module';
 import { ScreenerModule } from '../screener/screener.module';
 import { DerivativesModule } from '../derivatives/derivatives.module';
+import { NewsModule } from '../news/news.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { SentimentModule } from '../sentiment/sentiment.module';
 import { AiCoinTranslateJob } from './ai.jobs';
@@ -10,13 +11,14 @@ import { CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogGlobalJob, Cata
 import { DerivativesDailyJob, DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob } from './derivatives.jobs';
 import { ScreenerIndicatorsJob } from './indicators.job';
 import { FearGreedJob } from './fear-greed.job';
+import { NewsIngestJob, NewsRetentionJob } from './news.jobs';
 import { JobsService } from './jobs.service';
 
 /** Job runner. One class per job (this folder); each registers itself with `JobsService`. */
 @Global()
 @Module({
-  imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule, AiModule],
-  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob, AiCoinTranslateJob],
+  imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule, AiModule, NewsModule],
+  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob, NewsIngestJob, NewsRetentionJob, AiCoinTranslateJob],
   exports: [JobsService],
 })
 export class JobsModule {}

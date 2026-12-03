@@ -123,13 +123,13 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | `coindesk` | CoinDesk | `https://www.coindesk.com/arc/outboundfeeds/rss/` |
 | `cointelegraph` | Cointelegraph | `https://cointelegraph.com/rss` |
 | `decrypt` | Decrypt | `https://decrypt.co/feed` |
-| `bitcoinmagazine` | Bitcoin Magazine | `https://bitcoinmagazine.com/.rss/full/` |
+| `bitcoinmagazine` | Bitcoin Magazine | `https://bitcoinmagazine.com/feed` (the older `/.rss/full/` address redirects to an unencrypted one) |
 | `theblock` | The Block | `https://www.theblock.co/rss.xml` |
 
 | Item | Value |
 |---|---|
 | Schedule | job `news-ingest`, 15 min, all feeds; 10 s timeout per feed; `If-None-Match` / `If-Modified-Since` from memory; `User-Agent: CryptoAlert/<version> (+<APP_PUBLIC_URL>)` |
-| Stored | headline (≤ 300 chars), the publisher's own summary as **plain text** (≤ 600 chars), link, time, feed id. **Never** the article text (`content:encoded` is ignored) and no images or logos |
+| Stored | headline (≤ 300 chars), the publisher's own summary as **plain text** (≤ 600 chars, without the WordPress line "This post … first appeared on …"), link, time, feed id. **Never** the article text (`content:encoded` is ignored) and no images or logos |
 | Kept | 180 days (`news-retention`, daily); items older than 30 days are not ingested |
 | Dedupe | canonical URL (https, no fragment, no `utm_*` / `ref` / `fbclid`) is unique; the same normalised headline within 24 h from any feed is skipped |
 | Failure | a failing feed does not stop the others; `/health` `sources.news.lastErrorCode` = `<feed>:<code>` |

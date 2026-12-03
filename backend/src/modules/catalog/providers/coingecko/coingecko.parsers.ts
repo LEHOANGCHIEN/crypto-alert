@@ -1,3 +1,4 @@
+import { htmlToText } from '../../../../common/plain-text';
 import { SourceError } from '../../../sources/source.types';
 import type { CategorySummary, CoinProfileData, GlobalData, MarketCapPoint, MarketCoin, TrendingItem } from '../../catalog.types';
 
@@ -88,21 +89,10 @@ export function parseTrending(body: unknown): TrendingItem[] {
 }
 
 export const MAX_DESCRIPTION_CHARS = 3000;
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' };
 
-/** CoinGecko descriptions contain HTML: tags are removed, entities decoded, the result is plain text (≤ 3000 chars). It is only ever rendered as text. */
+/** CoinGecko descriptions contain HTML: plain text (≤ 3000 chars), only ever rendered as text. */
 export function htmlToPlainText(html: string): string {
-  const text = html
-    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
-    .replace(/<\s*\/\s*p\s*>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => ENTITIES[m] ?? m)
-    .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const text = htmlToText(html);
   return text.length > MAX_DESCRIPTION_CHARS ? `${text.slice(0, MAX_DESCRIPTION_CHARS - 1).trimEnd()}…` : text;
 }
 
