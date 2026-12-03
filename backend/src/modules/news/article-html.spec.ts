@@ -51,6 +51,15 @@ describe('sanitizeArticle', () => {
   });
 });
 
+describe('adverts between the paragraphs', () => {
+  it('the trading advert of Decrypt goes, a real "Did you know?" stays', () => {
+    const ad = '<h4>Did you know?</h4><p>You can now act on the news you read: Go <a href="https://decrypt.co/perps/BTC">long or short Bitcoin</a> with perpetual futures, all from your Decrypt Money Account.</p>';
+    expect(clean(`<p>One.</p>${ad}<p>Two.</p>`)).toBe('<p>One.</p><p>Two.</p>');
+    const fact = '<h4>Did you know?</h4><p>The first block holds 50 BTC.</p>';
+    expect(clean(`<p>One.</p>${fact}<p>Two.</p>`)).toBe(`<p>One.</p>${fact}<p>Two.</p>`);
+  });
+});
+
 describe('articleText and articleHtml', () => {
   it('one line per block, entities decoded', () => {
     expect(articleText('<h2>Head</h2><p>One &amp; two</p><ul><li>a</li><li>b &lt; c</li></ul><hr /><p>End<br />now</p>')).toBe('Head\nOne & two\n\na\nb < c\n\nEnd\nnow');

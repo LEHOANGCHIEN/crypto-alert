@@ -112,7 +112,7 @@ Which coins: a profile with an English description and **no** CoinGecko Vietname
 | Gemini request shape, timeouts, 429 / 5xx, throttle, budgets, schema checks; the prompts of §4 and §5 equal the code | Jest unit specs in `modules/ai` and `modules/news` |
 | Related order, filters, cache, rate limit · HNSW index present | `test/integration/news.int-spec.ts` · `ai.int-spec.ts` |
 
-Tests and CI use the mock provider only. The real path was checked once on 2026-12-03 with a limit of one request: 5 of 5 articles enriched and valid, 5 embedded.
+Tests and CI use the mock provider only. The real path was checked once on 2026-12-03 with a limit of one request: 5 of 5 articles enriched and valid, 5 embedded. With full text (same day, local database): 10 of 10 articles valid, 3–5 key points per language; the Vietnamese summaries had 101–176 words (3 of 10 reached the 150 words the prompt asks for; the texts are short, 3,600–10,800 characters of HTML, and the prompt prefers fewer words over invented ones). One more request was answered with `HTTP_503` and cost no attempt. Token counts of a full batch were not measured yet; the estimate is ≈ 8,500 in and ≈ 6,000 out.
 
 ## 9. Decisions made while building (accepted by the coordinator)
 1. The embedding budgets count texts, not requests.

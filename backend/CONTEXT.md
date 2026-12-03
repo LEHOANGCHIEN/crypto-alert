@@ -61,9 +61,12 @@ throw new HttpException('Alert not found', 404);
 
 ## Phase 7d — news + AI base (docs/AI.md, decision `reviews/phase-7d-news-ai.decision.md`)
 - **Once-only rule:** every AI output is stored with the SHA-256 of its input and recomputed only when that input changes. No request handler calls the LLM, except the cached embedding of a logged-in news search.
-- The LLM is reached only through `AiService` (budget → queue → `LlmProvider` → validation); nobody injects a provider directly. Tests and CI use `LLM_PROVIDER=mock` and `NEWS_PROVIDER=mock`; a test never calls Gemini or a feed.
+- The LLM is reached only through `AiService` (budget → queue → `LlmProvider` → validation); nobody injects a provider directly. Tests and CI use `LLM_PROVIDER=mock`, `NEWS_PROVIDER=mock` and `NEWS_FULLTEXT=mock`; a test never calls Gemini, a feed or an article page.
 - Never send personal data to the provider and never log prompts, answers or the key (log task, provider, result, token counts).
-- Feed text and AI text are plain text: HTML is removed on the server before storing, `<`/`>` are stripped from AI text.
+- Feed text and AI text are plain text: HTML is removed on the server before storing, `<`/`>` are stripped from AI text. **One exception:** `news_articles.content_html`, written only with the result of `articleHtml()` (`news/article-html.ts`, fixed tag list). Every change of that list needs a test with an attack in `article-html.spec.ts`.
+- Article pages only through `ArticlePageProvider` (`web` / `mock` / `off`), only in the job `news-content`, once per article. `web` refuses every address that is not public (`public-address.ts`), also after a redirect; do not add a second way to fetch an address that came from a feed.
+- `ai_input_hash` = hash of the text the AI reads when there is a full text, else NULL (= `content_hash`). Whoever writes `content_html` or the title writes it too (`fullTextData()`, `aiInputHashOf()`).
+- `jsdom` stays on 26 in `backend/` (CommonJS). `sanitize-html` uses packages that are ES modules only: Jest reads them through `jest.esm.js`.
 - `vector` columns only with `$queryRaw` / `$executeRaw` in `news/news-vector.repository.ts` and `ai/query-cache.repository.ts`.
 
 ## Phase 7b — market-wide data (docs/DATA-SOURCES.md)
@@ -72,4 +75,4 @@ throw new HttpException('Alert not found', 404);
 - Every CoinGecko HTTP call goes through `CallBudgetService.consume()` (inside `CoinGeckoProvider`); an empty `COINGECKO_API_KEY` makes the provider throw `UNCONFIGURED` without any call. Never log or return the key.
 - Jobs report to `SourceStatusRegistry` by job key (`success(name, at, key)` / `failure(name, error, hasCache, key)`): a source is `ok` again only when every failing job has succeeded. A failing source with a cache is `stale` and still served; without one, endpoints throw `AppError('SOURCE_UNAVAILABLE')`.
 - A new source module registers (a) a cache clearer (`registry.registerCacheClearer`) and (b) a test-reset hook (`TestResetRegistry`) that loads its mock fixture; `/test/reset` runs them and then resets the mock REST call counters.
-- Mock fixtures live in `modules/<source>/providers/mock/fixtures/*.json` (copied to `dist` by `nest-cli.json` assets).
+- Mock fixtures live in `modules/<source>/providers/mock/fixtures/*.json` and `fixtures/pages/*.html` (copied to `dist` by `nest-cli.json` assets).

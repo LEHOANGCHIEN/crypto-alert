@@ -53,6 +53,10 @@ function dropTail(html: string): string {
   return html;
 }
 
+/** Decrypt puts an advert for its own trading account between the paragraphs. A "Did you know?" with another text is part of the article. */
+const PROMO = /<(h[234])>Did you know\?<\/\1>\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>\s*/g;
+const dropPromos = (html: string): string => html.replace(PROMO, (box, _tag, text: string) => (/Decrypt Money Account/i.test(htmlToText(text)) ? '' : box));
+
 /** The page shows the title and the source above the text: not again as its first lines. Nor the WordPress footer line. */
 function dropRepeats(html: string, { title, sourceName }: ArticleContext): string {
   const known = new Set([title, sourceName, `${sourceName} ${title}`].map(normalizeTitle));
@@ -90,7 +94,7 @@ export function sanitizeArticle(html: string, context: ArticleContext): string {
     },
     exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
   }).replaceAll('\u0000', '');
-  return dropRepeats(dropTail(dropEmpty(clean)), context);
+  return dropRepeats(dropTail(dropPromos(dropEmpty(clean))), context);
 }
 
 /** Plain text of a sanitized article, one line or paragraph per block. */

@@ -98,7 +98,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Attribution | "Fear & Greed Index: alternative.me" |
 
 ## 3b. Job names (`POST /test/jobs/run`)
-`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators` · Phase 7d: `news-ingest` · `news-retention` · `ai-news-enrich` · `ai-embed` · `ai-coin-translate`. Jobs bound to a source return that source's status (`news-ingest` → `news`); `liquidations-cleanup`, `screener-indicators`, `news-retention` and the three `ai-*` jobs return the market-data provider status (the AI status is in `/health` `sources.llm`).
+`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators` · Phase 7d: `news-ingest` · `news-content` · `news-retention` · `ai-news-enrich` · `ai-embed` · `ai-coin-translate`. Jobs bound to a source return that source's status (`news-ingest` and `news-content` → `news`); `liquidations-cleanup`, `screener-indicators`, `news-retention` and the three `ai-*` jobs return the market-data provider status (the AI status is in `/health` `sources.llm`).
 
 ## 3c. Brevo (account email, Phase 7c3) — not a market source
 | Item | Value |
@@ -129,21 +129,34 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Item | Value |
 |---|---|
 | Schedule | job `news-ingest`, 15 min, all feeds; 10 s timeout per feed; `If-None-Match` / `If-Modified-Since` from memory; `User-Agent: CryptoAlert/<version> (+<APP_PUBLIC_URL>)` |
-| Stored | headline (≤ 300 chars), the publisher's own summary as **plain text** (≤ 600 chars, without the WordPress line "This post … first appeared on …"), link, time, feed id. **Never** the article text (`content:encoded` is ignored) and no images or logos |
+| Stored | headline (≤ 300 chars), the publisher's own summary as **plain text** (≤ 600 chars, without the WordPress line "This post … first appeared on …"), link, time, feed id, and the full text (next table). No image file and no logo is copied |
 | Kept | 180 days (`news-retention`, daily); items older than 30 days are not ingested |
 | Dedupe | canonical URL (https, no fragment, no `utm_*` / `ref` / `fbclid`) is unique; the same normalised headline within 24 h from any feed is skipped |
 | Failure | a failing feed does not stop the others; `/health` `sources.news.lastErrorCode` = `<feed>:<code>` |
-| Mock | `backend/src/modules/news/providers/mock/fixtures/` (3 feeds, 48 items) |
+| Mock | `backend/src/modules/news/providers/mock/fixtures/` (3 feeds, 48 items; article pages in `pages/*.html`) |
 | Attribution | every item shows its source name and links to the original article; footer line "News: …" with a link to each publisher |
+
+**Full text of the articles** (decision 7d §13, `NEWS_FULLTEXT` = `on` | `off` | `mock`)
+| Item | Value |
+|---|---|
+| From the feed | `content:encoded` / Atom `content` with ≥ 800 characters of plain text is used; the page is not asked |
+| From the page | job `news-content`, 5 min, ≤ 20 articles, newest first; each page **once**: 10 s, ≤ 2 MB, ≤ 3 redirects, at most 1 request per second and host, `User-Agent: CryptoAlertBot/1.0 (+<APP_PUBLIC_URL>)`. Extracted with jsdom (no scripts, nothing loaded) + Readability |
+| Addresses | https on the publisher's own domain only; the host of the first address and of every redirect is resolved, and loopback, private, link-local and unique-local addresses are refused |
+| Status | `ok` · `unavailable` (401, 402, 403, 429, 451, refused address, not HTML, > 2 MB, marked as paywalled, < 800 characters; never asked again) · `failed` (404, 408, 5xx, timeout, network; one more try, then `unavailable`). Counts: `/health` `sources.news.content` |
+| Stored | sanitized HTML from a fixed list of tags (no script, style, frame, form, event handler), ≤ 200,000 characters, without the repeated title, sign-up boxes and Decrypt's advert for its trading account; deleted with the article |
+| Images | not copied: the reader's browser loads them from the publisher (https, lazy, without a referrer). The privacy page says so |
+| Attribution | source name above, "Source: … The content belongs to its publisher." and a link to the original below the text; `noindex` on `/news/:id` |
+| Off switch | `NEWS_FULLTEXT=off` stops fetching **and** showing stored text. Attribution and `noindex` do not replace a publisher's permission: switch it off when one objects |
+| Measured 2026-12-03 | last 24 h: Bitcoin Magazine 16 of 16 (feed), Cointelegraph 18 of 18, Decrypt 16 of 16; CoinDesk (429) and The Block (403) refuse bots: 0 of 41. We do not imitate a browser. Parsing one page (160–850 KB) took 31–134 ms |
 
 ## 3f. Google Gemini API (Phase 7d) — not a data source
 | Item | Value |
 |---|---|
-| Endpoints | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` and `…:batchEmbedContents`, header `x-goog-api-key` (never logged or committed), 20 s timeout |
+| Endpoints | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` and `…:batchEmbedContents`, header `x-goog-api-key` (never logged or committed), timeout 60 s for text, 20 s for embeddings |
 | Models | `gemini-3.5-flash-lite` (text), `gemini-embedding-001` (768-d vectors) |
 | Free quota (AI Studio, 2026-12-03) | text 15 requests/min · 250K tokens/min · 500 requests/day; embeddings 100 requests/min · 30K tokens/min · 1,000 requests/day (resets at midnight Pacific) |
 | Our budgets (UTC day) | 200 + 60 text requests; 500 + 200 embedded texts (`source_call_counters`, docs/AI.md) |
-| What is sent | Only public text: headlines and source summaries of the feeds, CoinGecko's English coin descriptions, and the **search text** of a logged-in user's news search. **Never** an email, name, user id, setting, alert or watchlist |
+| What is sent | Only public text: headlines, source summaries and article texts (≤ 6,000 characters) of the publishers, CoinGecko's English coin descriptions, and the **search text** of a logged-in user's news search. **Never** an email, name, user id, setting, alert or watchlist |
 | Free-tier data use | On the free tier Google may use the submitted content to improve its products, and people may review it. The privacy page (`/legal/privacy`) tells users that news search text is sent to Google Gemini |
 | Labels | AI text is marked in the UI ("AI" on news summaries, "Bản dịch tự động" on coin descriptions) |
 
