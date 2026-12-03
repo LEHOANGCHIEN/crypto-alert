@@ -153,10 +153,10 @@
 | AC-SET-03 | 7c4 | core/settings.spec.ts | AC-SET-03 theme System follows the OS, explicit choices override it | passing | System follows the OS live; explicit Light/Dark override |
 | AC-SET-04 | 7c4 | core/settings.spec.ts | AC-SET-04 reduce motion stops the video and every animation | passing | reduce motion switch / OS: durations 0 s, no video, poster · poster does not cover headline/buttons (`elementFromPoint`) · 7c4 review: OS-reduce step also asserts menu + skeleton durations 0 s; poster occlusion also at 390×844 |
 | AC-SET-05 | 7c4 | core/settings.spec.ts | AC-SET-05 number format and default timeframe | passing | number format + default timeframe (`?tf` still wins) |
-| AC-NEWS-01 | 7d | news/news.spec.ts | AC-NEWS-01 news list with AI summaries and paging | pending | |
-| AC-NEWS-02 | 7d | news/news.spec.ts | AC-NEWS-02 filters and search | pending | |
-| AC-NEWS-03 | 7d | news/news.spec.ts | AC-NEWS-03 article page and related news | pending | |
-| AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | pending | |
+| AC-NEWS-01 | 7d | news/news.spec.ts | AC-NEWS-01 news list with AI summaries and paging | passing | |
+| AC-NEWS-02 | 7d | news/news.spec.ts | AC-NEWS-02 filters and search | passing | |
+| AC-NEWS-03 | 7d | news/news.spec.ts | AC-NEWS-03 article page and related news | passing | |
+| AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | passing | |
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | pending | |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | pending | |
 | AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |

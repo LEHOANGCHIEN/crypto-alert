@@ -1,4 +1,4 @@
-import { daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatTickMark, formatUsd, priceDirection } from './index';
+import { daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatRelativeTime, formatTickMark, formatUsd, priceDirection } from './index';
 
 describe('format helpers', () => {
   it('prices follow locale (AC-I18N-04)', () => {
@@ -105,5 +105,21 @@ describe('number format override (Settings)', () => {
     expect(formatFundingRate(0.0001, 'vi', 'dot_decimal')).toBe('+0.0100%');
     expect(formatCompact(1_500_000, 'en', 'comma_decimal')).toBe('1,5M');
     expect(formatUsd(2_040_000_000_000, 'en', null)).toBe('2T USD');
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = Date.UTC(2026, 11, 3, 12);
+  const at = (ms: number, locale: 'vi' | 'en') => formatRelativeTime(now - ms, now, locale, 'Asia/Ho_Chi_Minh');
+  it('minutes, hours, days, rounded down', () => {
+    expect(at(2 * 3_600_000 + 3_000_000, 'vi')).toBe('2 giờ trước');
+    expect(at(2 * 3_600_000, 'en')).toBe('2 hours ago');
+    expect(at(60_000, 'en')).toBe('1 minute ago');
+    expect(at(26 * 3_600_000, 'vi')).toBe('1 ngày trước');
+  });
+  it('under a minute or in the future = now; older than 30 days = the date', () => {
+    expect(at(59_000, 'en')).toBe('now');
+    expect(at(-5_000, 'vi')).toBe('bây giờ');
+    expect(at(31 * 86_400_000, 'vi')).toBe('02/11/2026');
   });
 });

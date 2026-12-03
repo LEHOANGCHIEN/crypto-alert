@@ -20,6 +20,7 @@ import { MarketsCryptoPage } from './pages/MarketsCryptoPage';
 import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { SymbolDerivativesTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
+import { NewsArticlePage, NewsPage } from '../features/news';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -63,6 +64,8 @@ export const router = createBrowserRouter([
           { path: '/markets/crypto', element: <MarketsCryptoPage /> },
           { path: '/screener', element: <ScreenerPage /> },
           { path: '/heatmap', element: <HeatmapPage /> },
+          { path: '/news', element: <NewsPage /> },
+          { path: '/news/:id', element: <NewsArticlePage /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '/trade/:symbol', element: <TradeRedirect /> },
           { path: '/coin/:symbol', element: <CoinRedirect /> },

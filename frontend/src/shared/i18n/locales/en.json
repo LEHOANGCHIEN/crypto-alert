@@ -67,7 +67,8 @@
     "attrCoingecko": "Market cap and coin data:",
     "attrAlternative": "Fear & Greed Index:",
     "attrFutures": "Derivatives data:",
-    "attrNasa": "Background:"
+    "attrNasa": "Background:",
+    "attrNews": "News:"
   },
   "pages": {
     "trade": {
@@ -599,8 +600,9 @@
       "p1": "When you register, the application stores your email, display name and a password hash (argon2id); the password itself is never stored.",
       "p2": "It also stores your preferences (language, theme, time zone), your watchlist, your price alerts and your notifications. This data is visible only to you.",
       "p3": "The application uses no tracking analytics, shows no advertising and does not sell or share your data with third parties.",
-      "p4": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
-      "p5": "To delete your account and data, get in touch through the Contact page."
+      "p4": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent.",
+      "p5": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
+      "p6": "To delete your account and data, get in touch through the Contact page."
     },
     "cookies": {
       "title": "Cookie policy",
@@ -1110,5 +1112,43 @@
     "volume": "24h volume",
     "empty": "Your watchlist is empty. Click the star on a pair to add it.",
     "emptyLink": "View markets"
+  },
+  "news": {
+    "title": "News",
+    "subtitle": "Crypto market news from public news sites",
+    "search": {
+      "label": "Search news",
+      "placeholder": "Search news…",
+      "submit": "Search",
+      "keyword": "Results by keyword, newest first",
+      "semantic": "Results by meaning, most relevant first"
+    },
+    "filter": {
+      "label": "News filters",
+      "coin": "Coin",
+      "coinSearch": "Find a coin…",
+      "coinEmpty": "No coin found.",
+      "sentiment": "Sentiment",
+      "source": "Source"
+    },
+    "sentiment": {
+      "label": "Sentiment: {{value}}",
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "negative": "Negative"
+    },
+    "ai": "AI",
+    "aiNote": "Automatic AI summary, may be inaccurate",
+    "loadMore": "Load more",
+    "empty": "No news yet.",
+    "emptyFiltered": "No news matches the filters.",
+    "clear": "Clear filters",
+    "retry": "Try again",
+    "sourceSummary": "Summary from the source",
+    "aiSummary": "AI summary",
+    "readOriginal": "Read the original",
+    "related": "Related news",
+    "coins": "Coins mentioned",
+    "copyright": "Source: {{source}} (RSS). The content belongs to its publisher."
   }
 }

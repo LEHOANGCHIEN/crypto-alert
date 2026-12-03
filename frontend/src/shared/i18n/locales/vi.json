@@ -67,7 +67,8 @@
     "attrCoingecko": "Vốn hóa và thông tin coin:",
     "attrAlternative": "Chỉ số Sợ hãi & Tham lam:",
     "attrFutures": "Dữ liệu phái sinh:",
-    "attrNasa": "Hình nền:"
+    "attrNasa": "Hình nền:",
+    "attrNews": "Tin tức:"
   },
   "pages": {
     "trade": {
@@ -599,8 +600,9 @@
       "p1": "Khi đăng ký, ứng dụng lưu email, tên hiển thị và mật khẩu đã được băm bằng argon2id; mật khẩu gốc không bao giờ được lưu.",
       "p2": "Ứng dụng cũng lưu tùy chọn của bạn (ngôn ngữ, giao diện, múi giờ), danh sách theo dõi, cảnh báo giá và thông báo của bạn. Dữ liệu này chỉ hiển thị cho chính bạn.",
       "p3": "Ứng dụng không dùng công cụ phân tích theo dõi, không có quảng cáo và không bán hoặc chia sẻ dữ liệu của bạn với bên thứ ba.",
-      "p4": "Một cookie đăng nhập (refresh_token, httpOnly) được dùng để giữ phiên đăng nhập tối đa 7 ngày; xem trang Chính sách cookie.",
-      "p5": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ."
+      "p4": "Nội dung tin tức công khai và mô tả coin được xử lý bằng Google Gemini API để dịch và tóm tắt. Khi bạn đăng nhập và dùng ô tìm kiếm tin tức, nội dung tìm kiếm được gửi đến Google Gemini để tìm các bài liên quan. Dữ liệu tài khoản (email, tên, cảnh báo, danh sách theo dõi) không bao giờ được gửi đi.",
+      "p5": "Một cookie đăng nhập (refresh_token, httpOnly) được dùng để giữ phiên đăng nhập tối đa 7 ngày; xem trang Chính sách cookie.",
+      "p6": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ."
     },
     "cookies": {
       "title": "Chính sách cookie",
@@ -1110,5 +1112,43 @@
     "volume": "Khối lượng 24h",
     "empty": "Danh sách theo dõi trống. Bấm ngôi sao ở một cặp để thêm.",
     "emptyLink": "Xem thị trường"
+  },
+  "news": {
+    "title": "Tin tức",
+    "subtitle": "Tin thị trường tiền mã hóa từ các trang tin công khai",
+    "search": {
+      "label": "Tìm tin tức",
+      "placeholder": "Tìm tin tức…",
+      "submit": "Tìm",
+      "keyword": "Kết quả theo từ khóa, mới nhất trước",
+      "semantic": "Kết quả theo ý nghĩa, liên quan nhất trước"
+    },
+    "filter": {
+      "label": "Bộ lọc tin",
+      "coin": "Coin",
+      "coinSearch": "Tìm coin…",
+      "coinEmpty": "Không tìm thấy coin.",
+      "sentiment": "Cảm xúc",
+      "source": "Nguồn"
+    },
+    "sentiment": {
+      "label": "Cảm xúc: {{value}}",
+      "positive": "Tích cực",
+      "neutral": "Trung lập",
+      "negative": "Tiêu cực"
+    },
+    "ai": "AI",
+    "aiNote": "Tóm tắt tự động bằng AI, có thể chưa chính xác",
+    "loadMore": "Xem thêm",
+    "empty": "Chưa có tin tức.",
+    "emptyFiltered": "Không có tin nào khớp với bộ lọc.",
+    "clear": "Xoá bộ lọc",
+    "retry": "Thử lại",
+    "sourceSummary": "Tóm tắt từ nguồn",
+    "aiSummary": "Tóm tắt AI",
+    "readOriginal": "Đọc bài gốc",
+    "related": "Tin liên quan",
+    "coins": "Coin được nhắc đến",
+    "copyright": "Nguồn: {{source}} (RSS). Bản quyền nội dung thuộc về nguồn gốc."
   }
 }

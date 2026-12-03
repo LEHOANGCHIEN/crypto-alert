@@ -1,5 +1,7 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { NEWS_PUBLISHERS } from '../../../shared/config/news-publishers';
 import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 import { FooterSocial } from '../../../shared/ui/SocialLinks';
 
@@ -89,6 +91,17 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
               </a>
             </p>
           ))}
+          <p data-testid="footer-attribution-news">
+            {t('footer.attrNews')}{' '}
+            {NEWS_PUBLISHERS.map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && ', '}
+                <a href={p.url} target="_blank" rel="noopener noreferrer" data-testid={`footer-link-news-${p.id}`} className={`${TAP} text-accent hover:underline`}>
+                  {p.name}
+                </a>
+              </Fragment>
+            ))}
+          </p>
           <p data-testid="footer-disclaimer">{t('footer.disclaimer')}</p>
           <p data-testid="footer-copyright">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>

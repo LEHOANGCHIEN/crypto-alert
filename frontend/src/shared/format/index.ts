@@ -105,6 +105,17 @@ export function formatDateTime(epochMs: number, locale: FormatLocale, timeZone: 
   return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
+const RELATIVE_STEPS: readonly [unit: 'day' | 'hour' | 'minute', ms: number][] = [['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000]];
+
+/** "2 giờ trước" / "2 hours ago"; under a minute (or in the future) "bây giờ" / "now"; older than 30 days = the date. */
+export function formatRelativeTime(epochMs: number, nowMs: number, locale: FormatLocale, timeZone: string): string {
+  const age = Math.max(0, nowMs - epochMs);
+  if (age > 30 * 86_400_000) return formatDate(epochMs, locale, timeZone);
+  const step = RELATIVE_STEPS.find(([, ms]) => age >= ms);
+  if (!step) return new Intl.RelativeTimeFormat(INTL_LOCALE[locale], { numeric: 'auto' }).format(0, 'second');
+  return new Intl.RelativeTimeFormat(INTL_LOCALE[locale]).format(-Math.floor(age / step[1]), step[0]);
+}
+
 /** epoch ms → "14:05:09" (24 h, both languages) in the given IANA timezone. */
 export function formatTime(epochMs: number, timeZone: string): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(epochMs);

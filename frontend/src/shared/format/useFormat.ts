@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../settings/settings.store';
-import { adaptivePrecision, daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatUsd, formatPercent, formatFileStamp, formatPrice, formatSignedPrice, formatTickMark, formatTime, type FormatLocale } from './index';
+import { adaptivePrecision, daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatUsd, formatPercent, formatFileStamp, formatPrice, formatRelativeTime, formatSignedPrice, formatTickMark, formatTime, type FormatLocale } from './index';
 
 export { DEFAULT_TIMEZONE } from '../settings/settings';
 
@@ -27,6 +27,7 @@ export function useFormat() {
       funding: (fraction: number) => formatFundingRate(fraction, locale, nf),
       date: (epochMs: number) => formatDate(epochMs, locale, timeZone),
       dateTime: (epochMs: number) => formatDateTime(epochMs, locale, timeZone),
+      relativeTime: (epochMs: number, nowMs: number) => formatRelativeTime(epochMs, nowMs, locale, timeZone),
       fileStamp: (epochMs: number) => formatFileStamp(epochMs, timeZone),
       time: (epochMs: number) => formatTime(epochMs, timeZone),
       gmtOffset: (epochMs: number) => formatGmtOffset(epochMs, timeZone),

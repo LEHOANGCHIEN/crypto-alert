@@ -142,6 +142,8 @@ export type Health = {
     derivatives: SourceStatus;
     sentiment: SourceStatus;
     email: { provider: 'brevo' | 'mock' | 'off'; status: 'ok' | 'unconfigured' | 'budget_exhausted' | 'unavailable'; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null };
+    news: SourceStatus;
+    llm: { provider: 'gemini' | 'mock' | 'off'; status: 'ok' | 'unconfigured' | 'budget_exhausted' | 'unavailable'; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null };
   };
   version: string;
   time: string;
@@ -186,3 +188,15 @@ export type SymbolDerivatives = {
   hasPerp: boolean; openInterestUsd: number | null; oiChange30dPct: number | null; fundingRate: number | null; nextFundingTime: number | null;
   oiHistory: SeriesPoint[]; fundingHistory: SeriesPoint[]; longShortHistory: SeriesPoint[]; liquidations24hHourly: LiquidationPoint[]; liquidations7dDaily: LiquidationPoint[];
 };
+
+// ---- Phase 7d: news (docs/API.md §3.14) ----
+export type NewsSentiment = 'positive' | 'neutral' | 'negative';
+/** The AI fields (titleVi, summaryVi, summaryEn, sentiment) are null and coins is [] until the article was enriched. */
+export type NewsItem = {
+  id: number; source: string; sourceName: string; url: string; title: string; titleVi: string | null; summaryVi: string | null; summaryEn: string | null;
+  sentiment: NewsSentiment | null; coins: { symbol: string; name: string }[]; publishedAt: string;
+};
+export type NewsListItem = NewsItem & { sourceSummary: string };
+export type NewsList = { items: NewsListItem[]; nextCursor: string | null; searchMode: 'none' | 'keyword' | 'semantic' };
+export type NewsArticle = NewsItem & { sourceSummary: string; related: NewsItem[] };
+export type NewsSource = { id: string; name: string };
