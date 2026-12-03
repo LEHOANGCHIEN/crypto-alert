@@ -32,3 +32,76 @@ body {
 @utility grid-cols-footer {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 2.6fr);
 }
+
+/*
+ * Floating layers (menus, popovers, dialogs, toasts) are the only things that carry a shadow (ARCHITECTURE §11.3).
+ * Opening = opacity 0→1 + a short slide, as transitions with @starting-style so the duration reads from computed style.
+ */
+/* Headline over the hero video (decision 7c4 §4). */
+@utility hero-text-shadow {
+  text-shadow: var(--shadow-hero-text);
+}
+
+@utility popover {
+  background-color: var(--color-popover);
+  border: 1px solid var(--color-popover-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  transition:
+    opacity var(--duration-popover) ease-out,
+    transform var(--duration-popover) ease-out;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(calc(var(--distance-popover) * -1));
+  }
+}
+
+/* A floating layer that appears without animation (chart tooltips follow the pointer). */
+@utility popover-static {
+  background-color: var(--color-popover);
+  border: 1px solid var(--color-popover-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+
+@utility popover-dialog {
+  background-color: var(--color-popover);
+  border: 1px solid var(--color-popover-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  transition:
+    opacity var(--duration-dialog) ease-out,
+    transform var(--duration-dialog) ease-out;
+  @starting-style {
+    opacity: 0;
+    transform: scale(var(--scale-dialog-from));
+  }
+}
+
+@utility popover-toast {
+  background-color: var(--color-popover);
+  border: 1px solid var(--color-popover-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  transition:
+    opacity var(--duration-toast) ease-out,
+    transform var(--duration-toast) ease-out;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(var(--distance-toast));
+  }
+}
+
+/* Skeleton rows: a slow brightness shimmer; stops with reduce motion. */
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@utility skeleton {
+  animation: shimmer var(--duration-shimmer) ease-in-out infinite;
+}

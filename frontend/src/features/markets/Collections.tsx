@@ -11,7 +11,7 @@ export function Collections() {
       <SectionHeader title={t('markets.collections')} />
       <div className="flex flex-wrap gap-2">
         {COLLECTION_IDS.map((id) => (
-          <Link key={id} to={id === 'all' ? '/screener' : `/screener?preset=${id}`} data-testid={`collection-${id}`} className="flex h-9 items-center rounded-full border border-border px-4 text-body font-medium text-text hover:bg-surface-2">
+          <Link key={id} to={id === 'all' ? '/screener' : `/screener?preset=${id}`} data-testid={`collection-${id}`} className="flex h-9 items-center rounded-button border border-border px-4 text-body font-medium text-text hover:bg-surface-2">
             {t(`screener.preset.${id}`)}
           </Link>
         ))}

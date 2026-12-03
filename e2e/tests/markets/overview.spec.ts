@@ -319,12 +319,10 @@ test('AC-OVW-07 home v2 widgets, menus, footer and search', async ({ page, reque
   await pushTick(request, 'SOLUSDT', 150.25);
   await expect(page.getByTestId('mover-price-SOLUSDT')).toHaveText(vi.price(150.25));
 
-  // Header: Markets mega-menu = Crypto overview, Screener, Heatmap; Products adds Screener and Heatmap.
+  // Header menus per AC-UI-09: Markets lists four items on this page (hrefs in AC-UI-11); Products still holds Screener and Heatmap.
   await page.getByTestId('nav-markets').click();
-  await expect(page.getByTestId('nav-markets-panel').getByRole('link')).toHaveCount(3);
-  await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto');
-  await expect(page.getByTestId('nav-markets-screener')).toHaveAttribute('href', '/screener');
-  await expect(page.getByTestId('nav-markets-heatmap')).toHaveAttribute('href', '/heatmap');
+  await expect(page.getByTestId('nav-markets-panel').getByRole('link')).toHaveCount(4);
+  await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto#overview');
   await page.getByTestId('nav-products').click();
   await expect(page.getByTestId('nav-screener')).toHaveAttribute('href', '/screener');
   await expect(page.getByTestId('nav-heatmap')).toHaveAttribute('href', '/heatmap');

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { KEEP_SCROLL } from '../../shared/nav/keepScroll';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { useLiveTickers } from '../../shared/market/useLiveMarket';
 import { useConnection } from '../../shared/socket/connection.store';
@@ -36,7 +37,7 @@ export function ScreenerPage() {
     [rows, state],
   );
   const hidden = state.liquidity ? 0 : lowLiquidity;
-  const go = (next: typeof state) => setParams(toSearchParams(next));
+  const go = (next: typeof state) => setParams(toSearchParams(next), { state: KEEP_SCROLL });
   const filtered = hasFilters(state.filters);
 
   const presetItems = PRESET_IDS.map((id) => ({ id, label: t(`screener.preset.${id}`), selected: state.preset === id, onSelect: () => go(withPreset(state, id)) }));
@@ -88,7 +89,7 @@ export function ScreenerPage() {
             data-testid="screener-liquidity-toggle"
             aria-pressed={state.liquidity}
             onClick={() => go({ ...state, liquidity: !state.liquidity })}
-            className={`h-8 rounded-full border px-4 text-body font-medium ${state.liquidity ? 'border-text bg-text text-bg' : 'border-border text-text-muted hover:bg-surface-2'}`}
+            className={`h-8 rounded-button border px-4 text-body font-medium ${state.liquidity ? 'border-text bg-text text-bg' : 'border-border text-text-muted hover:bg-surface-2'}`}
           >
             {t('screener.showLowLiquidity')}
           </button>

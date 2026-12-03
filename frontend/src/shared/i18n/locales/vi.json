@@ -24,17 +24,32 @@
     "screener": "Bộ lọc coin",
     "screenerDesc": "Lọc và sắp xếp mọi cặp USDT",
     "heatmap": "Bản đồ nhiệt",
-    "heatmapDesc": "Sơ đồ khối các coin lớn theo quy mô và biến động"
+    "heatmapDesc": "Sơ đồ khối các coin lớn theo quy mô và biến động",
+    "settings": "Cài đặt",
+    "watchlist": "Danh sách theo dõi",
+    "watchlistDesc": "Các cặp bạn theo dõi, giá cập nhật trực tiếp",
+    "movers": "Tăng / giảm mạnh",
+    "moversDesc": "Coin tăng và giảm mạnh nhất trong 24 giờ",
+    "derivatives": "Phái sinh",
+    "derivativesDesc": "Open interest, funding và thanh lý",
+    "fearGreed": "Sợ hãi & Tham lam",
+    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày"
   },
   "language": {
     "label": "Ngôn ngữ",
     "vi": "VI",
-    "en": "EN"
+    "en": "EN",
+    "switchTo": "Đổi ngôn ngữ sang {{name}}",
+    "name": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
   },
   "theme": {
     "toggle": "Đổi giao diện sáng/tối",
     "dark": "Tối",
-    "light": "Sáng"
+    "light": "Sáng",
+    "system": "Theo hệ thống"
   },
   "footer": {
     "title": "Xây dựng ứng dụng web theo dõi thị trường tiền mã hóa với biểu đồ kỹ thuật thời gian thực và cảnh báo giá",
@@ -51,7 +66,8 @@
     "colMarkets": "Thị trường",
     "attrCoingecko": "Vốn hóa và thông tin coin:",
     "attrAlternative": "Chỉ số Sợ hãi & Tham lam:",
-    "attrFutures": "Dữ liệu phái sinh:"
+    "attrFutures": "Dữ liệu phái sinh:",
+    "attrNasa": "Hình nền:"
   },
   "pages": {
     "trade": {
@@ -127,7 +143,9 @@
   "menu": {
     "user": "Menu tài khoản",
     "account": "Tài khoản",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "settings": "Cài đặt",
+    "theme": "Giao diện"
   },
   "auth": {
     "login": {
@@ -211,18 +229,13 @@
     "identities": {
       "google": "Đăng nhập bằng Google"
     },
-    "preferences": {
-      "title": "Tùy chọn",
-      "saved": "Đã lưu tùy chọn.",
-      "localeVi": "Tiếng Việt",
-      "localeEn": "English"
-    },
     "email": {
       "status": "Trạng thái email",
       "verified": "Đã xác minh",
       "unverified": "Chưa xác minh",
       "resend": "Gửi lại email xác minh"
-    }
+    },
+    "settingsLink": "Cài đặt hiển thị và khu vực →"
   },
   "dashboard": {
     "tabs": {
@@ -516,9 +529,7 @@
     }
   },
   "home": {
-    "title": "Nhìn rõ thị trường trước khi quyết định",
-    "subtitle": "Giá thời gian thực, biểu đồ kỹ thuật, cảnh báo giá và danh sách theo dõi — tất cả trên một ứng dụng web.",
-    "searchPlaceholder": "Tìm coin hoặc cặp giao dịch…",
+    "title": "Nắm thị trường trước khi quyết định",
     "openChart": "Mở siêu biểu đồ",
     "summary": "Tóm tắt thị trường",
     "movers": "Biến động",
@@ -1036,5 +1047,66 @@
       "cap": "Vốn hóa hiện tại của {{name}}?",
       "capAnswer": "Vốn hóa hiện tại của {{name}} là {{cap}}."
     }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "breadcrumbAccount": "Tài khoản",
+    "navLabel": "Các nhóm cài đặt",
+    "nav": {
+      "display": "Hiển thị",
+      "region": "Ngôn ngữ và khu vực",
+      "chart": "Biểu đồ",
+      "account": "Tài khoản"
+    },
+    "fontSize": {
+      "title": "Cỡ chữ",
+      "hint": "Phóng to hoặc thu nhỏ toàn bộ chữ trên trang.",
+      "sm": "Nhỏ",
+      "md": "Vừa",
+      "lg": "Lớn",
+      "xl": "Rất lớn"
+    },
+    "preview": {
+      "label": "Xem trước (số liệu minh họa)",
+      "meta": "Khối lượng 24 giờ · Cập nhật vừa xong"
+    },
+    "theme": {
+      "title": "Giao diện",
+      "hint": "Sáng, tối hoặc theo cài đặt của thiết bị.",
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo hệ thống"
+    },
+    "reduceMotion": {
+      "title": "Giảm chuyển động",
+      "hint": "Tắt hiệu ứng chuyển động và dừng video nền ở trang chủ."
+    },
+    "language": {
+      "title": "Ngôn ngữ",
+      "hint": "Ngôn ngữ của toàn bộ giao diện."
+    },
+    "timezone": {
+      "title": "Múi giờ",
+      "hint": "Dùng để hiển thị giờ trên biểu đồ và thông báo."
+    },
+    "numberFormat": {
+      "title": "Định dạng số",
+      "hint": "Dấu phân cách hàng nghìn và phần thập phân.",
+      "hintAuto": "Đang theo ngôn ngữ. Chọn một kiểu để cố định."
+    },
+    "timeframe": {
+      "title": "Khung thời gian mặc định",
+      "hint": "Dùng khi mở biểu đồ mà địa chỉ chưa chỉ rõ khung thời gian."
+    },
+    "savedNote": "Thay đổi được lưu ngay. Khi đăng nhập, cài đặt được lưu vào tài khoản của bạn."
+  },
+  "watchlistPage": {
+    "title": "Danh sách theo dõi",
+    "pair": "Cặp",
+    "price": "Giá gần nhất",
+    "change": "24h",
+    "volume": "Khối lượng 24h",
+    "empty": "Danh sách theo dõi trống. Bấm ngôi sao ở một cặp để thêm.",
+    "emptyLink": "Xem thị trường"
   }
 }

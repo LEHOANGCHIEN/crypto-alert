@@ -6,30 +6,34 @@ import { Logo } from '../common/Logo';
 import { MegaMenu } from './MegaMenu';
 import { MobileDrawer } from './MobileDrawer';
 
-/** Site header (64 px, all site pages): logo, search (Ctrl+K), top menus, language, theme, bell, user (AC-UI-09). */
+/**
+ * Site header (72 px, all site pages): logo, search (Ctrl+K), top menus, language toggle, bell, avatar menu or
+ * Settings + Login/Register (AC-UI-09, AC-UI-11). It is a container (`@container`): the compact layout of the right side
+ * switches on by header width in rem, so it also holds at the larger font sizes of Settings (AC-SET-02).
+ */
 export function SiteHeader() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
   const show = useSearch((s) => s.show);
   return (
-    <header data-testid="site-header" className="flex h-site-header shrink-0 items-center gap-1 border-b border-border bg-bg px-3 sm:gap-2 lg:gap-4 lg:px-6">
+    <header data-testid="site-header" className="@container flex h-site-header shrink-0 items-center gap-1 border-b border-border bg-bg px-3 @[19.5rem]:gap-2 lg:gap-3 lg:px-6">
       <Logo />
       <button
         type="button"
         data-testid="search-trigger"
         aria-label={t('search.open')}
         onClick={(e) => show(e.currentTarget)}
-        className="flex h-9 items-center gap-2 rounded-full border border-border bg-surface-2 px-3 text-body text-text-muted hover:bg-surface-3 lg:w-64"
+        className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-button border border-border bg-surface-2 text-body text-text-muted hover:bg-surface-3 lg:h-nav-button lg:w-search-width lg:min-w-0 lg:shrink lg:justify-start lg:px-4"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-4-4" />
         </svg>
-        <span className="hidden lg:inline">{t('search.open')}</span>
+        <span className="hidden truncate lg:inline">{t('search.open')}</span>
       </button>
       {desktop ? <MegaMenu /> : <MobileDrawer />}
       <div className="flex-1" />
-      <HeaderControls />
+      <HeaderControls variant="site" />
     </header>
   );
 }

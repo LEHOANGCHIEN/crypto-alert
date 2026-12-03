@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { viDateTime } from '../../helpers/alerts';
 
@@ -49,13 +50,13 @@ test('AC-SITE-03 static pages and live status', async ({ page }) => {
     expect(viText).not.toMatch(RAW_KEY);
 
     // English: translated h1 and body without any Vietnamese diacritics and without raw i18n keys.
-    await page.getByTestId('lang-en').click();
+    await setLanguage(page, 'en');
     await expect(page.getByTestId('static-title')).toHaveText(p.en);
     await expect(page.getByTestId('breadcrumb')).toContainText('Home');
     const enText = await root.innerText();
     expect(enText, p.path).not.toMatch(VIETNAMESE);
     expect(enText).not.toMatch(RAW_KEY);
-    await page.getByTestId('lang-vi').click();
+    await setLanguage(page, 'vi');
     await expect(page.getByTestId('static-title')).toHaveText(p.vi);
   }
 

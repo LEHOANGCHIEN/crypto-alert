@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { chooseTheme } from '../../helpers/theme';
 import { cssVar } from '../../helpers/chart';
 
 /** `#rgb` / `#rrggbb` → [r, g, b] (the CSS minifier may shorten `#000000` to `#000`). */
@@ -47,7 +48,7 @@ test('AC-SITE-05 dark theme is black and text tokens keep 4.5:1 contrast in both
   await check();
 
   // Light: same check after the toggle.
-  await page.getByTestId('theme-toggle').click();
+  await chooseTheme(page, 'light', '/login');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await check();
 });

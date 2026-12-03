@@ -27,7 +27,7 @@ export function ChartHeader() {
       </button>
       <div className="flex-1" />
       <MarketStatusBadge />
-      <HeaderControls />
+      <HeaderControls variant="chart" />
     </header>
   );
 }

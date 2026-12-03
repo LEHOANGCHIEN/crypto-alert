@@ -60,7 +60,7 @@ test.describe('dashboard layout', () => {
     await expect(page.getByTestId('logo')).toBeVisible();
     await expect(page.getByTestId('logo')).toHaveAttribute('href', '/');
     await expect(page.getByTestId('chart-pair-select')).toHaveText('BTCUSDT');
-    await expect(page.getByTestId('lang-switcher')).toBeVisible();
+    await expect(page.getByTestId('lang-toggle')).toBeVisible();
     await expect(page.getByTestId('theme-toggle')).toBeVisible();
     await expect(page.locator('header').getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
     await expect(page.locator('header').getByRole('link', { name: 'Đăng ký' })).toBeVisible();

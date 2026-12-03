@@ -1,6 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
-import { loginViaUi } from '../../helpers/auth';
+import { chooseTheme, settingsSaved } from '../../helpers/theme';
+import { loginToChart, loginViaUi } from '../../helpers/auth';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -13,9 +14,7 @@ test('AC-THEME-01 dark theme by default', async ({ page }) => {
 
 test('AC-THEME-03 theme persists for guest and account', async ({ page, browser, baseURL }) => {
   // guest: choice survives a reload
-  await page.goto('/');
-  await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await chooseTheme(page, 'light');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
@@ -25,8 +24,8 @@ test('AC-THEME-03 theme persists for guest and account', async ({ page, browser,
 
   // logged-in choice is saved to the account
   // The app silently refreshes an expired token (JWT_ACCESS_TTL_SECONDS=5 in e2e) and resends: ignore the 401 and wait for the final response.
-  const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/users/me/settings') && r.request().method() === 'PATCH' && r.status() !== 401);
-  await page.getByTestId('theme-toggle').click();
+  const saved = settingsSaved(page);
+  await chooseTheme(page, 'light');
   expect((await saved).ok()).toBe(true);
 
   const other = await browser.newContext({ baseURL });
@@ -108,4 +107,73 @@ test('AC-THEME-02 toggle applies to page and chart', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect.poll(() => paneBackgroundPixel(page)).toBe('rgb(0, 0, 0)');
   await expect.poll(async () => root.getAttribute('data-chart-text')).toBe(darkText);
+
+  // 7c4 (edited AC): the OS is dark from here on, so `system` resolves to dark and only "Light" gives the light theme.
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  // (a) Logged in on the chart page, the avatar-menu Theme item reaches Light → page and chart repaint, no reload.
+  await loginToChart(page);
+  await expect(root).toHaveAttribute('data-candle-count', '1000');
+  await expectChartTheme(page, 'dark');
+  await markDocument(page);
+  await page.getByTestId('user-menu').click();
+  const item = page.getByTestId('menu-theme');
+  await expect(item).toHaveAttribute('data-theme-pref', 'dark');
+  await item.click();
+  await expect(item).toHaveAttribute('data-theme-pref', 'system');
+  await expectChartTheme(page, 'dark'); // system + dark OS
+  const lightSaved = page.waitForResponse(
+    (r) => r.url().endsWith('/api/v1/users/me/settings') && r.request().method() === 'PATCH' && r.status() !== 401 && r.request().postDataJSON()?.theme === 'light',
+  );
+  await item.click();
+  await expect(item).toHaveAttribute('data-theme-pref', 'light');
+  await expectChartTheme(page, 'light');
+  expect(await sameDocument(page)).toBe(true);
+  expect((await lightSaved).ok()).toBe(true);
+
+  // (b) Light chosen in Settings → the chart opened afterwards uses the light tokens.
+  await chooseThemeSaved(page, 'dark');
+  await chooseThemeSaved(page, 'light');
+  await page.goto('/chart/BTCUSDT');
+  await expect(root).toHaveAttribute('data-candle-count', '1000');
+  await expectChartTheme(page, 'light');
+
+  // (c) `system` follows the OS scheme live: page and chart flip without reload.
+  await chooseThemeSaved(page, 'system');
+  await page.goto('/chart/BTCUSDT');
+  await expect(root).toHaveAttribute('data-candle-count', '1000');
+  await expectChartTheme(page, 'dark');
+  await markDocument(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectChartTheme(page, 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectChartTheme(page, 'dark');
+  expect(await sameDocument(page)).toBe(true);
 });
+
+const PAGE_BG = { dark: 'rgb(0, 0, 0)', light: 'rgb(247, 248, 250)' } as const;
+
+/** The same page / chart / pane-pixel checks as the toggle part above, for either theme. */
+async function expectChartTheme(page: Page, theme: 'dark' | 'light'): Promise<void> {
+  const root = page.getByTestId('chart-root');
+  const token = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(page.locator('body')).toHaveCSS('background-color', PAGE_BG[theme]);
+  await expect.poll(async () => hexToRgb((await root.getAttribute('data-chart-background'))!)).toBe(PAGE_BG[theme]);
+  await expect.poll(() => paneBackgroundPixel(page)).toBe(PAGE_BG[theme]);
+  expect(await root.getAttribute('data-chart-background')).toBe(await token('--color-bg'));
+  await expect.poll(async () => root.getAttribute('data-chart-grid')).toBe(await token('--color-chart-grid'));
+  if (theme === 'light') expect(hexToRgb((await root.getAttribute('data-chart-grid'))!)).toBe('rgb(238, 240, 243)');
+  await expect.poll(async () => root.getAttribute('data-chart-text')).toBe(await token('--color-text-muted'));
+}
+
+/** A flag on `window` survives only while the document is not reloaded. */
+const markDocument = (page: Page) => page.evaluate(() => ((window as unknown as { __sameDoc?: boolean }).__sameDoc = true));
+const sameDocument = (page: Page) => page.evaluate(() => (window as unknown as { __sameDoc?: boolean }).__sameDoc === true);
+
+/** Settings page choice, waiting until the account PATCH is stored (the next page load reads the account value). */
+async function chooseThemeSaved(page: Page, theme: 'dark' | 'light' | 'system'): Promise<void> {
+  const saved = settingsSaved(page);
+  await chooseTheme(page, theme);
+  expect((await saved).ok()).toBe(true);
+}

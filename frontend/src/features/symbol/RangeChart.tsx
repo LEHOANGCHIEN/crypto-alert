@@ -118,7 +118,7 @@ export function RangeChart({ candles, range, direction, precision, mode = 'price
           data-time={tip.time}
           data-price={tip.price}
           style={{ left: Math.max(8, tip.x - 70), top: 8 }}
-          className="pointer-events-none absolute z-10 flex flex-col gap-0.5 rounded-input border border-border bg-surface px-2 py-1 font-mono text-meta"
+          className="pointer-events-none absolute z-10 flex flex-col gap-0.5 popover-static px-2 py-1 font-mono text-meta"
         >
           <span className="text-text-muted">{fmt.dateTime(tip.time)}</span>
           <span className="text-body font-semibold text-text">{mode === 'cap' ? fmt.usd(tip.price) : fmt.price(tip.price, precision)}</span>

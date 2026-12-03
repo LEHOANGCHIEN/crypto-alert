@@ -24,8 +24,25 @@ enum Locale {
 enum Theme {
   dark
   light
+  system
 
   @@map("theme")
+}
+
+enum FontSize {
+  sm
+  md
+  lg
+  xl
+
+  @@map("font_size")
+}
+
+enum NumberFormat {
+  comma_decimal
+  dot_decimal
+
+  @@map("number_format")
 }
 
 enum AlertCondition {
@@ -110,12 +127,16 @@ model UserIdentity {
 }
 
 model UserSettings {
-  userId    Int      @id @map("user_id")
-  locale    Locale   @default(vi)
-  theme     Theme    @default(dark)
-  timezone  String   @default("Asia/Ho_Chi_Minh") @db.VarChar(64)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          Int           @id @map("user_id")
+  locale          Locale        @default(vi)
+  theme           Theme         @default(dark)
+  timezone        String        @default("Asia/Ho_Chi_Minh") @db.VarChar(64)
+  fontSize        FontSize      @default(md) @map("font_size")
+  reduceMotion    Boolean       @default(false) @map("reduce_motion")
+  numberFormat    NumberFormat? @map("number_format")
+  defaultInterval String        @default("1h") @map("default_interval") @db.VarChar(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_settings")
 }

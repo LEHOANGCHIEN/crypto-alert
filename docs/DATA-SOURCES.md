@@ -109,5 +109,13 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Cache | nothing cached; no personal data is logged (only `{ purpose, userId, provider, result }`) |
 | Attribution | none required |
 
+## 3d. NASA Black Marble video (Phase 7c4) — static media, not a data source
+| Item | Value |
+|---|---|
+| What | NASA SVS 30878 "Black Marble 2016 (Rotating Globe)", credit "NASA's Goddard Space Flight Center" (US government work). The home hero background |
+| Runtime calls | **None.** The source files are compressed once by `scripts/build-hero-media.sh` and the outputs are committed in `frontend/public/media/`; the app serves them itself (`/media/*`, `Cache-Control: public, max-age=31536000, immutable`). The browser never calls NASA Size budgets: 1920 WebM ≤ 5,000,000 B, 1920 MP4 ≤ 5,500,000 B (owner-approved 2026-12-02: MP4 is the fallback source after WebM; x264 CRF cap stays 32), 960 variants ≤ 2,000,000 B, poster ≤ 250,000 B. |
+| Composition | Composition D (owner-approved 2026-12-03, TradingView-like): 1458×820 window centred on the globe (source rows 0–774 + 45 px measured-black padding on top) scaled 1.317× (≤ 1.5×) to 1920×1080, globe radius ≈ 1120 px, arc apex at ≈ 34 % of the height, arc ends ≈ 84 % at the sides; darkened (`eq` brightness −0.03 / saturation 0.85 + mid-tone curve, city lights kept); side fades (smoothstep over the outer 18 % of the width) and a bottom fade (1 − smoothstep from 55 % to 92 % of the height, rows ≥ 92 % pure black) multiplied into the pixels (no CSS overlay); BT.709 limited range, every encode tagged `-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`; hero background token `--color-hero-bg` #000000 (was #02040a, owner-approved) = the dark page black, so the hero melts into the page. The script checks that the last 8 % of rows are Y = 16 (tv-range black) at t = 0/36/72/108/144 s in every output |
+| Attribution | Footer line "Background: NASA's Goddard Space Flight Center" → `https://svs.gsfc.nasa.gov/30878` (AC-UI-03); no NASA logo anywhere |
+
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).

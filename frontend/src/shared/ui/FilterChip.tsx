@@ -43,7 +43,7 @@ export function FilterChip(props: Single | Multi) {
 
   return (
     <div ref={ref} className="relative" data-testid={`chip-${props.id}`} data-active={String(active)}>
-      <div className={`flex h-8 items-center rounded-full border text-body ${active ? 'border-accent bg-accent-soft text-text' : 'border-border text-text-muted hover:bg-surface-2'}`}>
+      <div className={`flex h-8 items-center rounded-chip border text-body ${active ? 'border-accent bg-accent-soft text-text' : 'border-border text-text-muted hover:bg-surface-2'}`}>
         <button type="button" data-testid={`chip-${props.id}-button`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-full items-center gap-2 pl-3 pr-3">
           <span>{active ? `${props.title}: ${valueLabel}` : props.title}</span>
           {!active && (
@@ -58,14 +58,14 @@ export function FilterChip(props: Single | Multi) {
             data-testid={`chip-${props.id}-remove`}
             aria-label={t('screener.removeFilter', { name: props.title })}
             onClick={() => (props.multi ? props.onChange([]) : props.onChange(undefined))}
-            className="flex h-full items-center rounded-r-full pl-0 pr-3 text-text-muted hover:text-text"
+            className="flex h-full items-center pl-0 pr-3 text-text-muted hover:text-text"
           >
             <span aria-hidden="true">×</span>
           </button>
         )}
       </div>
       {open && (
-        <div role="menu" data-testid={`chip-${props.id}-menu`} className="absolute left-0 top-full z-30 mt-2 min-w-44 rounded-card border border-border bg-surface p-1">
+        <div role="menu" data-testid={`chip-${props.id}-menu`} className="absolute left-0 top-full z-30 mt-2 min-w-44 popover p-1">
           {props.options.map((o) => (
             <button
               key={o.id}

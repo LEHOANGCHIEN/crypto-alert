@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { KEEP_SCROLL } from '../../shared/nav/keepScroll';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { useLiveTickers } from '../../shared/market/useLiveMarket';
 import { useConnection } from '../../shared/socket/connection.store';
@@ -61,7 +62,7 @@ export function HeatmapPage() {
     const next = new URLSearchParams(params);
     if (value === fallback) next.delete(key);
     else next.set(key, value);
-    setParams(next);
+    setParams(next, { state: KEEP_SCROLL });
   };
   const precision = (item: HeatItem) => (item.binanceSymbol ? symbols.data?.find((s) => s.symbol === item.binanceSymbol)?.pricePrecision : undefined);
   const option = <T extends string>(key: string, all: readonly T[], current: T, fallback: T, labelOf: (v: T) => string) =>

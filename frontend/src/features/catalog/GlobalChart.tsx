@@ -89,7 +89,7 @@ export function GlobalChart({ points, testId = 'global-chart', showVolume = true
           data-cap={tip.cap}
           data-volume={tip.volume}
           style={{ left: Math.max(8, tip.x - 80), top: 8 }}
-          className="pointer-events-none absolute z-10 flex flex-col gap-0.5 rounded-input border border-border bg-surface px-2 py-1 font-mono text-meta"
+          className="pointer-events-none absolute z-10 flex flex-col gap-0.5 popover-static px-2 py-1 font-mono text-meta"
         >
           <span className="text-text-muted">{fmt.dateTime(tip.time)}</span>
           <span data-testid={`${testId}-tooltip-cap`} className="text-body font-semibold text-text">{fmt.usd(tip.cap)}</span>

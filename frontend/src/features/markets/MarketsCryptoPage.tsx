@@ -37,25 +37,31 @@ export function MarketsCryptoPage() {
 
       <SummaryChips />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-main-side">
+      <div id="overview" className="grid grid-cols-1 gap-6 lg:grid-cols-main-side">
         <GlobalCard ranges={['1D', '1W', '1M', 'ALL']} variant="markets" />
         <div className="flex flex-col gap-6">
           <StablecoinCard />
           <DominanceCard />
-          <DerivativesCard />
+          <div id="derivatives">
+            <DerivativesCard />
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-main-side">
         <RankingTable />
-        <MoversLists />
+        <div id="movers">
+          <MoversLists />
+        </div>
       </div>
 
       <Collections />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <BreakdownCard />
-        <FearGreedChartCard />
+        <div id="fear-greed">
+          <FearGreedChartCard />
+        </div>
       </div>
     </div>
   );

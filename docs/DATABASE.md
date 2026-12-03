@@ -60,8 +60,12 @@
 |---|---|---|
 | user_id | integer | PK, FK → users.id ON DELETE CASCADE |
 | locale | locale (`vi`,`en`) | NOT NULL, default `vi` |
-| theme | theme (`dark`,`light`) | NOT NULL, default `dark` |
+| theme | theme (`dark`,`light`,`system`) | NOT NULL, default `dark` (`system` since 7c4) |
 | timezone | varchar(64) | NOT NULL, default `Asia/Ho_Chi_Minh` (IANA name, validated in service) |
+| font_size | font_size (`sm`,`md`,`lg`,`xl`) | NOT NULL, default `md` (7c4) |
+| reduce_motion | boolean | NOT NULL, default `false` (7c4) |
+| number_format | number_format (`comma_decimal`,`dot_decimal`) | NULL = follows the language (7c4) |
+| default_interval | varchar(3) | NOT NULL, default `'1h'`, CHECK in (`1m`,`15m`,`1h`,`4h`,`1d`) (7c4) |
 | updated_at | timestamptz(3) | NOT NULL, auto-updated |
 
 ### refresh_tokens
@@ -245,8 +249,25 @@ enum Locale {
 enum Theme {
   dark
   light
+  system
 
   @@map("theme")
+}
+
+enum FontSize {
+  sm
+  md
+  lg
+  xl
+
+  @@map("font_size")
+}
+
+enum NumberFormat {
+  comma_decimal
+  dot_decimal
+
+  @@map("number_format")
 }
 
 enum AlertCondition {
@@ -335,6 +356,10 @@ model UserSettings {
   locale    Locale   @default(vi)
   theme     Theme    @default(dark)
   timezone  String   @default("Asia/Ho_Chi_Minh") @db.VarChar(64)
+  fontSize        FontSize      @default(md) @map("font_size")
+  reduceMotion    Boolean       @default(false) @map("reduce_motion")
+  numberFormat    NumberFormat? @map("number_format")
+  defaultInterval String        @default("1h") @map("default_interval") @db.VarChar(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -602,6 +627,13 @@ UPDATE "users" SET "email_verified_at" = now() WHERE "id" IN (SELECT "user_id" F
 ```
 `POST /test/reset` needs no change: `TRUNCATE users … CASCADE` also empties `email_tokens`.
 
+### 3.7 Phase 7c4 migration
+`phase7c4_settings` (Prisma-generated with `--create-only`, plus one hand-written statement): `ALTER TYPE "theme" ADD VALUE 'system'` (not used inside the same migration, so it is safe in one transaction on PostgreSQL 16); enums `font_size` and `number_format`; `user_settings` gains `font_size` (default `md`), `reduce_motion` (default `false`), `number_format` (NULL), `default_interval` (VARCHAR(3), default `'1h'`). Appended by hand (Prisma does not model CHECK constraints):
+```sql
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_default_interval_check" CHECK ("default_interval" IN ('1m','15m','1h','4h','1d'));
+```
+Existing rows take the column defaults. The seed demo user needs no change (defaults).
+
 ## 4. Relations
 
 ```mermaid
@@ -638,7 +670,7 @@ Idempotent: upserts the demo user, then **deletes and recreates** only the demo 
 | Data | Value |
 |---|---|
 | User | email `demo@example.com`, password `Demo@123456`, display name `Demo User`, role `user`, **email verified** (`email_verified_at` = seed time; Phase 7c3) |
-| Settings | `vi`, `dark`, `Asia/Ho_Chi_Minh` |
+| Settings | `vi`, `dark`, `Asia/Ho_Chi_Minh`, font size `md`, reduce motion off, number format `null`, default interval `1h` (the column defaults, Phase 7c4) |
 | Watchlist | `BTCUSDT`, `ETHUSDT`, `SOLUSDT` (in this order) |
 | Active alerts | `BTCUSDT ABOVE 1000000`; `ETHUSDT BELOW 100` (far from real prices so they don't fire during a demo) |
 | Triggered alert | `SOLUSDT ABOVE 100`, `triggered_price 101.5`, `triggered_at` = seed time − 1 h |

@@ -1,5 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { settingsSaved } from '../../helpers/theme';
+import { setLanguage } from '../../helpers/lang';
 import { loginViaUi } from '../../helpers/auth';
 import { cssVar } from '../../helpers/chart';
 import { left, lastPrice, pushTick, upstreamDisconnect, viPrice } from '../../helpers/market';
@@ -258,7 +260,7 @@ test('AC-UI-08 status bar shows connection state, last update and a clock', asyn
   await expect(dot).toHaveCSS('background-color', accent);
   expect(accent).not.toBe(rgb(await cssVar(page, '--color-up')));
   expect(accent).not.toBe(rgb(await cssVar(page, '--color-down')));
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(text).toHaveText('Connected');
 
   // Offline → "Reconnecting…" within 5 s (warning dot), online → "Connected".
@@ -293,9 +295,10 @@ test('AC-UI-08 status bar shows connection state, last update and a clock', asyn
 
   // Logged-in user with timezone UTC: the clock follows the account timezone.
   await loginViaUi(page);
-  await page.goto('/account');
-  await page.getByTestId('pref-timezone').selectOption('UTC');
-  await page.getByTestId('save-preferences').click();
+  await page.goto('/settings');
+  const saved = settingsSaved(page);
+  await page.getByTestId('settings-timezone').selectOption('UTC');
+  expect((await saved).ok()).toBe(true);
   await page.goto('/chart/BTCUSDT');
   await expect.poll(async () => {
     const e = Number(await clock.getAttribute('data-epoch'));
@@ -341,12 +344,12 @@ test('AC-UI-10 auth pages centered brand + form group', async ({ page }) => {
       expect(b.x + b.width).toBeLessThanOrEqual(r.x);
       expect(b.width).toBeLessThanOrEqual(520);
 
-      // Brand content is a card (radius 16, 1 px border, padding 40), sized to its content (not a full-height column).
+      // Brand content is a card (radius 8, 1 px border, padding 40), sized to its content (not a full-height column).
       const card = await content.evaluate((e) => {
         const c = getComputedStyle(e);
         return { radius: c.borderTopLeftRadius, border: c.borderTopWidth, padding: c.paddingLeft, bg: c.backgroundColor };
       });
-      expect(card.radius).toBe('16px');
+      expect(card.radius).toBe('8px');
       expect(card.border).toBe('1px');
       expect(card.padding).toBe('40px');
       expect(card.bg).not.toBe('rgba(0, 0, 0, 0)');

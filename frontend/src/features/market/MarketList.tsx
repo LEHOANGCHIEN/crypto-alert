@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { priceDirection } from '../../shared/format';
 import { useFormat } from '../../shared/format/useFormat';
 import { errorText } from '../../shared/i18n/errorText';
-import { parseInterval } from '../chart/TimeframeBar';
+import { useChartInterval } from '../chart/useChartInterval';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { useConnection } from '../../shared/socket/connection.store';
 import { useAuth } from '../../shared/auth/auth.store';
@@ -22,7 +22,7 @@ export function MarketList({ onSelect }: { onSelect?: () => void }) {
   const fmt = useFormat();
   const navigate = useNavigate();
   const { symbol: current = '' } = useParams();
-  const [params] = useSearchParams();
+  const tf = useChartInterval();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<'all' | 'watchlist'>('all');
   const authed = useAuth((st) => st.status === 'authenticated');
@@ -55,7 +55,7 @@ export function MarketList({ onSelect }: { onSelect?: () => void }) {
   const needLogin = tab === 'watchlist' && guest;
 
   const open = (symbol: string) => {
-    navigate(`/chart/${symbol}?tf=${parseInterval(params.get('tf'))}`);
+    navigate(`/chart/${symbol}?tf=${tf}`);
     onSelect?.();
   };
 
@@ -116,7 +116,7 @@ export function MarketList({ onSelect }: { onSelect?: () => void }) {
       ) : loading ? (
         <div data-testid="market-loading" aria-busy="true" className="flex flex-col gap-1 p-2">
           {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="h-row animate-pulse rounded-input bg-surface-2" />
+            <div key={i} className="h-row skeleton rounded-input bg-surface-2" />
           ))}
         </div>
       ) : needLogin ? (

@@ -10,11 +10,13 @@ export function HomePage() {
   useLiveTickers();
   const live = useConnection((s) => s.tickersLive);
   return (
-    <div data-testid="page-home" data-live={String(live)} className="mx-auto w-full max-w-site px-0 sm:px-4 lg:px-8">
+    <div data-testid="page-home" data-live={String(live)} className="w-full">
       <Hero />
-      <MarketSummary />
-      <MarketOverview />
-      <Movers />
+      <div className="mx-auto w-full max-w-site px-4 py-4 sm:px-8 lg:px-12">
+        <MarketSummary />
+        <MarketOverview />
+        <Movers />
+      </div>
     </div>
   );
 }

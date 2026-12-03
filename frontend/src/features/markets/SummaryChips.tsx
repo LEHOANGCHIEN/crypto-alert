@@ -27,7 +27,7 @@ export function SummaryChips() {
           className="flex items-center gap-3 rounded-site-card border border-border bg-surface px-4 py-3 hover:bg-surface-2"
         >
           <CoinAvatar baseAsset={info.baseAsset} size="lg" />
-          <span className="flex-1 text-section font-semibold text-text">{coinName(info.baseAsset) ?? info.baseAsset}</span>
+          <span className="min-w-0 flex-1 truncate text-section font-semibold text-text">{coinName(info.baseAsset) ?? info.baseAsset}</span>
           <PriceCell testId={`markets-chip-price-${info.symbol}`} price={ticker.lastPrice} text={fmt.price(ticker.lastPrice, info.pricePrecision)} />
           <Change value={ticker.priceChangePercent} testId={`markets-chip-change-${info.symbol}`} />
         </Link>

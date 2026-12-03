@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 
 const TITLE = 'Xây dựng ứng dụng web theo dõi thị trường tiền mã hóa với biểu đồ kỹ thuật thời gian thực và cảnh báo giá';
 
@@ -15,15 +16,23 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
   await expect(page.getByTestId('footer-disclaimer')).toHaveText('Thông tin chỉ mang tính tham khảo, không phải khuyến nghị đầu tư.');
   await expect(page.getByTestId('footer-course')).toHaveText('Đồ án chuyên ngành — UIT');
   await expect(page.getByTestId('footer-attribution')).toContainText('Binance');
+  // Home hero background credit (decision 7c4 §4): NASA line + link, no NASA logo anywhere.
+  await expect(page.getByTestId('footer-attribution-nasa')).toHaveText("Hình nền: NASA's Goddard Space Flight Center");
+  const nasa = page.getByTestId('footer-link-nasa');
+  await expect(nasa).toHaveAttribute('href', 'https://svs.gsfc.nasa.gov/30878');
+  await expect(nasa).toHaveAttribute('target', '_blank');
+  await expect(nasa).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(footer.locator('img[src*="nasa" i]')).toHaveCount(0);
   await expect(page.getByTestId('footer-copyright')).toContainText(`© ${new Date().getFullYear()}`);
   await expect(page.getByTestId('footer-col-products')).toBeVisible();
   await expect(page.getByTestId('footer-close')).toHaveCount(0); // no close button any more
 
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByTestId('footer-title')).toHaveText(TITLE_EN);
   await expect(page.getByTestId('footer-disclaimer')).toHaveText('Information is for reference only and is not investment advice.');
   await expect(page.getByTestId('footer-course')).toHaveText('Specialized Project — UIT');
+  await expect(page.getByTestId('footer-attribution-nasa')).toHaveText("Background: NASA's Goddard Space Flight Center");
   await page.reload();
   await expect(page.getByTestId('footer-title')).toHaveText(TITLE_EN); // no hidden state to restore
   await expect(page.getByTestId('footer-close')).toHaveCount(0);
@@ -51,9 +60,9 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
     expect(box.width).toBeGreaterThanOrEqual(32);
     expect(box.height).toBeGreaterThanOrEqual(32);
   }
-  await page.getByTestId('lang-vi').click();
+  await setLanguage(page, 'vi');
   await expect(page.getByTestId('footer-social-github')).toHaveAttribute('aria-label', 'GitHub của Lê Hoàng Chiến');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
 
   // /contact lists the same 7 links with icon + label.
   await page.goto('/contact');

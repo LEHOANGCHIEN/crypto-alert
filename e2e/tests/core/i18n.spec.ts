@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 import { DEMO, EN, VI, loginViaUi } from '../../helpers/auth';
 
 test.beforeEach(async ({ request }) => resetApp(request));
@@ -19,9 +20,9 @@ test('AC-I18N-03 error messages translated', async ({ page }) => {
   await page.getByTestId('field-password').fill('Wrong1234');
   await page.getByTestId('submit-login').click();
   await expect(page.getByTestId('form-error')).toHaveText(VI.INVALID_CREDENTIALS);
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('form-error')).toHaveText(EN.INVALID_CREDENTIALS);
-  await page.getByTestId('lang-vi').click();
+  await setLanguage(page, 'vi');
   await expect(page.getByTestId('form-error')).toHaveText(VI.INVALID_CREDENTIALS);
 
   // an error code the frontend does not know → generic translated message
@@ -31,14 +32,14 @@ test('AC-I18N-03 error messages translated', async ({ page }) => {
   await page.getByTestId('field-password').fill('Wrong1234');
   await page.getByTestId('submit-login').click();
   await expect(page.getByTestId('form-error')).toHaveText(VI.UNKNOWN);
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('form-error')).toHaveText(EN.UNKNOWN);
 });
 
 test('AC-I18N-05 language persists for guest and account', async ({ page, browser, baseURL }) => {
   // guest: choice survives a reload
   await page.goto('/');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -50,7 +51,7 @@ test('AC-I18N-05 language persists for guest and account', async ({ page, browse
   // logged-in choice is saved to the account
   // The app silently refreshes an expired token (JWT_ACCESS_TTL_SECONDS=5 in e2e) and resends: ignore the 401 and wait for the final response.
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/users/me/settings') && r.request().method() === 'PATCH' && r.status() !== 401);
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   expect((await saved).ok()).toBe(true);
 
   const other = await browser.newContext({ baseURL });
@@ -77,7 +78,7 @@ test('AC-I18N-04 number and date formats follow locale', async ({ page }) => {
   expect(await legendTime()).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
 
   // English: comma thousands, dot decimals, MM/dd/yyyy, h:mm AM/PM, "M" for millions.
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('market-price-ETHUSDT')).toHaveText('3,510.25');
   await expect(page.getByTestId('market-change-ETHUSDT')).toHaveText('+3.24%');
   await expect(page.getByTestId('market-volume-BTCUSDT')).toHaveText('900M');

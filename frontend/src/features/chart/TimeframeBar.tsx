@@ -4,8 +4,9 @@ import type { Interval } from '../../shared/api/types';
 export const INTERVALS: Interval[] = ['1m', '5m', '15m', '1h', '4h', '1d'];
 export const DEFAULT_INTERVAL: Interval = '1h';
 
-export function parseInterval(value: string | null): Interval {
-  return INTERVALS.includes(value as Interval) ? (value as Interval) : DEFAULT_INTERVAL;
+/** `?tf=` value if valid, else the fallback (the account's default timeframe, Settings → Chart). */
+export function parseInterval(value: string | null, fallback: Interval = DEFAULT_INTERVAL): Interval {
+  return INTERVALS.includes(value as Interval) ? (value as Interval) : fallback;
 }
 
 export function TimeframeBar({ active, onChange }: { active: Interval; onChange: (i: Interval) => void }) {

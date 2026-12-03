@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
+import { setLanguage } from '../../helpers/lang';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -87,7 +88,7 @@ test('AC-SITE-02 search dialog (Ctrl+K)', async ({ page }) => {
   await input.fill('zzz');
   await expect(page.getByTestId('search-empty')).toHaveText('Không tìm thấy kết quả phù hợp.');
   await page.keyboard.press('Escape');
-  await page.getByTestId('lang-en').click();
+  await setLanguage(page, 'en');
   await expect(page.getByTestId('search-trigger')).toHaveText('Search (Ctrl+K)');
   await page.getByTestId('search-trigger').click();
   await expect(input).toHaveAttribute('placeholder', 'Search coins, pairs, pages…');

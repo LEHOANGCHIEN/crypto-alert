@@ -77,7 +77,7 @@ export function NewAlertDialog({ defaultSymbol, onClose }: { defaultSymbol: stri
         data-testid="alerts-dialog"
         noValidate
         onSubmit={onSubmit}
-        className="flex w-full max-w-md flex-col gap-4 rounded-card border border-border bg-surface p-6"
+        className="flex w-full max-w-md flex-col gap-4 popover-dialog p-6"
       >
         <h2 id="alerts-dialog-title" className="text-page font-semibold">
           {t('alertsPage.dialog.title')}

@@ -59,4 +59,49 @@ test('AC-SITE-06 footer link resets scroll, Back restores it, footer hit areas a
     await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
     await expect(page.getByTestId('footer-title')).toBeInViewport();
   }
+
+  // 7c4 review: a deep link still lands on its section when the cards above it load late (> 1 s after navigation).
+  // The catalog responses that fill the cards above #derivatives are held until the page is more than 1 s old.
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const held = '**/api/v1/catalog/global**';
+  await page.route(held, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto('/markets/crypto#derivatives');
+  await page.waitForFunction(() => performance.now() > 1000); // time since the navigation started
+  release();
+  await expect(page.getByTestId('global-cap')).toBeVisible(); // the late data is on the page
+  await expect
+    .poll(async () => {
+      const box = await page.locator('#derivatives').boundingBox();
+      return box !== null && box.y >= 0 && box.y < 844;
+    })
+    .toBe(true);
+  await page.unroute(held);
+
+  // A link click that changes only the query still starts at the top (footer "Screener" on a screener preset).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/screener?preset=large-cap');
+  await expect(page.getByTestId('site-footer')).toBeVisible();
+  await scrollToBottom(page);
+  expect(await scrollTop(page)).toBeGreaterThan(100);
+  await page.getByTestId('footer-link-products-screener').click();
+  await expect(page).toHaveURL(/\/screener$/);
+  await expect.poll(() => scrollTop(page)).toBe(0);
+
+  // The page's own controls (a filter chip) keep the position.
+  await page.getByTestId('site-shell').evaluate((el) => {
+    el.scrollTop = 120;
+  });
+  const kept = await scrollTop(page);
+  expect(kept).toBeGreaterThan(0);
+  await expect(page.getByTestId('chip-cap-button')).toBeInViewport();
+  await page.getByTestId('chip-cap-button').click();
+  await page.getByTestId('chip-cap-option-gt10b').click();
+  await expect(page).toHaveURL(/\/screener\?.+/);
+  await expect(page.getByTestId('chip-cap')).toHaveAttribute('data-active', 'true');
+  await expect.poll(async () => Math.abs((await scrollTop(page)) - kept)).toBeLessThanOrEqual(50);
 });

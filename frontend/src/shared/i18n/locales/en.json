@@ -24,17 +24,32 @@
     "screener": "Screener",
     "screenerDesc": "Filter and sort every USDT pair",
     "heatmap": "Heatmap",
-    "heatmapDesc": "Treemap of the largest coins by size and change"
+    "heatmapDesc": "Treemap of the largest coins by size and change",
+    "settings": "Settings",
+    "watchlist": "Watchlist",
+    "watchlistDesc": "Pairs you follow, with live prices",
+    "movers": "Top gainers / losers",
+    "moversDesc": "Biggest 24h movers",
+    "derivatives": "Derivatives",
+    "derivativesDesc": "Open interest, funding and liquidations",
+    "fearGreed": "Fear & Greed",
+    "fearGreedDesc": "Market sentiment over 30 days"
   },
   "language": {
     "label": "Language",
     "vi": "VI",
-    "en": "EN"
+    "en": "EN",
+    "switchTo": "Switch language to {{name}}",
+    "name": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    }
   },
   "theme": {
     "toggle": "Toggle dark/light theme",
     "dark": "Dark",
-    "light": "Light"
+    "light": "Light",
+    "system": "System"
   },
   "footer": {
     "title": "Building a Web Application for Cryptocurrency Market Tracking with Real-Time Technical Charts and Price Alerts",
@@ -51,7 +66,8 @@
     "colMarkets": "Markets",
     "attrCoingecko": "Market cap and coin data:",
     "attrAlternative": "Fear & Greed Index:",
-    "attrFutures": "Derivatives data:"
+    "attrFutures": "Derivatives data:",
+    "attrNasa": "Background:"
   },
   "pages": {
     "trade": {
@@ -127,7 +143,9 @@
   "menu": {
     "user": "Account menu",
     "account": "Account",
-    "logout": "Log out"
+    "logout": "Log out",
+    "settings": "Settings",
+    "theme": "Theme"
   },
   "auth": {
     "login": {
@@ -211,18 +229,13 @@
     "identities": {
       "google": "Signed in with Google"
     },
-    "preferences": {
-      "title": "Preferences",
-      "saved": "Preferences saved.",
-      "localeVi": "Vietnamese",
-      "localeEn": "English"
-    },
     "email": {
       "status": "Email status",
       "verified": "Verified",
       "unverified": "Not verified",
       "resend": "Resend verification email"
-    }
+    },
+    "settingsLink": "Display and region settings →"
   },
   "dashboard": {
     "tabs": {
@@ -516,9 +529,7 @@
     }
   },
   "home": {
-    "title": "See the market clearly before you decide",
-    "subtitle": "Real-time prices, technical charts, price alerts and a watchlist — all in one web app.",
-    "searchPlaceholder": "Search a coin or trading pair…",
+    "title": "Know the market before you decide",
     "openChart": "Open Supercharts",
     "summary": "Market summary",
     "movers": "Movers",
@@ -1036,5 +1047,66 @@
       "cap": "What is the market cap of {{name}}?",
       "capAnswer": "The market cap of {{name}} is {{cap}}."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "breadcrumbAccount": "Account",
+    "navLabel": "Settings groups",
+    "nav": {
+      "display": "Display",
+      "region": "Language and region",
+      "chart": "Chart",
+      "account": "Account"
+    },
+    "fontSize": {
+      "title": "Font size",
+      "hint": "Scale all text on the page up or down.",
+      "sm": "Small",
+      "md": "Medium",
+      "lg": "Large",
+      "xl": "Extra large"
+    },
+    "preview": {
+      "label": "Preview (sample figures)",
+      "meta": "24h volume · Updated just now"
+    },
+    "theme": {
+      "title": "Theme",
+      "hint": "Light, dark, or follow your device.",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "reduceMotion": {
+      "title": "Reduce motion",
+      "hint": "Turn off motion effects and stop the home page background video."
+    },
+    "language": {
+      "title": "Language",
+      "hint": "Language of the whole interface."
+    },
+    "timezone": {
+      "title": "Timezone",
+      "hint": "Used for times on charts and notifications."
+    },
+    "numberFormat": {
+      "title": "Number format",
+      "hint": "Thousands and decimal separators.",
+      "hintAuto": "Following the language. Pick one to fix it."
+    },
+    "timeframe": {
+      "title": "Default timeframe",
+      "hint": "Used when a chart opens without a timeframe in the address."
+    },
+    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account."
+  },
+  "watchlistPage": {
+    "title": "Watchlist",
+    "pair": "Pair",
+    "price": "Last price",
+    "change": "24h",
+    "volume": "24h volume",
+    "empty": "Your watchlist is empty. Click the star on a pair to add it.",
+    "emptyLink": "View markets"
   }
 }
