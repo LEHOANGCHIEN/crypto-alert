@@ -23,6 +23,7 @@ async function onlyArticles(request: APIRequestContext, items: FeedItem[]): Prom
   await setFeed(request, 'decrypt', []);
   await setFeed(request, 'theblock', []);
   await runJob(request, 'news-ingest');
+  await runJob(request, 'news-content');
 }
 
 /** The article page shows the publisher's words only: no AI text, label, sentiment or translated title. */
@@ -119,6 +120,7 @@ test('AC-AI-03 degradation without AI', async ({ page, request }) => {
   // Budget of one request: five articles (the newest) get AI text, the rest wait; /health says why.
   await resetApp(request);
   await runJob(request, 'news-ingest');
+  await runJob(request, 'news-content');
   await setAiBudget(request, 'llm:news-enrich', 1);
   await runJob(request, 'ai-news-enrich');
   await runJob(request, 'ai-news-enrich');

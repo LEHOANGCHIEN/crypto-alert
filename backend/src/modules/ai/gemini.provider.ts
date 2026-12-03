@@ -4,7 +4,9 @@ import { INVALID_RESPONSE, parseLlmJson } from './llm-json';
 import { EMBEDDING_DIMENSIONS, type EmbedKind, type GenerateRequest, type JsonSchema, type LlmProvider } from './llm-provider.interface';
 
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
-export const GEMINI_TIMEOUT_MS = 20_000;
+/** Five long news cards are about 6,000 output tokens; a timeout would only send the same batch again. */
+export const GEMINI_GENERATE_TIMEOUT_MS = 60_000;
+export const GEMINI_EMBED_TIMEOUT_MS = 20_000;
 
 type Fetch = typeof fetch;
 type Part = { text?: unknown; thought?: boolean };
@@ -54,7 +56,7 @@ export class GeminiProvider implements LlmProvider {
   }
 
   async generateJson<T>(req: GenerateRequest): Promise<T> {
-    const answer = await this.post<GenerateAnswer>(this.model, 'generateContent', {
+    const answer = await this.post<GenerateAnswer>(this.model, 'generateContent', GEMINI_GENERATE_TIMEOUT_MS, {
       systemInstruction: { parts: [{ text: req.system }] },
       contents: [{ role: 'user', parts: [{ text: req.input }] }],
       generationConfig: {
@@ -74,7 +76,7 @@ export class GeminiProvider implements LlmProvider {
   }
 
   async embed(texts: string[], kind: EmbedKind): Promise<number[][]> {
-    const answer = await this.post<{ embeddings?: { values?: number[] }[] }>(this.embedModel, 'batchEmbedContents', {
+    const answer = await this.post<{ embeddings?: { values?: number[] }[] }>(this.embedModel, 'batchEmbedContents', GEMINI_EMBED_TIMEOUT_MS, {
       requests: texts.map((text) => ({
         model: `models/${this.embedModel}`,
         content: { parts: [{ text }] },
@@ -85,12 +87,12 @@ export class GeminiProvider implements LlmProvider {
     return (answer.embeddings ?? []).map((e) => e.values ?? []);
   }
 
-  private async post<T>(model: string, method: string, body: unknown): Promise<T> {
+  private async post<T>(model: string, method: string, timeoutMs: number, body: unknown): Promise<T> {
     const res = await this.fetchFn(`${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:${method}`, {
       method: 'POST',
       headers: { 'x-goog-api-key': this.apiKey, 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined); // the error body may repeat the prompt: never read it

@@ -4,7 +4,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import { runJob } from './markets';
 
 export type Fixture = { source: string; minutesAgo: number; title: string; link: string; summary: string };
-export type FeedItem = { title: string; link: string; description?: string; publishedAt?: string | null };
+export type FeedItem = { title: string; link: string; description?: string; /** HTML of `content:encoded`. */ content?: string; publishedAt?: string | null };
 export const FEEDS = { coindesk: 'CoinDesk', decrypt: 'Decrypt', theblock: 'The Block' } as const;
 export type FeedId = keyof typeof FEEDS;
 
@@ -25,9 +25,10 @@ export const SIMILAR = [
   'Solana funds prepare staking rewards for investors',
 ];
 
-/** Ingests the mock feeds, enriches every article (20 per run) and embeds all of them. */
+/** Ingests the mock feeds, looks for the full texts (the fixtures have none), enriches every article (20 per run) and embeds all of them. */
 export async function prepareNews(request: APIRequestContext): Promise<void> {
   await runJob(request, 'news-ingest');
+  for (let i = 0; i < 3; i++) await runJob(request, 'news-content');
   for (let i = 0; i < 3; i++) await runJob(request, 'ai-news-enrich');
   await runJob(request, 'ai-embed');
 }

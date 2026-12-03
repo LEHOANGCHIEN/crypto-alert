@@ -21,20 +21,24 @@ const COINS: readonly [ticker: string, pattern: RegExp][] = [
 const NEGATIVE = /\b(hack|hacked|exploit|lawsuit|crash|plunge|plunges|falls|outage|fraud|losses)\b/i;
 const POSITIVE = /\b(surge|surges|record|rally|gains|approval|approved|adoption|upgrade|growth)\b/i;
 
-type Article = { id: number; title: string; summary: string };
+type Article = { id: number; title: string; summary?: string; text?: string };
 
 const cut = (text: string, max: number): string => text.slice(0, max);
 
+/** The first four sentences of an article. */
+const keyPoints = (text: string): string[] => text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 20).slice(0, 4).map((s) => cut(s.replace(/\s+/g, ' '), 150)); // prettier-ignore
+
 function enrich(a: Article, mode: MockFailMode | null): Record<string, unknown> {
-  const text = `${a.title} ${a.summary}`;
+  const text = `${a.title} ${a.text ?? a.summary}`;
   const coins = COINS.filter(([, re]) => re.test(text)).map(([ticker]) => ticker).slice(0, 5);
-  const gist = cut(a.summary || a.title, 120);
+  const gist = cut(a.text ?? (a.summary || a.title), 120);
   const html = '<b>Bold</b> <script>window.hacked=1</script><img src=x onerror="window.hacked=1">';
   return {
     id: a.id,
     titleVi: `[vi] ${cut(a.title, 180)}`,
-    summaryVi: mode === 'too-long' ? 'x'.repeat(500) : mode === 'html' ? `[vi] ${html}` : `[vi] ${gist}`,
+    summaryVi: mode === 'too-long' ? 'x'.repeat(a.text ? 2_500 : 500) : mode === 'html' ? `[vi] ${html}` : `[vi] ${a.text ? cut(a.text.replace(/\s+/g, ' '), 700) : gist}`,
     summaryEn: mode === 'html' ? `[en] ${html}` : `[en] ${gist}`,
+    ...(a.text ? { keyPointsVi: keyPoints(a.text).map((p) => `[vi] ${p}`), keyPointsEn: keyPoints(a.text).map((p) => `[en] ${p}`) } : {}),
     sentiment: NEGATIVE.test(text) ? 'NEGATIVE' : POSITIVE.test(text) ? 'POSITIVE' : 'NEUTRAL',
     coins: mode === 'unknown-coin' ? ['FAKECOIN', ...coins].slice(0, 5) : coins,
   };

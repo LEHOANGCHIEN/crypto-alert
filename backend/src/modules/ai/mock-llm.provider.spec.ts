@@ -14,6 +14,15 @@ describe('MockLlmProvider', () => {
     expect(m.calls().counts).toEqual({ 'news-enrich': 2, 'coin-translate': 0, embed: 0 });
   });
 
+  it('an article with its text gets a longer summary and key points', async () => {
+    const text = `${'Bitcoin rose again on Thursday morning. '.repeat(30)}The end.`;
+    const { items } = await new MockLlmProvider().generateJson<{ items: { summaryVi: string; keyPointsVi: string[]; keyPointsEn: string[]; coins: string[] }[] }>(enrich([{ id: 1, title: 'T', text }]));
+    expect(items[0].summaryVi.length).toBeGreaterThan(600);
+    expect(items[0].keyPointsVi).toEqual(new Array(4).fill('[vi] Bitcoin rose again on Thursday morning.'));
+    expect(items[0].keyPointsEn).toHaveLength(4);
+    expect(items[0].coins).toEqual(['BTC']);
+  });
+
   it('similarity grows with the shared words; vectors have length 1', () => {
     const q = mockEmbedding('alpha beta gamma delta');
     expect(q).toHaveLength(768);

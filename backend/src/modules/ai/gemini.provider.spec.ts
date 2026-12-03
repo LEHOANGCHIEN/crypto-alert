@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { GEMINI_TIMEOUT_MS, GeminiProvider } from './gemini.provider';
+import { GEMINI_EMBED_TIMEOUT_MS, GEMINI_GENERATE_TIMEOUT_MS, GeminiProvider } from './gemini.provider';
 import type { GenerateRequest } from './llm-provider.interface';
 
 const REQ: GenerateRequest = {
@@ -29,7 +29,7 @@ describe('GeminiProvider', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('generateJson posts the documented request: key in the header, JSON answer schema, temperature 0.2, 20 s timeout', async () => {
+  it('generateJson posts the documented request: key in the header, JSON answer schema, temperature 0.2, timeouts', async () => {
     const { calls, provider } = setup(200, answer('{"items":[{"id":1}]}'));
     await expect(provider.generateJson(REQ)).resolves.toEqual({ items: [{ id: 1 }] });
     expect(calls).toHaveLength(1);
@@ -38,7 +38,7 @@ describe('GeminiProvider', () => {
     expect(calls[0].init.method).toBe('POST');
     expect(calls[0].init.headers).toEqual({ 'x-goog-api-key': 'test-key', 'content-type': 'application/json' });
     expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
-    expect(GEMINI_TIMEOUT_MS).toBe(20_000);
+    expect([GEMINI_GENERATE_TIMEOUT_MS, GEMINI_EMBED_TIMEOUT_MS]).toEqual([60_000, 20_000]);
     expect(JSON.parse(calls[0].init.body as string)).toEqual({
       systemInstruction: { parts: [{ text: 'SYSTEM PROMPT' }] },
       contents: [{ role: 'user', parts: [{ text: '[{"id":1}]' }] }],

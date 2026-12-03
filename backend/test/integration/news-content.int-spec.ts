@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { ARTICLE_PAGE_PROVIDER } from '../../src/modules/news/article-page.types';
 import { NewsContentService } from '../../src/modules/news/news-content.service';
+import { NewsEnrichService } from '../../src/modules/news/news-enrich.service';
 import type { NewsArticleView } from '../../src/modules/news/news.service';
 import type { MockArticleProvider } from '../../src/modules/news/providers/mock/mock-article.provider';
 import { SourceError } from '../../src/modules/sources/source.types';
@@ -27,6 +28,11 @@ describe('article full text (real test DB, mock feeds and pages)', () => {
     for (const source of ['decrypt', 'theblock']) await post('news/feed', { source, items: [] });
     await post('news/feed', { source: 'coindesk', items });
     await job('news-ingest');
+  };
+  const enrich = () => app.get(NewsEnrichService).run();
+  const sent = async () => {
+    const { counts, payloads } = (await http().get('/api/v1/test/ai/calls').expect(200)).body.data as { counts: Record<string, number>; payloads: { input: string }[] };
+    return { requests: counts['news-enrich'], last: payloads.length === 0 ? [] : (JSON.parse(payloads.at(-1)!.input) as Record<string, unknown>[]) };
   };
   const row = (url: string) => prisma.newsArticle.findUniqueOrThrow({ where: { url } });
 
@@ -107,6 +113,92 @@ describe('article full text (real test DB, mock feeds and pages)', () => {
     expect(await content()).toEqual({ ok: 0, unavailable: 20, failed: 0 });
     const decided = (await prisma.newsArticle.findMany({ orderBy: { publishedAt: 'desc' } })).map((a) => a.contentStatus);
     expect(decided).toEqual(decided.map((_, i) => (i < 20 ? 'UNAVAILABLE' : 'PENDING')));
+  });
+
+  describe('AI text from the full text', () => {
+    it('made once from at most 6,000 characters of the text, with key points; a second run of all jobs costs nothing', async () => {
+      const long = `<p>First words.</p>${'<p>Bitcoin holders read a long report about the market today. </p>'.repeat(200)}`;
+      await only(item('Long', 'https://www.coindesk.com/long', { content: long }), item('Blocked', 'https://www.coindesk.com/blocked'));
+      await content();
+      expect(await enrich()).toEqual({ enriched: 2, failed: 0, requests: 1, stoppedBy: null });
+      const { last } = await sent();
+      const text = last.find((a) => a.title === 'Long')!;
+      expect(Object.keys(text)).toEqual(['id', 'title', 'text']);
+      expect((text.text as string).startsWith('First words.')).toBe(true);
+      expect((text.text as string).length).toBeLessThanOrEqual(6_000);
+      expect((text.text as string).length).toBeGreaterThan(5_900);
+      expect(text.text).not.toMatch(/[<>]/);
+      expect(last.find((a) => a.title === 'Blocked')).toEqual({ id: expect.any(Number), title: 'Blocked', summary: 'Summary of Blocked.' });
+
+      const a = await row('https://www.coindesk.com/long');
+      expect(a).toMatchObject({ aiStatus: 'DONE', aiContentHash: a.aiInputHash });
+      const v = await view(a.id);
+      expect(v.keyPoints.vi.length).toBeGreaterThanOrEqual(3);
+      expect(v.keyPoints.en).toHaveLength(v.keyPoints.vi.length);
+      expect(v.summaryVi!.length).toBeGreaterThan(400);
+      expect((await view((await row('https://www.coindesk.com/blocked')).id)).keyPoints).toEqual({ vi: [], en: [] });
+
+      await job('news-ingest');
+      await content();
+      expect(await enrich()).toMatchObject({ requests: 0 });
+      expect((await sent()).requests).toBe(1);
+    });
+
+    it('waits 30 minutes for the text, then uses the summary; the text that arrives later is read exactly once', async () => {
+      await only(item('Late', PAGE));
+      expect(await enrich()).toMatchObject({ requests: 0 });
+      await prisma.newsArticle.updateMany({ data: { fetchedAt: new Date(Date.now() - 29 * 60_000) } });
+      expect(await app.get(NewsEnrichService).hasWork()).toBe(false);
+      await prisma.newsArticle.updateMany({ data: { fetchedAt: new Date(Date.now() - 31 * 60_000) } });
+      expect(await enrich()).toMatchObject({ enriched: 1 });
+      expect((await sent()).last).toEqual([{ id: expect.any(Number), title: 'Late', summary: 'Summary of Late.' }]);
+      const before = await row(PAGE);
+      expect(before).toMatchObject({ aiStatus: 'DONE', contentStatus: 'PENDING', keyPointsVi: [] });
+
+      expect(await content()).toMatchObject({ ok: 1 });
+      expect((await view(before.id)).summaryVi).toBe(before.summaryVi); // the old text stays until the new one is ready
+      expect(await enrich()).toMatchObject({ enriched: 1, requests: 1 });
+      expect((await sent()).last[0]).toHaveProperty('text');
+      expect((await row(PAGE)).keyPointsVi.length).toBeGreaterThanOrEqual(3);
+      expect(await enrich()).toMatchObject({ requests: 0 });
+      expect((await sent()).requests).toBe(2);
+    });
+
+    it('a new summary in the feed changes nothing for an article with full text; a new title does', async () => {
+      const url = 'https://www.coindesk.com/with';
+      await only(item('With text', url, { content: FEED_TEXT }));
+      await enrich();
+      const before = await row(url);
+      await only(item('With text', url, { content: FEED_TEXT, description: 'Another summary.' }));
+      expect(await row(url)).toMatchObject({ sourceSummary: 'Another summary.', aiStatus: 'DONE', summaryVi: before.summaryVi, keyPointsVi: before.keyPointsVi });
+      expect(await enrich()).toMatchObject({ requests: 0 });
+
+      await only(item('With a new title', url, { content: FEED_TEXT }));
+      expect(await row(url)).toMatchObject({ contentStatus: 'OK', contentHtml: before.contentHtml, aiStatus: 'PENDING', titleVi: null, summaryVi: null, keyPointsVi: [], keyPointsEn: [] });
+      expect(await enrich()).toMatchObject({ enriched: 1, requests: 1 });
+      expect((await sent()).last[0]).toMatchObject({ title: 'With a new title', text: expect.any(String) });
+    });
+
+    it('the text arrives while its summary is being sent: the answer is dropped and the text is read next', async () => {
+      await only(item('Late', PAGE));
+      await prisma.newsArticle.updateMany({ data: { fetchedAt: new Date(Date.now() - 31 * 60_000) } });
+      const service = app.get(NewsEnrichService);
+      const ai = (service as unknown as { ai: { generate: (...a: unknown[]) => Promise<unknown> } }).ai;
+      const original = ai.generate.bind(ai);
+      const spy = jest.spyOn(ai, 'generate').mockImplementationOnce(async (...args) => {
+        const answer = await original(...args);
+        await content();
+        return answer;
+      });
+      try {
+        await service.run();
+        expect(await row(PAGE)).toMatchObject({ contentStatus: 'OK', aiStatus: 'PENDING', aiAttempts: 0, summaryVi: null });
+        await service.run();
+        expect(await row(PAGE)).toMatchObject({ aiStatus: 'DONE', aiAttempts: 1 });
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   it('NEWS_FULLTEXT=off: nothing is asked and a stored text is not served', async () => {

@@ -5,7 +5,9 @@ import { decodeCursor, encodeCursor } from './news-cursor';
 import { NEWS_ENRICH_SYSTEM, NewsEnrichAnswer, newsEnrichRequest, validCards } from './news-enrich.prompt';
 import { coinIndex, enrichBatches } from './news-enrich.service';
 
-const card = (over: object = {}) => ({ id: 1, titleVi: 'Tiêu đề', summaryVi: 'Tóm tắt.', summaryEn: 'Summary.', sentiment: 'NEUTRAL', coins: ['BTC'], ...over });
+const card = (over: object = {}) => ({ id: 1, titleVi: 'Tiêu đề', summaryVi: 'Tóm tắt.', summaryEn: 'Summary.', keyPointsVi: [] as string[], keyPointsEn: [] as string[], sentiment: 'NEUTRAL', coins: ['BTC'], ...over });
+
+const short = (id: number) => ({ id, title: 'T', summary: 'S' });
 
 describe('news-enrich answer', () => {
   it('asks for every field of the card; docs/AI.md holds both prompts word for word', () => {
@@ -31,13 +33,27 @@ describe('news-enrich answer', () => {
       'text',
       card({ id: 99 }), // was not sent
     ];
-    expect([...validCards([card(), card({ titleVi: 'second' }), ...bad], [1, 2, 3, 4, 5, 6, 7, 8]).values()]).toEqual([card()]);
+    expect([...validCards([card(), card({ titleVi: 'second' }), ...bad], [1, 2, 3, 4, 5, 6, 7, 8].map(short)).values()]).toEqual([card()]);
     expect(NewsEnrichAnswer.safeParse({ items: 'x' }).success).toBe(false);
     expect(NewsEnrichAnswer.safeParse({ items: [null] }).success).toBe(true);
   });
 
+  it('an article sent with its text may have a long summary and needs 3 to 5 key points in both languages', () => {
+    const points = (n: number) => Array.from({ length: n }, (_, i) => `Point ${i}`);
+    const long = (over: object = {}) => card({ summaryVi: 'x'.repeat(2_000), keyPointsVi: points(3), keyPointsEn: points(5), ...over });
+    const valid = (c: object) => validCards([c], [{ id: 1, title: 'T', text: 'Text' }]).get(1);
+    expect(valid(long())).toEqual(long());
+    for (const bad of [{ summaryVi: 'x'.repeat(2_001) }, { summaryEn: 'x'.repeat(401) }, { keyPointsVi: points(2) }, { keyPointsEn: points(6) }, { keyPointsVi: undefined }, { keyPointsEn: ['a', 'b', ' <> '] }, { keyPointsVi: ['a', 'b', 'x'.repeat(251)] }]) expect(valid(long(bad))).toBeUndefined();
+    expect(valid(long({ keyPointsVi: ['<b>a</b>\n1', 'b', 'c'] }))!.keyPointsVi[0]).toBe('ba/b 1');
+  });
+
+  it('an article sent with its summary only keeps the short limit and no key points', () => {
+    expect(validCards([card({ summaryVi: 'x'.repeat(401) })], [short(1)]).size).toBe(0);
+    expect(validCards([card({ keyPointsVi: ['invented'], keyPointsEn: 'x' })], [short(1)]).get(1)).toEqual(card());
+  });
+
   it('texts become one line without angle brackets or NUL, and are measured after that', () => {
-    const c = validCards([card({ titleVi: ' A\n <b>B</b>\u0000 ', summaryVi: `${'x'.repeat(400)}<>` })], [1]).get(1)!;
+    const c = validCards([card({ titleVi: ' A\n <b>B</b>\u0000 ', summaryVi: `${'x'.repeat(400)}<>` })], [short(1)]).get(1)!;
     expect(c.titleVi).toBe('A bB/b');
     expect(c.summaryVi).toHaveLength(400);
   });

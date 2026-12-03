@@ -34,12 +34,17 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
     return (await req.expect(200)).body.data;
   };
   const login = async (): Promise<string> => (await http().post('/api/v1/auth/login').send({ email: 'demo@example.com', password: 'Demo@123456' }).expect(200)).body.data.accessToken;
+  /** The mock pages of the fixtures do not exist: after these runs every article is enriched from its summary. */
+  const decideContent = async (runs = 1) => {
+    for (let i = 0; i < runs; i++) await job('news-content');
+  };
   const titles = (l: { title: string }[]) => l.map((i) => i.title);
   const item = (n: number, over: object = {}) => ({ title: `Headline number ${n}`, link: `https://x.test/${n}`, description: `Text ${n}.`, publishedAt: new Date(Date.now() - n * HOUR).toISOString(), ...over });
   const only = async (...items: object[]) => {
     for (const source of ['decrypt', 'theblock']) await post('news/feed', { source, items: [] });
     await post('news/feed', { source: 'coindesk', items });
     await job('news-ingest');
+    await decideContent();
   };
   const rows = () => prisma.newsArticle.findMany({ orderBy: { publishedAt: 'desc' }, include: { coins: true } });
 
@@ -57,6 +62,8 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
   describe('ai-news-enrich', () => {
     it('20 articles per run in requests of five, each content once; a changed article alone is done again', async () => {
       await job('news-ingest');
+      expect(await app.get(NewsEnrichService).hasWork()).toBe(false); // the full text comes first
+      await decideContent(3);
       expect(await app.get(NewsEnrichService).hasWork()).toBe(true);
       expect(await enrich()).toEqual({ enriched: 20, failed: 0, requests: 4, stoppedBy: null });
       const done = (await rows()).map((r) => r.aiStatus);
@@ -170,6 +177,7 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
   describe('GET /news', () => {
     const prepare = async () => {
       await job('news-ingest');
+      await decideContent(3);
       for (let i = 0; i < 3; i++) await enrich();
       await embed();
     };
