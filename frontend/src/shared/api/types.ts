@@ -170,7 +170,7 @@ export type SymbolOverview = Ticker & {
 };
 export type SymbolProfile = {
   coingeckoId: string | null; homepageUrl: string | null; sourceCodeUrl: string | null; explorerUrl: string | null; whitepaperUrl: string | null;
-  description: string | null; descriptionVi: string | null; hashingAlgorithm: string | null; genesisDate: string | null; updatedAt: string | null;
+  description: string | null; descriptionVi: string | null; descriptionViSource: 'coingecko' | 'ai' | null; hashingAlgorithm: string | null; genesisDate: string | null; updatedAt: string | null;
 };
 export type MarketCapPoint = { t: number; marketCapUsd: number };
 export type MarketCapRange = '1M' | '3M' | '6M' | 'YTD' | '1Y';

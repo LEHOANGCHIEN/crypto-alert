@@ -2,6 +2,7 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env';
 import { AiService } from './ai.service';
+import { CoinTranslationService } from './coin-translation.service';
 import { GeminiProvider } from './gemini.provider';
 import { LLM_PROVIDER, type LlmProvider } from './llm-provider.interface';
 import { MockLlmProvider } from './mock-llm.provider';
@@ -20,7 +21,7 @@ export function createLlmProvider(c: Pick<ConfigService<Env, true>, 'get'>): Llm
 }
 
 @Module({
-  providers: [AiService, { provide: LLM_PROVIDER, inject: [ConfigService], useFactory: createLlmProvider }],
-  exports: [AiService, LLM_PROVIDER],
+  providers: [AiService, CoinTranslationService, { provide: LLM_PROVIDER, inject: [ConfigService], useFactory: createLlmProvider }],
+  exports: [AiService, CoinTranslationService, LLM_PROVIDER],
 })
 export class AiModule {}

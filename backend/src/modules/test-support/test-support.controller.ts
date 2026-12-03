@@ -27,6 +27,7 @@ import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { CloseCandleDto, DisconnectDto, LiquidationDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
+import { ProfileDescriptionDto } from './dto/catalog-control.dto';
 import { EmailEnabledDto, ExpireTokensDto } from './dto/email-control.dto';
 import { AuthorizeQueryDto, GoogleEnabledDto, NextIdentityDto } from './dto/oauth-control.dto';
 
@@ -159,6 +160,14 @@ export class TestSupportController {
   async sourcesState(@Body() body: SourceStateDto) {
     this.mockControl.setFailing(body.source, body.failing);
     if (body.clearCache) await this.sources.clearCache(body.source);
+    return { ok: true };
+  }
+
+  /** The English description CoinGecko would deliver next time (AC-AI-02). */
+  @Post('catalog/profile-description')
+  async profileDescription(@Body() body: ProfileDescriptionDto) {
+    const { count } = await this.prisma.coinProfile.updateMany({ where: { coingeckoId: body.coingeckoId }, data: { description: body.description } });
+    if (count === 0) throw new AppError('NOT_FOUND');
     return { ok: true };
   }
 

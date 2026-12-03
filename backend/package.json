@@ -12,7 +12,8 @@
     "test": "jest",
     "test:integration": "node test/run-integration.mjs",
     "db:migrate": "dotenv -e ../.env -- prisma migrate dev",
-    "db:seed": "dotenv -e ../.env -- tsx prisma/seed.ts"
+    "db:seed": "dotenv -e ../.env -- tsx prisma/seed.ts",
+    "ai:translate-coins": "dotenv -e ../.env -- tsx src/cli/translate-coins.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

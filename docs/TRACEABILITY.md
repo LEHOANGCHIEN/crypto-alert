@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 154 ACs · passing 143 · failing 0 · pending 11 · last CI run: 46969150855 (phase-7c4-ui-settings, review fixes, c7461c0)
+**Summary:** 154 ACs · passing 144 · failing 0 · pending 10 · last CI run: 46969150855 (phase-7c4-ui-settings, review fixes, c7461c0)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -159,6 +159,6 @@
 | AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | pending | |
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | pending | |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | pending | |
-| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | pending | |
+| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | pending | |
 | AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | pending | |

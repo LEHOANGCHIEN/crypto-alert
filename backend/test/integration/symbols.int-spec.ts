@@ -73,7 +73,7 @@ describe('symbols API (mock providers, real DB)', () => {
     expect((await get('ETHUSDT/profile').expect(200)).body.data.whitepaperUrl).toBeNull(); // javascript: URL dropped
     expect((await get('LINKUSDT/profile').expect(200)).body.data).toMatchObject({ coingeckoId: 'chainlink', description: null, descriptionVi: null, homepageUrl: null, hashingAlgorithm: null, updatedAt: expect.any(String) }); // an empty row marks "asked, CoinGecko has nothing"
     await state({ source: 'catalog', failing: false, clearCache: true });
-    expect((await get('BTCUSDT/profile').expect(200)).body.data).toEqual({ coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null });
+    expect((await get('BTCUSDT/profile').expect(200)).body.data).toEqual({ coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, descriptionViSource: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null });
     expect((await get('BTCUSDT/overview').expect(200)).body.data).toMatchObject({ name: null, rank: null, marketCapUsd: null, hasMarketCapHistory: false });
   });
 

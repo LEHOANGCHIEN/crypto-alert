@@ -1,9 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AiModule } from '../ai/ai.module';
 import { ScreenerModule } from '../screener/screener.module';
 import { DerivativesModule } from '../derivatives/derivatives.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { SentimentModule } from '../sentiment/sentiment.module';
+import { AiCoinTranslateJob } from './ai.jobs';
 import { CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogTrendingJob, CoinMarketCapHistoryJob, CoinProfilesJob } from './catalog.jobs';
 import { DerivativesDailyJob, DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob } from './derivatives.jobs';
 import { ScreenerIndicatorsJob } from './indicators.job';
@@ -13,8 +15,8 @@ import { JobsService } from './jobs.service';
 /** Job runner. One class per job (this folder); each registers itself with `JobsService`. */
 @Global()
 @Module({
-  imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule],
-  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob],
+  imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule, AiModule],
+  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob, AiCoinTranslateJob],
   exports: [JobsService],
 })
 export class JobsModule {}

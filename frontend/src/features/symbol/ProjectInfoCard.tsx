@@ -4,7 +4,7 @@ import { useFormat } from '../../shared/format/useFormat';
 import type { SymbolProfile } from '../../shared/api/types';
 import { Card } from '../../shared/ui/Card';
 import { SourceUnavailable } from '../../shared/ui/SourceUnavailable';
-import { pickDescription } from './lib/description';
+import { descriptionLabelKey, pickDescription } from './lib/description';
 
 export const DESCRIPTION_PREVIEW_CHARS = 600;
 
@@ -42,6 +42,7 @@ export function ProjectInfoCard({ profile, category, failed }: Props) {
   ];
   const picked = pickDescription(profile, i18n.language);
   const description = picked?.text ?? null;
+  const descriptionLabel = descriptionLabelKey(picked);
   const rows = links.filter((l) => l.url);
   const empty = !category && !profile?.hashingAlgorithm && !profile?.genesisDate && !description && rows.length === 0;
   const categoryText = category ? t(`catalog.category.${category}`, { defaultValue: category }) : null;
@@ -72,9 +73,9 @@ export function ProjectInfoCard({ profile, category, failed }: Props) {
               </div>
             ))}
           </dl>
-          {picked?.original && (
+          {descriptionLabel && (
             <p data-testid="profile-description-lang" className="text-meta text-text-faint">
-              {t('symbol.project.originalEnglish')}
+              {t(descriptionLabel)}
             </p>
           )}
           {description && (
