@@ -79,7 +79,7 @@ export class TestSupportController {
     this.subscriptions.reset();
     this.relay.reset();
     await this.prisma.$executeRawUnsafe(
-      'TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE',
+      'TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters, coin_description_translations, news_articles, news_article_coins, ai_query_cache RESTART IDENTITY CASCADE',
     );
     await seedDemo(this.prisma);
     // Phase 7b: source states, call counters, mock failure switches; then every source module reloads its fixtures.

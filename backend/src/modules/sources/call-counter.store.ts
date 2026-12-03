@@ -4,8 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 /** Persistence of the per-source, per-UTC-day call counter (`source_call_counters`). */
 export interface CallCounterStore {
-  /** Atomically counts one call unless the day already holds `budget` calls; false = budget reached. */
-  tryIncrement(source: string, day: string, budget: number): Promise<boolean>;
+  /** Atomically counts `amount` calls (default 1) if they all still fit into the day's `budget`; false = nothing was counted. */
+  tryIncrement(source: string, day: string, budget: number, amount?: number): Promise<boolean>;
   get(source: string, day: string): Promise<number>;
   clear(): Promise<void>;
 }
@@ -14,12 +14,12 @@ export interface CallCounterStore {
 export class PrismaCallCounterStore implements CallCounterStore {
   constructor(private readonly prisma: PrismaService) {}
 
-  async tryIncrement(source: string, day: string, budget: number): Promise<boolean> {
-    if (budget <= 0) return false;
+  async tryIncrement(source: string, day: string, budget: number, amount = 1): Promise<boolean> {
+    if (budget < amount) return false;
     const rows = await this.prisma.$queryRaw<{ calls: number }[]>(Prisma.sql`
-      INSERT INTO source_call_counters (source, day, calls) VALUES (${source}, ${day}::date, 1)
-      ON CONFLICT (source, day) DO UPDATE SET calls = source_call_counters.calls + 1
-      WHERE source_call_counters.calls < ${budget}
+      INSERT INTO source_call_counters (source, day, calls) VALUES (${source}, ${day}::date, ${amount})
+      ON CONFLICT (source, day) DO UPDATE SET calls = source_call_counters.calls + ${amount}
+      WHERE source_call_counters.calls + ${amount} <= ${budget}
       RETURNING calls`);
     return rows.length === 1;
   }

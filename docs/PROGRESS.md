@@ -390,7 +390,7 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 **Owner actions needed:** decision §12 (Gemini key in the local `.env`; before the merge: Railway Postgres with pgvector)
 
 - [x] Doc edits §8 + this decision (`docs: open phase 7d news and ai base`)
-- [ ] pgvector image (compose + CI) + migration `phase7d_news_ai` + `ai` module (provider gemini/mock/off, budgets, throttle, `/health sources.llm`)
+- [x] pgvector image (compose + CI) + migration `phase7d_news_ai` + `ai` module (provider gemini/mock/off, budgets, throttle, `/health sources.llm`)
 - [ ] Coin description translation (job, command, profile API, labels)
 - [ ] `news` module: provider rss/mock + `fast-xml-parser`, ingest/dedupe/retention jobs, `/health sources.news`
 - [ ] Enrichment + embedding jobs, news API (list, detail, related, keyword + semantic search, cache, rate limit)

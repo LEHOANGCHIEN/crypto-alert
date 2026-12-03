@@ -19,13 +19,13 @@ describe('env validation', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toThrow(/ENABLE_TEST_ENDPOINTS/);
   });
   it('test endpoints need the flag and every provider to be a mock', () => {
-    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock', EMAIL_PROVIDER: 'mock' };
+    const mocks = { MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock', EMAIL_PROVIDER: 'mock', LLM_PROVIDER: 'mock', NEWS_PROVIDER: 'mock' };
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks })).toBe(true);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, MARKET_DATA_PROVIDER: 'binance' })).toBe(false);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'false', ...mocks })).toBe(false);
     // a single real source (here: the catalog default) keeps the test routes off
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock' })).toBe(false);
-    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER', 'AUTH_GOOGLE_PROVIDER', 'EMAIL_PROVIDER']) {
+    for (const k of ['CATALOG_PROVIDER', 'DERIVATIVES_PROVIDER', 'SENTIMENT_PROVIDER', 'AUTH_GOOGLE_PROVIDER', 'EMAIL_PROVIDER', 'LLM_PROVIDER', 'NEWS_PROVIDER']) {
       expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: 'true', ...mocks, [k]: 'real' })).toBe(false);
     }
     // Google sign-in: `google` and `off` both keep the test routes off (the mock is required)
@@ -77,7 +77,7 @@ describe('env validation', () => {
     expect(validateEnv({ ...base, APP_PUBLIC_URL: 'http://localhost:5173/' }).APP_PUBLIC_URL).toBe('http://localhost:5173');
     expect(() => validateEnv({ ...base, NODE_ENV: 'production', EMAIL_PROVIDER: 'mock' })).toThrow(/EMAIL_PROVIDER/);
     expect(validateEnv({ ...base, NODE_ENV: 'production', EMAIL_PROVIDER: 'brevo' }).EMAIL_PROVIDER).toBe('brevo');
-    const mocks = { ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock' };
+    const mocks = { ENABLE_TEST_ENDPOINTS: 'true', MARKET_DATA_PROVIDER: 'mock', CATALOG_PROVIDER: 'mock', DERIVATIVES_PROVIDER: 'mock', SENTIMENT_PROVIDER: 'mock', AUTH_GOOGLE_PROVIDER: 'mock', LLM_PROVIDER: 'mock', NEWS_PROVIDER: 'mock' };
     expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'mock' })).toBe(true);
     expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'brevo' })).toBe(false);
     expect(testEndpointsEnabled({ ...mocks, EMAIL_PROVIDER: 'off' })).toBe(false);
@@ -92,6 +92,37 @@ describe('env validation', () => {
       message = (e as Error).message;
     }
     expect(message).toMatch(/EMAIL_PROVIDER/);
+    expect(message).not.toContain(key);
+  });
+
+  it('AI is off by default with the documented budgets; the mocks are refused in production', () => {
+    const e = validateEnv(base);
+    expect(e).toMatchObject({
+      LLM_PROVIDER: 'off',
+      GEMINI_API_KEY: '',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
+      GEMINI_EMBED_MODEL: 'gemini-embedding-001',
+      AI_BUDGET_NEWS_ENRICH: 200,
+      AI_BUDGET_COIN_TRANSLATE: 60,
+      AI_BUDGET_EMBED: 500,
+      AI_BUDGET_SEARCH: 200,
+      AI_MIN_INTERVAL_MS: 4500,
+      AI_EMBED_MIN_INTERVAL_MS: 1000,
+      NEWS_PROVIDER: 'rss',
+    });
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', LLM_PROVIDER: 'mock' })).toThrow(/LLM_PROVIDER/);
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production', NEWS_PROVIDER: 'mock' })).toThrow(/NEWS_PROVIDER/);
+    expect(validateEnv({ ...base, NODE_ENV: 'production', LLM_PROVIDER: 'gemini' }).LLM_PROVIDER).toBe('gemini');
+  });
+  it('never prints the Gemini key when the environment is invalid', () => {
+    const key = 'test-key-'.repeat(4);
+    let message = '';
+    try {
+      validateEnv({ ...base, NODE_ENV: 'production', LLM_PROVIDER: 'mock', GEMINI_API_KEY: key });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/LLM_PROVIDER/);
     expect(message).not.toContain(key);
   });
 });

@@ -25,6 +25,11 @@ const env = {
   APP_PUBLIC_URL: 'http://localhost:3100',
   EMAIL_RATE_LIMIT_PER_MINUTE: '5',
   EMAIL_DAILY_BUDGET: '250',
+  LLM_PROVIDER: 'mock',
+  NEWS_PROVIDER: 'mock',
+  GEMINI_API_KEY: '', // a real key of the local .env never reaches a test
+  AI_MIN_INTERVAL_MS: '0',
+  AI_EMBED_MIN_INTERVAL_MS: '0',
   ENABLE_TEST_ENDPOINTS: 'true',
   COOKIE_SECURE: 'false',
   SERVE_FRONTEND: 'true',

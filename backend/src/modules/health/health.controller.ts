@@ -1,4 +1,5 @@
 import { Controller, Get, Inject } from '@nestjs/common';
+import { AiService } from '../ai/ai.service';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SOURCE_NAMES } from '../sources/source.types';
@@ -16,6 +17,7 @@ export class HealthController {
     private readonly sources: SourceStatusRegistry,
     private readonly budget: CallBudgetService,
     private readonly email: EmailService,
+    private readonly ai: AiService,
   ) {}
 
   @Get()
@@ -43,7 +45,7 @@ export class HealthController {
         lastMessageAt: s.lastMessageAt === null ? null : new Date(s.lastMessageAt),
         activeStreams: s.activeStreams,
       },
-      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, email: await this.email.status() },
+      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, email: await this.email.status(), llm: await this.ai.status() },
       version: VERSION,
       time: new Date(),
     };
