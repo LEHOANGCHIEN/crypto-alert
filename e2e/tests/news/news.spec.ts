@@ -47,6 +47,10 @@ test('AC-NEWS-01 news list with AI summaries and paging', async ({ page, request
   }
   expect(items.some((i) => i.coins.length === 2)).toBe(true);
 
+  // The source · time line and the original title are 14 px at the default font size (owner ruling at the design gate).
+  for (const id of ['news-source', 'news-time', 'news-original-title'])
+    expect(await page.getByTestId(id).first().evaluate((e) => getComputedStyle(e).fontSize), id).toBe('14px');
+
   // The rendered badge colours are the same neutral ones for every sentiment, and never the up / down colours.
   const colours = await page.getByTestId('news-sentiment').evaluateAll((els) => {
     const of = (name: string) => {
