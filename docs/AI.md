@@ -45,7 +45,7 @@ Models: `GEMINI_MODEL` = `gemini-3.5-flash-lite` (fallback with the same free qu
 - `AiService` does, in this order: enabled? → reserve the budget (atomic) → wait in the queue → call → validate → record the status. A reserved call that fails stays counted.
 - Throttle: two process-wide queues without parallel calls, one generation request per `AI_MIN_INTERVAL_MS` (4500 ms) and one embedding request per `AI_EMBED_MIN_INTERVAL_MS` (1000 ms).
 - Budget used up → the task is skipped until the next UTC day.
-- **Outages** (`HTTP_429`, `HTTP_401`, `HTTP_403`, `HTTP_404`, `HTTP_5xx`, `TIMEOUT`, `NETWORK`) stop the current run; the next scheduled run tries again. They do **not** use up an attempt, otherwise a short outage would mark good articles `FAILED` for good.
+- **Outages** (`HTTP_429`, `HTTP_401`, `HTTP_403`, `HTTP_404`, `HTTP_408`, `HTTP_5xx`, `TIMEOUT`, `NETWORK`) stop the current run; the next scheduled run tries again. They do **not** use up an attempt, otherwise a short outage would mark good articles `FAILED` for good.
 - **Unusable answers** (invalid JSON, blocked, `HTTP_400`, a missing or invalid item) count one attempt. After 3 attempts for the same input hash an article is `FAILED` (shown with its source summary) and a coin keeps its English description.
 - An article that already has a failed attempt is sent **alone**, so one bad article cannot fail the other four of its batch.
 - Embeddings have no attempt counter: any failure ends the run, nothing of that request is stored, and the next run tries again.
