@@ -43,6 +43,15 @@ describe('cleanItem', () => {
     expect(cleanItem(raw({ summary: '<p>Real text.</p><p>This post <a>A title</a> first appeared on <a>Some Site</a> and is written by A. Writer.</p>' }), NOW)!.sourceSummary).toBe('Real text.');
     expect(cleanItem(raw({ summary: 'Real text. The post A title appeared first on Some Site.' }), NOW)!.sourceSummary).toBe('Real text.');
   });
+  it('a summary does not repeat the source name and the title', () => {
+    const title = 'Bitcoin Price Sinks Below Average Holder’s Cost Basis';
+    const summary = (text: string) => cleanItem(raw({ title, summary: text }), NOW, 'Bitcoin Magazine')!.sourceSummary;
+    expect(summary(`<p>Bitcoin Magazine</p><p>${title}</p><p>The price fell on Thursday.</p>`)).toBe('The price fell on Thursday.');
+    expect(summary(`${title.toUpperCase()}: The price fell.`)).toBe('The price fell.');
+    expect(summary(`${title}. “It hurts”, they say.`)).toBe('“It hurts”, they say.');
+    expect(summary(`Bitcoin Magazine ${title}`)).toBe('');
+    for (const kept of ['Bitcoin Magazine reports a fall.', `${title} again, say analysts.`, 'The price fell.']) expect(summary(kept)).toBe(kept);
+  });
   it('a missing, unreadable or future date becomes the fetch time; older than 30 days is skipped', () => {
     for (const publishedAt of [null, 'soon', '2026-12-04T00:00:00Z']) expect(cleanItem(raw({ publishedAt }), NOW)!.publishedAt).toEqual(NOW);
     expect(cleanItem(raw({ publishedAt: '2026-11-03T12:00:01Z' }), NOW)).not.toBeNull();

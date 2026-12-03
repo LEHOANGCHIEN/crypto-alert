@@ -56,7 +56,7 @@ export class NewsIngestService implements OnModuleInit {
       }
       if (!f.result.notModified) {
         for (const raw of f.result.items) {
-          const item = cleanItem(raw, now);
+          const item = cleanItem(raw, now, f.feed.name);
           total[item === null || seen.has(item.url) ? 'skipped' : await this.store(f.feed, item, now)] += 1;
           if (item) seen.add(item.url);
         }
