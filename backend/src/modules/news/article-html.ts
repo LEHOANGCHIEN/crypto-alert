@@ -1,0 +1,103 @@
+import sanitizeHtml from 'sanitize-html';
+import { htmlToText } from '../../common/plain-text';
+import { normalizeTitle } from './news-item';
+
+/** Less text than this is a teaser, a paywall or a failed extraction, not an article. */
+export const ARTICLE_MIN_CHARS = 800;
+/** Longer than any news article: not stored. */
+export const ARTICLE_HTML_MAX = 200_000;
+/** What the AI reads of an article (decision 7d §13.5). */
+export const AI_TEXT_MAX = 6_000;
+
+export type ArticleContext = { url: string; title: string; sourceName: string };
+
+const TAGS = ['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'strong', 'em', 'b', 'i', 'a', 'img', 'figure', 'figcaption', 'br', 'hr', 'pre', 'code'];
+/** Elements that go together with their text; every other unknown element is only unwrapped. */
+const DROPPED_WITH_TEXT = ['script', 'style', 'noscript', 'iframe', 'form', 'svg', 'math', 'template', 'object', 'embed', 'video', 'audio', 'canvas', 'button', 'select', 'option', 'textarea', 'head', 'title'];
+
+/** Absolute address with one of the schemes, else null. */
+function absolute(value: string | undefined, base: string, schemes: readonly string[]): string | null {
+  if (!value?.trim()) return null;
+  try {
+    const u = new URL(value.trim(), base);
+    return schemes.includes(u.protocol) && !u.username && !u.password ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const isPixel = (attribs: sanitizeHtml.Attributes): boolean => [attribs.width, attribs.height].some((v) => v !== undefined && Number.parseInt(v, 10) <= 2);
+
+/** Blocks that held only something we removed, from the inside out. */
+function dropEmpty(html: string): string {
+  let before: string;
+  let after = html;
+  do {
+    before = after;
+    after = before.replace(/<(p|h2|h3|h4|li|ul|ol|blockquote|strong|em|b|i|figure|figcaption|pre|code)>(?:\s|&nbsp;|<br \/>)*<\/\1>/g, '').replace(/<a [^>]*>\s*<\/a>/g, '');
+  } while (after !== before);
+  return after.trim();
+}
+
+const FIRST_BLOCK = /^<(p|h2|h3|h4)>((?:(?!<\/\1>)[\s\S])*)<\/\1>\s*/;
+const LAST_PARAGRAPH = /<p>((?:(?!<p>)[\s\S])*)<\/p>$/;
+const WORDPRESS_FOOTER = /^(?:This|The) post [\s\S]*(?:first appeared|appeared first) on /;
+
+/** A sign-up or "read more" box that the extraction took for the end of the article. */
+const TAIL_HEADING = /<(h[234])>((?:(?!<\/\1>)[\s\S])*)<\/\1>/g;
+const TAIL_TITLE = /\bnewsletter\b|^(?:related|recommended|read (?:more|next)|more from)\b/i;
+const TAIL_MAX_CHARS = 600;
+
+function dropTail(html: string): string {
+  for (const m of html.matchAll(TAIL_HEADING)) if (TAIL_TITLE.test(htmlToText(m[2])) && htmlToText(html.slice(m.index + m[0].length)).length <= TAIL_MAX_CHARS) return html.slice(0, m.index).trim();
+  return html;
+}
+
+/** The page shows the title and the source above the text: not again as its first lines. Nor the WordPress footer line. */
+function dropRepeats(html: string, { title, sourceName }: ArticleContext): string {
+  const known = new Set([title, sourceName, `${sourceName} ${title}`].map(normalizeTitle));
+  let rest = html;
+  for (let m = FIRST_BLOCK.exec(rest); m && !m[2].includes('<img') && known.has(normalizeTitle(htmlToText(m[2]))); m = FIRST_BLOCK.exec(rest)) rest = rest.slice(m[0].length);
+  const last = LAST_PARAGRAPH.exec(rest);
+  return last && WORDPRESS_FOOTER.test(htmlToText(last[1])) ? rest.slice(0, last.index).trim() : rest;
+}
+
+/**
+ * HTML of a publisher → the only HTML this app ever shows from outside (decision 7d §13.2): a fixed list of tags, no style, no
+ * event handler, absolute http(s) links that open in a new tab, https images without a referrer.
+ */
+export function sanitizeArticle(html: string, context: ArticleContext): string {
+  const clean = sanitizeHtml(html, {
+    allowedTags: TAGS,
+    allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt', 'loading', 'referrerpolicy'] },
+    allowedSchemes: ['http', 'https'],
+    allowedSchemesByTag: { img: ['https'] },
+    allowProtocolRelative: false,
+    disallowedTagsMode: 'discard',
+    nonTextTags: DROPPED_WITH_TEXT,
+    transformTags: {
+      h1: 'h2',
+      h5: 'h4',
+      h6: 'h4',
+      a: (_tag, attribs): sanitizeHtml.Tag => {
+        const href = absolute(attribs.href, context.url, ['http:', 'https:']);
+        return href === null ? { tagName: 'span', attribs: {} } : { tagName: 'a', attribs: { href, target: '_blank', rel: 'noopener noreferrer nofollow' } };
+      },
+      img: (_tag, attribs): sanitizeHtml.Tag => {
+        const src = isPixel(attribs) ? null : absolute(attribs.src, context.url, ['https:']);
+        return { tagName: 'img', attribs: src === null ? {} : { src, alt: attribs.alt ?? '', loading: 'lazy', referrerpolicy: 'no-referrer' } };
+      },
+    },
+    exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
+  }).replaceAll('\u0000', '');
+  return dropRepeats(dropTail(dropEmpty(clean)), context);
+}
+
+/** Plain text of a sanitized article, one line or paragraph per block. */
+export const articleText = (html: string): string => htmlToText(html.replace(/<\/(?:h2|h3|h4|li|blockquote|figcaption|pre)>/g, '$&<br />').replace(/<hr \/>/g, '<br />'));
+
+/** The sanitized article, or null when it is too short or too long to be one. */
+export function articleHtml(html: string, context: ArticleContext): string | null {
+  const clean = sanitizeArticle(html, context);
+  return clean.length <= ARTICLE_HTML_MAX && articleText(clean).length >= ARTICLE_MIN_CHARS ? clean : null;
+}

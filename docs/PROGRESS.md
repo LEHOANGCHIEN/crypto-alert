@@ -400,8 +400,8 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 
 Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Doc edits + decision §13 (`docs: open the full text addendum of phase 7d`)
-- [ ] Migration `phase7d_news_fulltext`; source summaries without the repeated source name and title
-- [ ] Sanitizer + extractor (`sanitize-html`, `@mozilla/readability`, `jsdom`)
+- [x] Migration `phase7d_news_fulltext`; source summaries without the repeated source name and title
+- [x] Sanitizer + extractor (`sanitize-html`, `@mozilla/readability`, `jsdom`)
 - [ ] Page provider web/mock/off with SSRF guard, job `news-content`, `/health`, API, test endpoints
 - [ ] AI enrichment from the full text, key points
 - [ ] Article page, AC-NEWS-06 → **screenshots + stop for owner approval**
