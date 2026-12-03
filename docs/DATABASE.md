@@ -231,7 +231,7 @@ Seed: no change (no sample data in the real market-data tables).
 | last_error | varchar(40) | NULL |
 | translated_at | timestamptz(3) | NULL until the translation succeeded |
 
-### news_articles (Phase 7d — headline, plain-text source summary and link only; never the article text)
+### news_articles (Phase 7d — headline, plain-text source summary, link and, since decision 7d §13, the sanitized full text)
 | Column | Type | Constraints |
 |---|---|---|
 | id | integer | PK, autoincrement |
@@ -245,14 +245,20 @@ Seed: no change (no sample data in the real market-data tables).
 | content_hash | char(64) | NOT NULL (SHA-256 of title + `\n` + source_summary) |
 | ai_status | news_ai_status (`PENDING`,`DONE`,`FAILED`,`SKIPPED`) | NOT NULL, default `PENDING` |
 | ai_attempts | smallint | NOT NULL, default 0 (≤ 3) |
-| ai_content_hash | char(64) | NULL (the `content_hash` the AI text belongs to) |
+| ai_input_hash | char(64) | NULL = the AI works with title + source summary (`content_hash`); with full text SHA-256 of title + `\n` + its first 6000 characters |
+| ai_content_hash | char(64) | NULL (the `ai_input_hash`, or `content_hash` when that is NULL, the AI text was made from) |
 | title_vi | varchar(400) | NULL |
 | summary_vi, summary_en | text | NULL |
+| key_points_vi, key_points_en | text[] | default `{}` (3–5 each when the AI text was made from the full text) |
 | sentiment | news_sentiment (`POSITIVE`,`NEUTRAL`,`NEGATIVE`) | NULL |
 | ai_model | varchar(100) | NULL |
 | ai_at | timestamptz(3) | NULL |
 | embedding | vector(768) | NULL, partial HNSW index `vector_cosine_ops` |
 | embedding_hash | char(64) | NULL (the `content_hash` that was embedded) |
+| content_html | text | NULL (sanitized HTML, only when `content_status` = `OK`) |
+| content_status | news_content_status (`PENDING`,`OK`,`UNAVAILABLE`,`FAILED`) | NOT NULL, default `PENDING` |
+| content_attempts | smallint | NOT NULL, default 0 (page requests, ≤ 2; 0 when the text came with the feed) |
+| content_fetched_at | timestamptz(3) | NULL until the first attempt |
 
 ### news_article_coins (Phase 7d)
 | Column | Type | Constraints |
@@ -654,6 +660,15 @@ enum NewsSentiment {
   @@map("news_sentiment")
 }
 
+enum NewsContentStatus {
+  PENDING
+  OK
+  UNAVAILABLE
+  FAILED
+
+  @@map("news_content_status")
+}
+
 model CoinDescriptionTranslation {
   coingeckoId  String      @id @map("coingecko_id") @db.VarChar(100)
   sourceHash   String      @map("source_hash") @db.Char(64)
@@ -668,27 +683,34 @@ model CoinDescriptionTranslation {
 }
 
 model NewsArticle {
-  id            Int                         @id @default(autoincrement())
-  source        String                      @db.VarChar(40)
-  url           String                      @unique @db.VarChar(1000)
-  title         String                      @db.VarChar(300)
-  titleNormHash String                      @map("title_norm_hash") @db.Char(64)
-  sourceSummary String                      @map("source_summary")
-  publishedAt   DateTime                    @map("published_at") @db.Timestamptz(3)
-  fetchedAt     DateTime                    @map("fetched_at") @db.Timestamptz(3)
-  contentHash   String                      @map("content_hash") @db.Char(64)
-  aiStatus      NewsAiStatus                @default(PENDING) @map("ai_status")
-  aiAttempts    Int                         @default(0) @map("ai_attempts") @db.SmallInt
-  aiContentHash String?                     @map("ai_content_hash") @db.Char(64)
-  titleVi       String?                     @map("title_vi") @db.VarChar(400)
-  summaryVi     String?                     @map("summary_vi")
-  summaryEn     String?                     @map("summary_en")
-  sentiment     NewsSentiment?
-  aiModel       String?                     @map("ai_model") @db.VarChar(100)
-  aiAt          DateTime?                   @map("ai_at") @db.Timestamptz(3)
-  embedding     Unsupported("vector(768)")?
-  embeddingHash String?                     @map("embedding_hash") @db.Char(64)
-  coins         NewsArticleCoin[]
+  id               Int                         @id @default(autoincrement())
+  source           String                      @db.VarChar(40)
+  url              String                      @unique @db.VarChar(1000)
+  title            String                      @db.VarChar(300)
+  titleNormHash    String                      @map("title_norm_hash") @db.Char(64)
+  sourceSummary    String                      @map("source_summary")
+  publishedAt      DateTime                    @map("published_at") @db.Timestamptz(3)
+  fetchedAt        DateTime                    @map("fetched_at") @db.Timestamptz(3)
+  contentHash      String                      @map("content_hash") @db.Char(64)
+  aiStatus         NewsAiStatus                @default(PENDING) @map("ai_status")
+  aiAttempts       Int                         @default(0) @map("ai_attempts") @db.SmallInt
+  aiInputHash      String?                     @map("ai_input_hash") @db.Char(64)
+  aiContentHash    String?                     @map("ai_content_hash") @db.Char(64)
+  titleVi          String?                     @map("title_vi") @db.VarChar(400)
+  summaryVi        String?                     @map("summary_vi")
+  summaryEn        String?                     @map("summary_en")
+  keyPointsVi      String[]                    @default([]) @map("key_points_vi")
+  keyPointsEn      String[]                    @default([]) @map("key_points_en")
+  sentiment        NewsSentiment?
+  aiModel          String?                     @map("ai_model") @db.VarChar(100)
+  aiAt             DateTime?                   @map("ai_at") @db.Timestamptz(3)
+  embedding        Unsupported("vector(768)")?
+  embeddingHash    String?                     @map("embedding_hash") @db.Char(64)
+  contentHtml      String?                     @map("content_html")
+  contentStatus    NewsContentStatus           @default(PENDING) @map("content_status")
+  contentAttempts  Int                         @default(0) @map("content_attempts") @db.SmallInt
+  contentFetchedAt DateTime?                   @map("content_fetched_at") @db.Timestamptz(3)
+  coins            NewsArticleCoin[]
 
   @@index([publishedAt(sort: Desc)])
   @@index([titleNormHash, publishedAt])
@@ -771,6 +793,9 @@ CREATE INDEX "news_articles_embedding_hnsw_idx" ON "news_articles"            --
 ```
 - Prisma has no vector type and cannot declare an HNSW index: the columns are `Unsupported("vector(768)")` and are read and written only with `$queryRaw` / `$executeRaw` in `modules/news/news-vector.repository.ts` and `modules/ai/query-cache.repository.ts`. The index is **partial** (its condition changes nothing for our queries), because Prisma ignores partial indexes when it compares the schema with the database and therefore never proposes to drop it.
 - Vectors of different embedding models cannot be compared: changing `GEMINI_EMBED_MODEL` needs a migration that clears `embedding`, `embedding_hash` and `ai_query_cache`.
+
+### 3.9 Phase 7d full text migration
+`phase7d_news_fulltext` (Prisma-generated, no hand-written SQL): enum `news_content_status` and the new columns of `news_articles`. Existing articles start as `PENDING`; their AI text stays and is made again once, when their full text arrives.
 
 ## 4. Relations
 
