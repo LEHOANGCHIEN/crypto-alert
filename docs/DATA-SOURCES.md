@@ -141,7 +141,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 |---|---|
 | From the feed | `content:encoded` / Atom `content` with ≥ 800 characters of plain text is used; the page is not asked |
 | From the page | job `news-content`, 5 min, ≤ 20 articles, newest first; each page **once**: 10 s, ≤ 2 MB, ≤ 3 redirects, at most 1 request per second and host, `User-Agent: CryptoAlertBot/1.0 (+<APP_PUBLIC_URL>)`. Extracted with jsdom (no scripts, nothing loaded) + Readability |
-| Addresses | https on the publisher's own domain only; the host of the first address and of every redirect is resolved, and loopback, private, link-local and unique-local addresses are refused |
+| Addresses | https on the publisher's own domain only; the host of the first address and of every redirect is resolved, and loopback, private, link-local and unique-local addresses are refused. Checked again when the connection is opened, so a second, different DNS answer is refused too |
 | Status | `ok` · `unavailable` (401, 402, 403, 429, 451, refused address, not HTML, > 2 MB, marked as paywalled, < 800 characters; never asked again) · `failed` (404, 408, 5xx, timeout, network; one more try, then `unavailable`). Counts: `/health` `sources.news.content` |
 | Stored | sanitized HTML from a fixed list of tags (no script, style, frame, form, event handler), ≤ 200,000 characters, without the repeated title, sign-up boxes and Decrypt's advert for its trading account; deleted with the article |
 | Images | not copied: the reader's browser loads them from the publisher (https, lazy, without a referrer). The privacy page says so |

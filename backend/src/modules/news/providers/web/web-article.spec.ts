@@ -93,6 +93,14 @@ describe('WebArticleProvider', () => {
     expect(isTransient(code)).toBe(transient);
   });
 
+  it('a name that is public when checked and internal when connecting is refused (DNS rebinding)', async () => {
+    const answers = ['93.184.216.34', '127.0.0.1'];
+    const lookup = jest.fn(async () => [{ address: answers.shift() as string }]);
+    const provider = new WebArticleProvider('', undefined, lookup); // the real https request
+    await expect(provider.fetchPage(A, 'x.test')).rejects.toMatchObject({ code: 'REFUSED_ADDRESS' });
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
   it('a name that does not resolve is a network failure', async () => {
     const provider = new WebArticleProvider('', fetch, () => Promise.reject(Object.assign(new Error('x'), { code: 'ENOTFOUND' })));
     await expect(provider.fetchPage(A, 'x.test')).rejects.toMatchObject({ code: 'NETWORK' });

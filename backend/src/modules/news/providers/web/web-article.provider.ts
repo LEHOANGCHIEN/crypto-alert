@@ -1,17 +1,15 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
 import { MinIntervalQueue } from '../../../ai/min-interval-queue';
 import { readBody } from '../../../sources/read-body';
 import { errorCode, SourceError } from '../../../sources/source.types';
 import type { ArticlePage, ArticlePageProvider } from '../../article-page.types';
-import { isPublicAddress } from './public-address';
+import { checkedRequest, type Lookup, type PageRequest, publicAddresses } from './checked-request';
 
 export const PAGE_TIMEOUT_MS = 10_000;
 export const PAGE_MAX_BYTES = 2_000_000;
 export const PAGE_MAX_REDIRECTS = 3;
 export const HOST_INTERVAL_MS = 1_000;
 
-type Lookup = (host: string) => Promise<{ address: string }[]>;
 const resolveAll: Lookup = (host) => dnsLookup(host, { all: true });
 
 /** Says openly that a bot is asking; the address is our public site, never a person. A publisher that refuses bots is respected. */
@@ -20,19 +18,22 @@ export const articleUserAgent = (publicUrl: string): string => `CryptoAlertBot/1
 /**
  * Article pages over https (decision 7d §13.1): one request per second and host, 10 s in total, ≤ 2 MB, ≤ 3 redirects. Every address,
  * also of a redirect, must belong to the publisher and resolve to public IPs only, so a feed cannot point this server at itself or its network.
+ * The addresses are checked before the request is queued (also a literal IP) and again when the connection is opened (`checkedRequest`).
  */
 export class WebArticleProvider implements ArticlePageProvider {
   readonly name = 'web' as const;
   private readonly agent: string;
+  private readonly fetchFn: PageRequest;
   private readonly queues = new Map<string, MinIntervalQueue>();
 
   constructor(
     publicUrl: string,
-    private readonly fetchFn: typeof fetch = fetch,
+    fetchFn?: PageRequest,
     private readonly lookup: Lookup = resolveAll,
     private readonly createQueue: () => MinIntervalQueue = () => new MinIntervalQueue(HOST_INTERVAL_MS),
   ) {
     this.agent = articleUserAgent(publicUrl);
+    this.fetchFn = fetchFn ?? checkedRequest(this.lookup);
   }
 
   async fetchPage(url: string, site: string): Promise<ArticlePage> {
@@ -57,8 +58,7 @@ export class WebArticleProvider implements ArticlePageProvider {
     if (protocol !== 'https:' || port !== '' || username || password) throw new SourceError('REFUSED_URL');
     const host = hostname.replace(/^\[|\]$/g, '');
     // The addresses first: an internal one is refused whatever its name is.
-    const addresses = isIP(host) ? [{ address: host }] : await this.lookup(host);
-    if (addresses.length === 0 || !addresses.every((a) => isPublicAddress(a.address))) throw new SourceError('REFUSED_ADDRESS');
+    await publicAddresses(host, this.lookup);
     if (host !== site && !host.endsWith(`.${site}`)) throw new SourceError('FOREIGN_HOST');
     let queue = this.queues.get(host);
     if (!queue) this.queues.set(host, (queue = this.createQueue()));
