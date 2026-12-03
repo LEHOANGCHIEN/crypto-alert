@@ -66,7 +66,7 @@ If the requested work belongs to a different row than the owner said they select
 - Return `passwordHash` or token hashes: `✅ select: { id: true, email: true, displayName: true }`.
 - Hard-code secrets, commit `.env*` (only `.env.example`), or enable test endpoints in production.
 - Render user-generated content as raw HTML (no `dangerouslySetInnerHTML` on user text; sanitize on the server).
-- Copy full news articles (store/show title, source summary, link, our AI summary only).
+- MUST NOT copy full news articles, except as defined in decision 7d §13 (fetched once in a job, sanitized on the server, attributed, NEWS_FULLTEXT switch).
 - Send personal data (email, password, tokens, private alerts of other users) to an LLM, or let an AI answer show numbers that did not come from a tool result.
 - Show sample/placeholder data on a real page (mockup numbers are samples).
 - Disable the Lightweight Charts attribution logo, or use green/red for anything but price direction.

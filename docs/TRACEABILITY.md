@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 154 ACs · passing 152 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 155 ACs · passing 152 · failing 0 · pending 3 (Phase 7d addendum: AC-NEWS-06; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -158,6 +158,7 @@
 | AC-NEWS-03 | 7d | news/news.spec.ts | AC-NEWS-03 article page and related news | passing | link rel/target, related order, time in the user timezone, `/news/999999` and `/news/abc` → 404 page |
 | AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | passing | own feeds through `/test/news/feed`; `/health` names the failing feed and recovers; feed HTML never becomes an element |
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | passing | sections hidden without articles; overview 3, tab paging, home 6, menu + drawer hrefs. Unit: menuItems.test.tsx |
+| AC-NEWS-06 | 7d | news/fulltext.spec.ts | AC-NEWS-06 article full text is fetched once, sanitized and shown | pending | |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | passing | 10 requests + 48 texts; 10 page views = 0 calls; one changed summary = 1 request + 1 text for that article only |
 | AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | passing | AI off, 3 unusable answers → given up (4th run sends nothing), budget 1 → 5 articles + `budget_exhausted` |

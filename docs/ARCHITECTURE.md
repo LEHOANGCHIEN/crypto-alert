@@ -68,7 +68,7 @@ flowchart LR
 | `NotificationService` + `NotificationChannel` | BE | Persists notification, then dispatches to all registered channels (now only `InAppChannel`). |
 | `SourceStatusRegistry`, `CallBudgetService` | BE | Per-source status + last error code; DB-persisted daily CoinGecko call counter (7b). |
 | `CatalogProvider` (CoinGecko \| mock), `DerivativesProvider` (Binance Futures \| mock), `SentimentProvider` (alternative.me \| mock) | BE | Only places that know those sources (7b). Real and mock implementations; tests/CI use the mocks. |
-| `LlmProvider` (`gemini` \| `mock` \| `off`) + `AiService`, `NewsProvider` (`rss` \| `mock`) | BE | Only places that know Gemini and the RSS feeds (7d). `AiService` adds budgets, the process-wide throttle, validation and the `/health` status (docs/AI.md). |
+| `LlmProvider` (`gemini` \| `mock` \| `off`) + `AiService`, `NewsProvider` (`rss` \| `mock`), `ArticlePageProvider` (`web` \| `mock` \| `off`) | BE | Only places that know Gemini, the RSS feeds and the publishers' article pages (7d). `AiService` adds budgets, the process-wide throttle, validation and the `/health` status (docs/AI.md). |
 | `CatalogService`, `ScreenerService`, jobs | BE | Read cache tables / memory, merge live Binance price from `TickerStore`; `@nestjs/schedule` jobs refresh the caches (7b). |
 | REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, catalog, sentiment, derivatives, screener, test-support. |
 | SPA | FE | React + Vite; TanStack Query for REST, Socket.IO client for live data, Lightweight Charts v5. |
@@ -153,6 +153,7 @@ flowchart LR
 flowchart LR
   F["RSS / Atom feeds"] --> J1["job news-ingest (15 min)"]
   J1 --> DB[(news_articles · news_article_coins)]
+  DB --> J4["job news-content (5 min): one page request per article → extract → sanitize"] --> DB
   DB --> J2["job ai-news-enrich (5 min)"] --> AI["AiService: budget → queue → LlmProvider → validate"]
   DB --> J3["job ai-embed (5 min)"] --> AI
   P[(coin_profiles)] --> J4["job ai-coin-translate (1 h)"] --> AI
@@ -165,7 +166,7 @@ flowchart LR
 ```
 1. **Once-only rule:** every AI output is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Page views read the DB; they never call the LLM.
 2. The only AI call inside a request is the embedding of a logged-in user's search text that is not in `ai_query_cache` yet (budget, own rate limit, keyword fallback).
-3. Every step degrades on its own: a failing feed does not stop the others; without AI an article shows its source summary; without embeddings there is no "Related news" and search is by keyword.
+3. Every step degrades on its own: a failing feed does not stop the others; without a readable article page the source summary and the link are shown; without AI an article shows its source summary; without embeddings there is no "Related news" and search is by keyword.
 4. `news-retention` (daily) deletes articles older than 180 days and cached queries older than 30 days.
 
 ## 4. Real-time relay design (BinanceProvider)
@@ -242,7 +243,7 @@ flowchart LR
       jobs/           (7b, built) @nestjs/schedule, one class per job
       screener/       (7b, built) indicators.ts · rating.ts · screener.service
       symbols/        (7c) overview · profile · market-cap history · technicals · seasonals · derivatives · pairs (AllPairsStore)
-      news/           (7d) providers rss | mock · ingest · enrich · embed · news-vector.repository (pgvector SQL) · news.service/controller
+      news/           (7d) providers rss | web | mock · ingest · content (full text) · enrich · embed · news-vector.repository (pgvector SQL) · news.service/controller
       ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository; 7f adds tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
       community/      (phase 7e)
       search/         (7a: frontend only; backend in 7e if needed)
@@ -277,7 +278,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 
 | Item | Design |
 |---|---|
-| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`; the 7b mocks: `CATALOG_PROVIDER=mock`, `DERIVATIVES_PROVIDER=mock`, `SENTIMENT_PROVIDER=mock`; the 7d mocks: `LLM_PROVIDER=mock`, `NEWS_PROVIDER=mock` (docs/AI.md). Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
+| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`; the 7b mocks: `CATALOG_PROVIDER=mock`, `DERIVATIVES_PROVIDER=mock`, `SENTIMENT_PROVIDER=mock`; the 7d mocks: `LLM_PROVIDER=mock`, `NEWS_PROVIDER=mock`, `NEWS_FULLTEXT=mock` (docs/AI.md). Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
 | Symbols | `BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, LINKUSDT` + non-USDT `ETHBTC`, `BTCUSDC` (must be filtered out). |
 | Candles | BTCUSDT 1h = committed fixture of 1000 real candles (`mock/fixtures/BTCUSDT-1h.json`), timestamps shifted so the last one is the current open candle. All others: seeded PRNG per (symbol, interval) → identical on every run. |
 | Ticks | Static unless pushed (deterministic). `MOCK_AUTO_TICK=true` enables a random walk for offline manual dev. Heartbeat every 10 s keeps `lastMessageAt` fresh. |
@@ -355,6 +356,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
 | `AI_EMBED_MIN_INTERVAL_MS` | `1000` | Minimum time between two embedding requests; tests/CI: `0` |
 | `NEWS_PROVIDER` | `rss` | `rss` \| `mock`; `mock` in tests/CI; refused when `NODE_ENV=production` |
+| `NEWS_FULLTEXT` | `on` | `on` \| `off` \| `mock`. `off` = article pages are not fetched and stored full text is not served; `mock` (fixture pages) in tests/CI, refused when `NODE_ENV=production` |
 | `JOBS_ENABLED` | `true` | `false` in e2e and CI
 | `ENABLE_TEST_ENDPOINTS` | `false` | `true` only in e2e |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | e2e: `5` |
@@ -389,7 +391,7 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 | `/screener` (10-screener.png) | Title dropdown (presets), filter chips, 5 tabs, sortable table with sticky Coin column, result count (AC-SCR-01…04). No AI bar yet | Table scrolls inside its container, page does not scroll horizontally |
 | `/heatmap` (11-heatmap.png) | Title, Size / Color / Group dropdowns, legend, squarified treemap of the top 50 coins (AC-HEAT-01…02) | Treemap fills the width |
 | `/news` (Phase 7d) | Title, search box, filters (coin, sentiment, source), text list (source · time, headline, original title in vi, summary with the "AI" label, sentiment text badge in neutral tokens, coin chips), "Load more"; state in the URL. No images, no publisher logos | Single column, filters wrap |
-| `/news/:id` (Phase 7d) | Breadcrumb News › source, headline, source · time, source summary, AI summary, coin chips, "Read the original ↗", related news | Single column |
+| `/news/:id` (Phase 7d) | With full text: breadcrumb News › source, headline, original title, source · time · sentiment, AI summary box with key points, coin chips, the article (18 px, line height 1.75, ≤ 45 rem), attribution + secondary link, related news. Without: source summary, AI summary, coin chips, primary "Read the original ↗", related news. `noindex` | Single column |
 | Static pages | Breadcrumb, `h1`, translated body, site footer; `/status` live health (AC-SITE-03) | Single column |
 
 ### 11.2 Color tokens
@@ -465,7 +467,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 
 | ADR-19 | 2026-12-02 · Account email via Brevo HTTPS API, hashed single-use tokens in the URL fragment, soft verification, unverified-account Google link clears the password | Railway blocks SMTP; owner request | Mock provider in tests. Token issuance runs after the response, so forgot-password timing does not depend on account existence |
 | ADR-20 | 2026-12-02 · Rem type scale driven by a root size setting (`html[data-font-size]` 14/16/18/20 px); restrained visual rules (radius 4/6/8, one popover shadow, short purposeful motion); home hero video self-hosted from NASA SVS with a poster-only fallback when reduce motion is on | Owner request ("like the big sites, not like AI-made sites"); text size must be user-adjustable; no runtime call to NASA | reviews/phase-7c4-ui-settings.decision.md; tokens in `shared/theme/tokens.css`; media built by `scripts/build-hero-media.sh` (composition D (owner-approved 2026-12-03, TradingView-like): 1458×820 window centred on the globe (source rows 0–774 + 45 px measured-black padding on top) scaled 1.317× (≤ 1.5×) to 1920×1080, globe radius ≈ 1120 px, arc apex at ≈ 34 % of the height, arc ends ≈ 84 % at the sides; darkened (`eq` brightness −0.03 / saturation 0.85 + mid-tone curve, city lights kept); side fades (smoothstep over the outer 18 % of the width) and a bottom fade (1 − smoothstep from 55 % to 92 % of the height, rows ≥ 92 % pure black) multiplied into the pixels (no CSS overlay); BT.709 limited range, every encode tagged `-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`; hero background token `--color-hero-bg` #000000 (was #02040a, owner-approved) = the dark page black, so the hero melts into the page; budgets: 1920 WebM 5,000,000 B, 1920 MP4 5,500,000 B owner-approved exception, 960 variants 2,000,000 B, poster 250,000 B); guest settings in `crypto-alert.settings.v1` (+ legacy `crypto-alert.locale` / `crypto-alert.theme`) |
-| ADR-21 | 2026-12-03 · LLM via the Gemini REST API behind `LlmProvider`; every AI output computed once and stored by input hash; pgvector embeddings (768-d) in the same Postgres; news = RSS headline + source summary + link only | Owner's cost rule: page views must never call the LLM; free-tier quotas; publishers' copyright | No SDK (Node `fetch`). Budgets and throttle in `AiService`; the database server must ship pgvector; a new embedding model means embedding everything again. Details: docs/AI.md, reviews/phase-7d-news-ai.decision.md |
+| ADR-21 | 2026-12-03 · LLM via the Gemini REST API behind `LlmProvider`; every AI output computed once and stored by input hash; pgvector embeddings (768-d) in the same Postgres; news = RSS headline + source summary + link, plus the full text fetched once in a job (addendum decision 7d §13, 2026-12-03) | Owner's cost rule: page views must never call the LLM; free-tier quotas; publishers' copyright | No SDK (Node `fetch`). Budgets and throttle in `AiService`; the database server must ship pgvector; a new embedding model means embedding everything again. Details: docs/AI.md, reviews/phase-7d-news-ai.decision.md |
 
 ## 13. Future extensions (NOT to be built now)
 

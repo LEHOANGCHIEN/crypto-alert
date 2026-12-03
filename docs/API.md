@@ -226,7 +226,8 @@ type NewsSentiment = 'positive'|'neutral'|'negative';
 type NewsItem = { id: number; source: string /* feed id, e.g. "coindesk" */; sourceName: string; url: string /* the original article */; title: string /* original */; titleVi: string|null; summaryVi: string|null; summaryEn: string|null; sentiment: NewsSentiment|null; coins: { symbol: string /* pair, "BTCUSDT" */; name: string }[]; publishedAt: string /* ISO */ }; // the AI fields (titleVi, summaryVi, summaryEn, sentiment) are null and coins is [] until the article was enriched
 type NewsListItem = NewsItem & { sourceSummary: string /* plain text, ≤ 600 chars, "" when the feed has none */ };
 type NewsList = { items: NewsListItem[]; nextCursor: string|null; searchMode: 'none'|'keyword'|'semantic' };
-type NewsArticle = NewsItem & { sourceSummary: string; related: NewsItem[] /* ≤ 5 */ };
+type NewsContentStatus = 'pending'|'ok'|'unavailable'|'failed';
+type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsContentStatus; contentHtml: string|null /* sanitized on the server; set only when contentStatus is 'ok' */; keyPoints: { vi: string[]; en: string[] } /* 3–5 each, [] when the AI summary was made from the source summary only */; related: NewsItem[] /* ≤ 5 */ };
 
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
@@ -242,7 +243,7 @@ type Health = {
     derivatives: SourceStatus;
     sentiment: SourceStatus;
     email: { provider: "brevo" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7c3
-    news: SourceStatus;        // Phase 7d: the RSS ingest; lastErrorCode = "<feed>:<code>", e.g. "decrypt:HTTP_503"
+    news: SourceStatus & { content: { pending: number; ok: number; unavailable: number; failed: number } };        // Phase 7d: the RSS ingest; lastErrorCode = "<feed>:<code>", e.g. "decrypt:HTTP_503"; content = stored articles per full-text status (zeros when the db is down)
     llm: { provider: "gemini" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7d: sums of the four AI budgets (AI.md)
   };
   version: string;
@@ -352,7 +353,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
-### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`, `LLM_PROVIDER`, `NEWS_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
+### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`, `LLM_PROVIDER`, `NEWS_PROVIDER`, `NEWS_FULLTEXT`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
@@ -392,10 +393,11 @@ Mock AI and mock news feeds (Phase 7d, AI.md):
 | `POST /test/ai/enabled` | `{ enabled: boolean }` | `{ ok: true }` | `false` = behaves like `LLM_PROVIDER=off` |
 | `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML |
 | `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:embed' \| 'llm:search', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset |
-| `POST /test/news/feed` | `{ source: string, items: { title: string, link: string, description?: string, publishedAt?: string \| null }[], error?: string \| null }` | `{ ok: true }` | Replaces the items of that mock feed; `error` (e.g. `HTTP_503`) makes that one feed fail |
+| `POST /test/news/feed` | `{ source: string, items: { title: string, link: string, description?: string, content?: string, publishedAt?: string \| null }[], error?: string \| null }` | `{ ok: true }` | Replaces the items of that mock feed (`content` = HTML of `content:encoded`); `error` (e.g. `HTTP_503`) makes that one feed fail |
+| `GET /test/news/content-calls` | — | `{ urls: string[] }` | Every article page the mock page provider was asked for since the last reset. A URL without a page fixture answers like a blocked page (`HTTP_403`) |
 | `POST /test/catalog/profile-description` | `{ coingeckoId: string, description: string \| null }` | `{ ok: true }` | Changes the stored English description of one coin profile |
 
-`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs.
+`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
 
@@ -444,7 +446,7 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 
 ### 3.14 News — `/api/v1/news` (public, Phase 7d)
 
-Reads the DB only: no handler fetches a feed, and no handler calls the LLM except the semantic search below.
+Reads the DB only: no handler fetches a feed or an article page, and no handler calls the LLM except the semantic search below.
 
 | Method & path | Query | Success | Errors |
 |---|---|---|---|
@@ -461,6 +463,7 @@ Reads the DB only: no handler fetches a feed, and no handler calls the LLM excep
 | Rate limit | Own bucket `ai-search`: 20 searches per minute per logged-in user (`RATE_LIMITED` + `Retry-After`); requests without `q` and guests are not counted |
 | `coin` | Unknown pair → `SYMBOL_NOT_FOUND`; a valid pair without a CoinGecko coin → empty list |
 | `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR`. Semantic pages use a position in the ranked result. A list keeps the `searchMode` of its first page; if AI goes off between two semantic pages, the next page is empty with `nextCursor: null` |
+| `contentStatus`, `contentHtml` | The full text is stored by the jobs `news-ingest` / `news-content` (DATA-SOURCES.md §3e), already sanitized. `pending` = not tried yet, `failed` = one network failure, tried once more, `unavailable` = final. With `NEWS_FULLTEXT=off` a stored text is not served: `contentHtml` is `null` and `ok` becomes `unavailable` |
 | `related` | ≤ 5 nearest articles by the **stored** embeddings, without the article itself and without copies (same normalised title); `[]` until the article is embedded |
 
 ## 4. Socket.IO
