@@ -42,6 +42,89 @@ body {
   text-shadow: var(--shadow-hero-text);
 }
 
+/* Full text of a news article (decision 7d §13.7). Its tags come from the publisher, so they are styled here and not with classes. */
+@utility article-body {
+  max-width: var(--container-article);
+  overflow-wrap: anywhere;
+  font-size: var(--text-article);
+  line-height: var(--leading-article);
+  color: var(--color-text);
+  > * + * {
+    margin-top: 1.25em;
+  }
+  h2,
+  h3,
+  h4 {
+    margin-top: 1.75em;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  h2 {
+    font-size: var(--text-card-price);
+  }
+  h3 {
+    font-size: var(--text-card-title);
+  }
+  h2 + *,
+  h3 + *,
+  h4 + * {
+    margin-top: 0.75em;
+  }
+  > :first-child {
+    margin-top: 0;
+  }
+  a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  ul,
+  ol {
+    padding-left: 1.5em;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  li + li {
+    margin-top: 0.5em;
+  }
+  blockquote {
+    border-left: 3px solid var(--color-border);
+    padding-left: 1em;
+    color: var(--color-text-muted);
+  }
+  blockquote > * + * {
+    margin-top: 0.75em;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-card);
+  }
+  figcaption {
+    margin-top: 0.5em;
+    font-size: var(--text-meta);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  hr {
+    border-color: var(--color-border);
+  }
+  pre {
+    overflow-x: auto;
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface-2);
+    padding: 1em;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+}
+
 @utility popover {
   background-color: var(--color-popover);
   border: 1px solid var(--color-popover-border);

@@ -198,5 +198,12 @@ export type NewsItem = {
 };
 export type NewsListItem = NewsItem & { sourceSummary: string };
 export type NewsList = { items: NewsListItem[]; nextCursor: string | null; searchMode: 'none' | 'keyword' | 'semantic' };
-export type NewsArticle = NewsItem & { sourceSummary: string; related: NewsItem[] };
+export type NewsArticle = NewsListItem & {
+  contentStatus: 'pending' | 'ok' | 'unavailable' | 'failed';
+  /** Sanitized by our server, set only with `contentStatus: 'ok'`. */
+  contentHtml: string | null;
+  /** 3–5 per language when the AI read the full text, else empty. */
+  keyPoints: { vi: string[]; en: string[] };
+  related: NewsItem[];
+};
 export type NewsSource = { id: string; name: string };

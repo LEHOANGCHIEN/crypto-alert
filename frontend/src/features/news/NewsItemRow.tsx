@@ -38,7 +38,7 @@ export function NewsItemRow({ item, now, compact = false, heading: Heading = 'h2
         )}
       </div>
       {!compact && text.summary !== null && (
-        <p data-testid="news-summary" lang={text.isAi ? undefined : 'en'} className="max-w-3xl break-words text-body leading-relaxed text-text-muted">
+        <p data-testid="news-summary" lang={text.isAi ? undefined : 'en'} className="line-clamp-3 max-w-3xl break-words text-body leading-relaxed text-text-muted">
           {text.isAi && <AiLabel />}
           <span data-testid="news-summary-text">{text.summary}</span>
         </p>
