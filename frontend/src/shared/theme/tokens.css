@@ -70,11 +70,13 @@
   --text-menu-desc: 0.9375rem;
   --text-card-title: 1.1875rem;
   --text-card-price: 1.375rem;
+  --text-article: 1.125rem;
   --text-hero: clamp(2.5rem, 6vw, 5.25rem);
   --text-hero-button: 1.25rem;
   --font-weight-breadcrumb: 500;
   --tracking-hero: -0.03em;
   --leading-hero: 1.04;
+  --leading-article: 1.75;
 
   --radius-input: 6px;
   --radius-chip: 4px;
@@ -130,6 +132,7 @@
   --spacing-heatmap: max(28rem, calc(100vh - 11rem));
   --spacing-breadcrumb-gap: 20px;
   --container-site: 1280px;
+  --container-article: 45rem;
 }
 
 :root[data-theme='light'] {

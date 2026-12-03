@@ -33,7 +33,14 @@
     "derivatives": "Phái sinh",
     "derivativesDesc": "Open interest, funding và thanh lý",
     "fearGreed": "Sợ hãi & Tham lam",
-    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày"
+    "fearGreedDesc": "Chỉ số tâm lý thị trường trong 30 ngày",
+    "news": "Tin tức",
+    "newsLatest": "Tin mới nhất",
+    "newsLatestDesc": "Mọi tin, mới nhất trước",
+    "newsBitcoin": "Tin Bitcoin",
+    "newsBitcoinDesc": "Các tin nhắc đến Bitcoin",
+    "newsEthereum": "Tin Ethereum",
+    "newsEthereumDesc": "Các tin nhắc đến Ethereum"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -67,7 +74,8 @@
     "attrCoingecko": "Vốn hóa và thông tin coin:",
     "attrAlternative": "Chỉ số Sợ hãi & Tham lam:",
     "attrFutures": "Dữ liệu phái sinh:",
-    "attrNasa": "Hình nền:"
+    "attrNasa": "Hình nền:",
+    "attrNews": "Tin tức:"
   },
   "pages": {
     "trade": {
@@ -91,6 +99,7 @@
     "SYMBOL_NOT_FOUND": "Không tìm thấy cặp giao dịch này.",
     "ALERT_NOT_FOUND": "Không tìm thấy cảnh báo này.",
     "NOTIFICATION_NOT_FOUND": "Không tìm thấy thông báo này.",
+    "NEWS_NOT_FOUND": "Không tìm thấy bài viết này.",
     "EMAIL_TAKEN": "Email này đã được đăng ký.",
     "PASSWORD_ALREADY_SET": "Tài khoản này đã có mật khẩu. Hãy dùng chức năng đổi mật khẩu.",
     "PASSWORD_NOT_SET": "Tài khoản này chưa có mật khẩu. Hãy đặt mật khẩu trước.",
@@ -598,8 +607,9 @@
       "p1": "Khi đăng ký, ứng dụng lưu email, tên hiển thị và mật khẩu đã được băm bằng argon2id; mật khẩu gốc không bao giờ được lưu.",
       "p2": "Ứng dụng cũng lưu tùy chọn của bạn (ngôn ngữ, giao diện, múi giờ), danh sách theo dõi, cảnh báo giá và thông báo của bạn. Dữ liệu này chỉ hiển thị cho chính bạn.",
       "p3": "Ứng dụng không dùng công cụ phân tích theo dõi, không có quảng cáo và không bán hoặc chia sẻ dữ liệu của bạn với bên thứ ba.",
-      "p4": "Một cookie đăng nhập (refresh_token, httpOnly) được dùng để giữ phiên đăng nhập tối đa 7 ngày; xem trang Chính sách cookie.",
-      "p5": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ."
+      "p4": "Nội dung tin tức công khai và mô tả coin được xử lý bằng Google Gemini API để dịch và tóm tắt. Khi bạn đăng nhập và dùng ô tìm kiếm tin tức, nội dung tìm kiếm được gửi đến Google Gemini để tìm các bài liên quan. Dữ liệu tài khoản (email, tên, cảnh báo, danh sách theo dõi) không bao giờ được gửi đi. Ảnh trong bài tin tức được trình duyệt của bạn tải trực tiếp từ máy chủ của nguồn tin hoặc dịch vụ lưu ảnh mà nguồn tin dùng, nên các máy chủ này có thể thấy địa chỉ IP của bạn.",
+      "p5": "Một cookie đăng nhập (refresh_token, httpOnly) được dùng để giữ phiên đăng nhập tối đa 7 ngày; xem trang Chính sách cookie.",
+      "p6": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ."
     },
     "cookies": {
       "title": "Chính sách cookie",
@@ -916,7 +926,8 @@
       "technicals": "Kỹ thuật",
       "seasonals": "Mùa vụ",
       "pairs": "Cặp giao dịch",
-      "derivatives": "Phái sinh"
+      "derivatives": "Phái sinh",
+      "news": "Tin tức"
     },
     "chartMode": {
       "label": "Loại biểu đồ",
@@ -963,6 +974,7 @@
       "readMore": "Xem thêm",
       "readLess": "Thu gọn",
       "originalEnglish": "Mô tả gốc bằng tiếng Anh",
+      "autoTranslated": "Bản dịch tự động",
       "attribution": "Dữ liệu: CoinGecko"
     },
     "technicals": {
@@ -1108,5 +1120,51 @@
     "volume": "Khối lượng 24h",
     "empty": "Danh sách theo dõi trống. Bấm ngôi sao ở một cặp để thêm.",
     "emptyLink": "Xem thị trường"
+  },
+  "news": {
+    "title": "Tin tức",
+    "subtitle": "Tin thị trường tiền mã hóa từ các trang tin công khai",
+    "search": {
+      "label": "Tìm tin tức",
+      "placeholder": "Tìm tin tức…",
+      "submit": "Tìm",
+      "keyword": "Kết quả theo từ khóa, mới nhất trước",
+      "semantic": "Kết quả theo ý nghĩa, liên quan nhất trước"
+    },
+    "filter": {
+      "label": "Bộ lọc tin",
+      "coin": "Coin",
+      "coinSearch": "Tìm coin…",
+      "coinEmpty": "Không tìm thấy coin.",
+      "sentiment": "Cảm xúc",
+      "source": "Nguồn"
+    },
+    "sentiment": {
+      "label": "Cảm xúc: {{value}}",
+      "positive": "Tích cực",
+      "neutral": "Trung lập",
+      "negative": "Tiêu cực"
+    },
+    "ai": "AI",
+    "aiNote": "Tóm tắt tự động bằng AI, có thể chưa chính xác",
+    "loadMore": "Xem thêm",
+    "empty": "Chưa có tin tức.",
+    "emptyFiltered": "Không có tin nào khớp với bộ lọc.",
+    "clear": "Xoá bộ lọc",
+    "retry": "Thử lại",
+    "sourceSummary": "Tóm tắt từ nguồn",
+    "aiSummary": "Tóm tắt AI",
+    "keyPoints": "Điểm chính",
+    "article": "Nội dung bài viết",
+    "attribution": "Nguồn: {{source}}. Bản quyền nội dung thuộc về nguồn gốc.",
+    "viewOriginal": "Xem bài gốc trên {{source}}",
+    "readOriginal": "Đọc bài gốc",
+    "related": "Tin liên quan",
+    "coins": "Coin được nhắc đến",
+    "copyright": "Nguồn: {{source}} (RSS). Bản quyền nội dung thuộc về nguồn gốc.",
+    "emptyCoin": "Chưa có tin nào về coin này.",
+    "homeTitle": "Tin mới",
+    "latestTitle": "Tin mới nhất",
+    "viewAll": "Xem tất cả tin"
   }
 }

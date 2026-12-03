@@ -32,6 +32,7 @@ export class SourceStatusRegistry {
       catalog: config.get('CATALOG_PROVIDER', { infer: true }),
       derivatives: config.get('DERIVATIVES_PROVIDER', { infer: true }),
       sentiment: config.get('SENTIMENT_PROVIDER', { infer: true }),
+      news: config.get('NEWS_PROVIDER', { infer: true }),
     };
     for (const name of SOURCE_NAMES) this.states.set(name, this.initial(providers[name]));
     if (providers.catalog === 'coingecko' && !config.get('COINGECKO_API_KEY', { infer: true })) this.unconfigured('catalog');

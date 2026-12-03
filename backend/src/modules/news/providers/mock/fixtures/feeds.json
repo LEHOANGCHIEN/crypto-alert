@@ -1,0 +1,296 @@
+{
+  "coindesk": [
+    {
+      "minutesAgo": 6,
+      "title": "Bitcoin climbs above its weekly range as spot demand returns",
+      "link": "https://www.coindesk.com/mock/bitcoin-climbs-above-its-weekly-range-as-spot-demand-returns",
+      "summary": "Bitcoin gains for a third day while exchange balances keep shrinking. Traders point to steady spot buying rather than leverage."
+    },
+    {
+      "minutesAgo": 21,
+      "title": "Ethereum developers set a date for the next network upgrade",
+      "link": "https://www.coindesk.com/mock/ethereum-developers-set-a-date-for-the-next-network-upgrade",
+      "summary": "The Ethereum core teams agreed on a test schedule for the upgrade, which lowers the cost of posting rollup data."
+    },
+    {
+      "minutesAgo": 48,
+      "title": "Solana Firedancer validator client goes live on mainnet",
+      "link": "https://www.coindesk.com/mock/solana-firedancer-validator-client-goes-live-on-mainnet",
+      "summary": "The Firedancer validator client now produces blocks on the Solana mainnet. Operators say the second independent client makes outages less likely."
+    },
+    {
+      "minutesAgo": 95,
+      "title": "Bitcoin miners report lower revenue after the difficulty jump",
+      "link": "https://www.coindesk.com/mock/bitcoin-miners-report-lower-revenue-after-the-difficulty-jump",
+      "summary": "Public Bitcoin miners earned less per unit of computing power in November, and several plan to sell older machines."
+    },
+    {
+      "minutesAgo": 140,
+      "title": "Crypto funds attract fresh money for a fifth week",
+      "link": "https://www.coindesk.com/mock/crypto-funds-attract-fresh-money-for-a-fifth-week",
+      "summary": "Bitcoin products took the largest share of weekly inflows, followed by Ethereum. Smaller funds saw little change."
+    },
+    {
+      "minutesAgo": 205,
+      "title": "DeFi lender pauses markets after a price feed exploit",
+      "link": "https://www.coindesk.com/mock/defi-lender-pauses-markets-after-a-price-feed-exploit",
+      "summary": "An attacker used a manipulated price feed to drain a lending pool. The team paused all markets and promised a full report."
+    },
+    {
+      "minutesAgo": 290,
+      "title": "Dogecoin payment pilot starts at a regional cinema chain",
+      "link": "https://www.coindesk.com/mock/dogecoin-payment-pilot-starts-at-a-regional-cinema-chain",
+      "summary": "Visitors can pay with Dogecoin at twelve cinemas during a three-month pilot run by a local payment company."
+    },
+    {
+      "minutesAgo": 390,
+      "title": "Bitcoin falls below support as long positions are closed",
+      "link": "https://www.coindesk.com/mock/bitcoin-falls-below-support-as-long-positions-are-closed",
+      "summary": "Bitcoin falls four percent within an hour and forces many leveraged traders out of their positions."
+    },
+    {
+      "minutesAgo": 520,
+      "title": "XRP ledger adds native support for lending pools",
+      "link": "https://www.coindesk.com/mock/xrp-ledger-adds-native-support-for-lending-pools",
+      "summary": "Validators approved an amendment that brings lending pools to the XRP ledger without extra smart contracts."
+    },
+    {
+      "minutesAgo": 700,
+      "title": "Bitcoin options traders prepare for a quiet year end",
+      "link": "https://www.coindesk.com/mock/bitcoin-options-traders-prepare-for-a-quiet-year-end",
+      "summary": "Implied volatility on Bitcoin options dropped to its lowest level since summer, a sign that traders expect small moves."
+    },
+    {
+      "minutesAgo": 910,
+      "title": "Chainlink brings proof of reserve feeds to two tokenised funds",
+      "link": "https://www.coindesk.com/mock/chainlink-brings-proof-of-reserve-feeds-to-two-tokenised-funds",
+      "summary": "The Chainlink feeds publish the holdings of both funds every day, so smart contracts can check them before new shares are issued."
+    },
+    {
+      "minutesAgo": 1180,
+      "title": "Regulator opens consultation on stablecoin reserves",
+      "link": "https://www.coindesk.com/mock/regulator-opens-consultation-on-stablecoin-reserves",
+      "summary": "Issuers would have to publish monthly reserve reports under the draft. Comments are open until the end of January."
+    },
+    {
+      "minutesAgo": 1500,
+      "title": "Bitcoin network fees return to normal after the inscription wave",
+      "link": "https://www.coindesk.com/mock/bitcoin-network-fees-return-to-normal-after-the-inscription-wave",
+      "summary": "The average Bitcoin fee is back under one dollar after two weeks of crowded blocks."
+    },
+    {
+      "minutesAgo": 2100,
+      "title": "Cardano community votes on its first yearly budget",
+      "link": "https://www.coindesk.com/mock/cardano-community-votes-on-its-first-yearly-budget",
+      "summary": "Holders of ADA can vote until Friday on spending for research, tooling and events."
+    },
+    {
+      "minutesAgo": 3000,
+      "title": "Bitcoin treasury companies slow their purchases",
+      "link": "https://www.coindesk.com/mock/bitcoin-treasury-companies-slow-their-purchases",
+      "summary": "Listed companies bought fewer coins in November than in any month this year, filings on their Bitcoin holdings show."
+    },
+    {
+      "minutesAgo": 4600,
+      "title": "Exchange lists first euro pairs for Ethereum staking tokens",
+      "link": "https://www.coindesk.com/mock/exchange-lists-first-euro-pairs-for-ethereum-staking-tokens",
+      "summary": "Three liquid staking tokens based on Ethereum can now be traded directly against the euro."
+    }
+  ],
+  "decrypt": [
+    {
+      "minutesAgo": 11,
+      "title": "Wallet app lets users pay network fees in stablecoins",
+      "link": "https://decrypt.co/mock/wallet-app-lets-users-pay-network-fees-in-stablecoins?utm_source=rss&utm_medium=feed",
+      "summary": "Users no longer need a separate balance of the chain's own coin to send a payment."
+    },
+    {
+      "minutesAgo": 33,
+      "title": "Bitcoin and Ethereum lead a broad market rally",
+      "link": "https://decrypt.co/mock/bitcoin-and-ethereum-lead-a-broad-market-rally?utm_source=rss&utm_medium=feed",
+      "summary": "Bitcoin and Ethereum set the pace in a rally that lifted nine of the ten largest coins."
+    },
+    {
+      "minutesAgo": 62,
+      "title": "Second Solana validator client Firedancer passes its first week on mainnet",
+      "link": "https://decrypt.co/mock/second-solana-validator-client-firedancer-passes-its-first-week-on-mainnet?utm_source=rss&utm_medium=feed",
+      "summary": "Firedancer, the second validator client for Solana, ran a full week on mainnet and produced blocks without outages, operators say."
+    },
+    {
+      "minutesAgo": 110,
+      "title": "Game studio drops its token after players protest",
+      "link": "https://decrypt.co/mock/game-studio-drops-its-token-after-players-protest?utm_source=rss&utm_medium=feed",
+      "summary": "Players will keep their items in normal accounts. The studio refunds everyone who bought the token."
+    },
+    {
+      "minutesAgo": 170,
+      "title": "Bitcoin lightning payments double at a Latin American retailer",
+      "link": "https://decrypt.co/mock/bitcoin-lightning-payments-double-at-a-latin-american-retailer?utm_source=rss&utm_medium=feed",
+      "summary": "The retailer handled twice as many Bitcoin lightning payments as last year, most of them under ten dollars."
+    },
+    {
+      "minutesAgo": 240,
+      "title": "BNB Chain halves its block time again",
+      "link": "https://decrypt.co/mock/bnb-chain-halves-its-block-time-again?utm_source=rss&utm_medium=feed",
+      "summary": "Blocks on BNB Chain now arrive in under half a second after the latest hard fork."
+    },
+    {
+      "minutesAgo": 330,
+      "title": "Court rejects lawsuit against an open source mixer developer",
+      "link": "https://decrypt.co/mock/court-rejects-lawsuit-against-an-open-source-mixer-developer?utm_source=rss&utm_medium=feed",
+      "summary": "The judge found that publishing code alone was not enough for the lawsuit to continue."
+    },
+    {
+      "minutesAgo": 450,
+      "title": "Solana validators vote on faster blocks for the Firedancer client",
+      "link": "https://decrypt.co/mock/solana-validators-vote-on-faster-blocks-for-the-firedancer-client?utm_source=rss&utm_medium=feed",
+      "summary": "Solana validators vote this week on larger and faster blocks, a change the Firedancer team asked for."
+    },
+    {
+      "minutesAgo": 600,
+      "title": "How a Bitcoin user recovered coins from a twelve-year-old laptop",
+      "link": "https://decrypt.co/mock/how-a-bitcoin-user-recovered-coins-from-a-twelve-year-old-laptop?utm_source=rss&utm_medium=feed",
+      "summary": "A forgotten wallet file and a half-remembered password were enough to unlock the Bitcoin after three months of work."
+    },
+    {
+      "minutesAgo": 800,
+      "title": "Dogecoin developers release a wallet with smaller downloads",
+      "link": "https://decrypt.co/mock/dogecoin-developers-release-a-wallet-with-smaller-downloads?utm_source=rss&utm_medium=feed",
+      "summary": "The new Dogecoin wallet starts in minutes because it no longer has to load the full history."
+    },
+    {
+      "minutesAgo": 1040,
+      "title": "Phishing kit copies popular Ethereum wallets",
+      "link": "https://decrypt.co/mock/phishing-kit-copies-popular-ethereum-wallets?utm_source=rss&utm_medium=feed",
+      "summary": "Security researchers found a kit that imitates Ethereum wallets and has caused losses for at least four hundred people. The kit is a fraud sold by subscription."
+    },
+    {
+      "minutesAgo": 1330,
+      "title": "Bitcoin conference moves to a larger venue next spring",
+      "link": "https://decrypt.co/mock/bitcoin-conference-moves-to-a-larger-venue-next-spring?utm_source=rss&utm_medium=feed",
+      "summary": "Organisers expect thirty thousand visitors at the Bitcoin event and added a free day for students."
+    },
+    {
+      "minutesAgo": 1750,
+      "title": "Art museum shows its first on-chain collection",
+      "link": "https://decrypt.co/mock/art-museum-shows-its-first-on-chain-collection?utm_source=rss&utm_medium=feed",
+      "summary": "The exhibition explains how artists use smart contracts as part of the work itself."
+    },
+    {
+      "minutesAgo": 2500,
+      "title": "Bitcoin wallets get clearer warnings before large transfers",
+      "link": "https://decrypt.co/mock/bitcoin-wallets-get-clearer-warnings-before-large-transfers?utm_source=rss&utm_medium=feed",
+      "summary": "Several Bitcoin wallets now show the fee as a share of the amount and ask again when it looks unusual."
+    },
+    {
+      "minutesAgo": 3700,
+      "title": "Students build a weather station paid by Solana micropayments",
+      "link": "https://decrypt.co/mock/students-build-a-weather-station-paid-by-solana-micropayments?utm_source=rss&utm_medium=feed",
+      "summary": "Each reading costs less than a hundredth of a cent and is settled on Solana."
+    },
+    {
+      "minutesAgo": 5800,
+      "title": "What the next Bitcoin software release changes for node owners",
+      "link": "https://decrypt.co/mock/what-the-next-bitcoin-software-release-changes-for-node-owners?utm_source=rss&utm_medium=feed",
+      "summary": "The release reduces memory use and removes old settings that few Bitcoin node owners still need."
+    }
+  ],
+  "theblock": [
+    {
+      "minutesAgo": 16,
+      "title": "Trading volume on decentralised exchanges sets a monthly record",
+      "link": "https://www.theblock.co/mock/trading-volume-on-decentralised-exchanges-sets-a-monthly-record",
+      "summary": "<p>Decentralised exchanges handled a fifth of all spot trades in November, a record share.</p>"
+    },
+    {
+      "minutesAgo": 40,
+      "title": "Bitcoin exchange outage delays withdrawals for three hours",
+      "link": "https://www.theblock.co/mock/bitcoin-exchange-outage-delays-withdrawals-for-three-hours",
+      "summary": "<p>A database outage stopped Bitcoin withdrawals at a mid-sized exchange. The company says all balances are correct.</p>"
+    },
+    {
+      "minutesAgo": 78,
+      "title": "Firedancer client wins a share of Solana block production",
+      "link": "https://www.theblock.co/mock/firedancer-client-wins-a-share-of-solana-block-production",
+      "summary": "<p>About a tenth of Solana blocks now come from validators that run Firedancer, according to a public dashboard.</p>"
+    },
+    {
+      "minutesAgo": 125,
+      "title": "Venture funding for crypto startups stays flat",
+      "link": "https://www.theblock.co/mock/venture-funding-for-crypto-startups-stays-flat",
+      "summary": "<p>Investors signed fewer but larger deals. Bitcoin infrastructure companies received most of the money.</p>"
+    },
+    {
+      "minutesAgo": 185,
+      "title": "Bitcoin reserve proposal reaches a state committee",
+      "link": "https://www.theblock.co/mock/bitcoin-reserve-proposal-reaches-a-state-committee",
+      "summary": "<p>The bill would let the state treasurer hold up to one percent of its funds in Bitcoin.</p>"
+    },
+    {
+      "minutesAgo": 265,
+      "title": "Ethereum rollups agree on a shared standard for transfers",
+      "link": "https://www.theblock.co/mock/ethereum-rollups-agree-on-a-shared-standard-for-transfers",
+      "summary": "<p>Four Ethereum rollups will accept the same transfer message, which makes moving tokens between them faster.</p>"
+    },
+    {
+      "minutesAgo": 360,
+      "title": "Solana funds prepare staking rewards for investors",
+      "link": "https://www.theblock.co/mock/solana-funds-prepare-staking-rewards-for-investors",
+      "summary": "<p>Two issuers asked to pass validator rewards from the Solana mainnet to the holders of their funds.</p>"
+    },
+    {
+      "minutesAgo": 480,
+      "title": "Bridge operator recovers most of the hacked funds",
+      "link": "https://www.theblock.co/mock/bridge-operator-recovers-most-of-the-hacked-funds",
+      "summary": "<p>The hacked bridge received back nine tenths of the money after talks with the attacker.</p>"
+    },
+    {
+      "minutesAgo": 650,
+      "title": "Bitcoin custody bank receives approval for a second country",
+      "link": "https://www.theblock.co/mock/bitcoin-custody-bank-receives-approval-for-a-second-country",
+      "summary": "<p>The approval allows the bank to store Bitcoin for pension funds and insurers.</p>"
+    },
+    {
+      "minutesAgo": 860,
+      "title": "XRP payment corridor opens between two Asian banks",
+      "link": "https://www.theblock.co/mock/xrp-payment-corridor-opens-between-two-asian-banks",
+      "summary": "<p>The banks settle small business payments with XRP in a few seconds instead of two days.</p>"
+    },
+    {
+      "minutesAgo": 1110,
+      "title": "Stablecoin supply reaches another high",
+      "link": "https://www.theblock.co/mock/stablecoin-supply-reaches-another-high",
+      "summary": "<p>The supply of dollar stablecoins grew by two percent in November, mostly on two networks. Most of it is traded against Bitcoin.</p>"
+    },
+    {
+      "minutesAgo": 1420,
+      "title": "Bitcoin mining firm turns waste heat into warm water for homes",
+      "link": "https://www.theblock.co/mock/bitcoin-mining-firm-turns-waste-heat-into-warm-water-for-homes",
+      "summary": "<p>The firm heats three hundred flats with the machines that secure the Bitcoin network.</p>"
+    },
+    {
+      "minutesAgo": 1900,
+      "title": "Bitcoin layer two network publishes a plan to hand over its keys",
+      "link": "https://www.theblock.co/mock/bitcoin-layer-two-network-publishes-a-plan-to-hand-over-its-keys",
+      "summary": "<p>A council of twelve members will replace the single key that can change the contracts today.</p>"
+    },
+    {
+      "minutesAgo": 2800,
+      "title": "Bitcoin liquidity improves on weekends",
+      "link": "https://www.theblock.co/mock/bitcoin-liquidity-improves-on-weekends",
+      "summary": "<p>The gap between buy and sell prices for Bitcoin on Saturdays is now almost as small as on weekdays.</p>"
+    },
+    {
+      "minutesAgo": 4100,
+      "title": "Cardano and Ethereum teams compare their formal checks",
+      "link": "https://www.theblock.co/mock/cardano-and-ethereum-teams-compare-their-formal-checks",
+      "summary": "<p>Engineers from Cardano and Ethereum published a joint paper on proving that contracts behave as written.</p>"
+    },
+    {
+      "minutesAgo": 6500,
+      "title": "Survey: one in six adults has owned Bitcoin or another coin",
+      "link": "https://www.theblock.co/mock/survey-one-in-six-adults-has-owned-bitcoin-or-another-coin",
+      "summary": "<p>The survey asked nine thousand people in six countries. Most of them hold small amounts.</p>"
+    }
+  ]
+}

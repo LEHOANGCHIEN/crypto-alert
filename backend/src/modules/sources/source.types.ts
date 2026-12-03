@@ -1,5 +1,5 @@
-/** The three market-wide sources of Phase 7b (docs/DATA-SOURCES.md). */
-export const SOURCE_NAMES = ['catalog', 'derivatives', 'sentiment'] as const;
+/** The market-wide sources of Phase 7b and the news feeds of Phase 7d (docs/DATA-SOURCES.md). */
+export const SOURCE_NAMES = ['catalog', 'derivatives', 'sentiment', 'news'] as const;
 export type SourceName = (typeof SOURCE_NAMES)[number];
 
 export type SourceStatusValue = 'ok' | 'stale' | 'unavailable' | 'unconfigured' | 'budget_exhausted';

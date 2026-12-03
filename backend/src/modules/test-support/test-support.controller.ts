@@ -27,6 +27,7 @@ import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { CloseCandleDto, DisconnectDto, LiquidationDto, RunJobDto, SourceStateDto, TickDto } from './dto/market-control.dto';
+import { ProfileDescriptionDto } from './dto/catalog-control.dto';
 import { EmailEnabledDto, ExpireTokensDto } from './dto/email-control.dto';
 import { AuthorizeQueryDto, GoogleEnabledDto, NextIdentityDto } from './dto/oauth-control.dto';
 
@@ -79,7 +80,7 @@ export class TestSupportController {
     this.subscriptions.reset();
     this.relay.reset();
     await this.prisma.$executeRawUnsafe(
-      'TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE',
+      'TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters, coin_description_translations, news_articles, news_article_coins, ai_query_cache RESTART IDENTITY CASCADE',
     );
     await seedDemo(this.prisma);
     // Phase 7b: source states, call counters, mock failure switches; then every source module reloads its fixtures.
@@ -159,6 +160,14 @@ export class TestSupportController {
   async sourcesState(@Body() body: SourceStateDto) {
     this.mockControl.setFailing(body.source, body.failing);
     if (body.clearCache) await this.sources.clearCache(body.source);
+    return { ok: true };
+  }
+
+  /** The English description CoinGecko would deliver next time (AC-AI-02). */
+  @Post('catalog/profile-description')
+  async profileDescription(@Body() body: ProfileDescriptionDto) {
+    const { count } = await this.prisma.coinProfile.updateMany({ where: { coingeckoId: body.coingeckoId }, data: { description: body.description } });
+    if (count === 0) throw new AppError('NOT_FOUND');
     return { ok: true };
   }
 

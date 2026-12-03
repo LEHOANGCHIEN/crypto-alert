@@ -8,7 +8,7 @@ export const STATIC_PAGES = [
   { id: 'contact', path: '/contact', paragraphs: 2 },
   { id: 'community-rules', path: '/community-rules', paragraphs: 5 },
   { id: 'terms', path: '/legal/terms', paragraphs: 5, legal: true },
-  { id: 'privacy', path: '/legal/privacy', paragraphs: 5, legal: true },
+  { id: 'privacy', path: '/legal/privacy', paragraphs: 6, legal: true },
   { id: 'cookies', path: '/legal/cookies', paragraphs: 4, legal: true },
   { id: 'disclaimer', path: '/legal/disclaimer', paragraphs: 4, legal: true },
 ] as const;

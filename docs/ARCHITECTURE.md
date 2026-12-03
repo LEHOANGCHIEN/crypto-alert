@@ -68,6 +68,7 @@ flowchart LR
 | `NotificationService` + `NotificationChannel` | BE | Persists notification, then dispatches to all registered channels (now only `InAppChannel`). |
 | `SourceStatusRegistry`, `CallBudgetService` | BE | Per-source status + last error code; DB-persisted daily CoinGecko call counter (7b). |
 | `CatalogProvider` (CoinGecko \| mock), `DerivativesProvider` (Binance Futures \| mock), `SentimentProvider` (alternative.me \| mock) | BE | Only places that know those sources (7b). Real and mock implementations; tests/CI use the mocks. |
+| `LlmProvider` (`gemini` \| `mock` \| `off`) + `AiService`, `NewsProvider` (`rss` \| `mock`), `ArticlePageProvider` (`web` \| `mock` \| `off`) | BE | Only places that know Gemini, the RSS feeds and the publishers' article pages (7d). `AiService` adds budgets, the process-wide throttle, validation and the `/health` status (docs/AI.md). |
 | `CatalogService`, `ScreenerService`, jobs | BE | Read cache tables / memory, merge live Binance price from `TickerStore`; `@nestjs/schedule` jobs refresh the caches (7b). |
 | REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, catalog, sentiment, derivatives, screener, test-support. |
 | SPA | FE | React + Vite; TanStack Query for REST, Socket.IO client for live data, Lightweight Charts v5. |
@@ -147,6 +148,27 @@ flowchart LR
 3. Technicals use the single SPEC §4.2 implementation of `screener/rating.ts` (screener job: 1d × 1000; symbol page: 1000 klines of the chosen interval).
 4. The page overlays live ticks from the `['tickers']` cache; derivatives, seasonals, technicals and project info are polled (≤ 60 s) and never block the header and chart.
 
+### 3.7 News and AI enrichment (7d)
+```mermaid
+flowchart LR
+  F["RSS / Atom feeds"] --> J1["job news-ingest (15 min)"]
+  J1 --> DB[(news_articles · news_article_coins)]
+  DB --> J4["job news-content (5 min): one page request per article → extract → sanitize"] --> DB
+  DB --> J2["job ai-news-enrich (5 min)"] --> AI["AiService: budget → queue → LlmProvider → validate"]
+  DB --> J3["job ai-embed (5 min)"] --> AI
+  P[(coin_profiles)] --> J4["job ai-coin-translate (1 h)"] --> AI
+  AI --> DB
+  AI --> T[(coin_description_translations)]
+  DB --> R["REST /news · /symbols/:symbol/profile"]
+  T --> R
+  Q["logged-in GET /news?q="] --> C[(ai_query_cache)]
+  Q -. "only a query not in the cache" .-> AI
+```
+1. **Once-only rule:** every AI output is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Page views read the DB; they never call the LLM.
+2. The only AI call inside a request is the embedding of a logged-in user's search text that is not in `ai_query_cache` yet (budget, own rate limit, keyword fallback).
+3. Every step degrades on its own: a failing feed does not stop the others; without a readable article page the source summary and the link are shown; without AI an article shows its source summary; without embeddings there is no "Related news" and search is by keyword.
+4. `news-retention` (daily) deletes articles older than 180 days and cached queries older than 30 days.
+
 ## 4. Real-time relay design (BinanceProvider)
 
 | Concern | Design |
@@ -221,8 +243,8 @@ flowchart LR
       jobs/           (7b, built) @nestjs/schedule, one class per job
       screener/       (7b, built) indicators.ts · rating.ts · screener.service
       symbols/        (7c) overview · profile · market-cap history · technicals · seasonals · derivatives · pairs (AllPairsStore)
-      news/           (phase 7d) providers rss | mock
-      ai/             (phase 7d/7f) llm/{gemini,mock} · embeddings/ · tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
+      news/           (7d) providers rss | web | mock · ingest · content (full text) · enrich · embed · news-vector.repository (pgvector SQL) · news.service/controller
+      ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository; 7f adds tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
       community/      (phase 7e)
       search/         (7a: frontend only; backend in 7e if needed)
   test/               integration/*.int-spec.ts (real Postgres test DB) · helpers/
@@ -234,7 +256,7 @@ flowchart LR
         chart/        DashboardLayout · SidePanel · BottomPanel · MobileTabBar · PulseBar · StatusBar · ChartHeader (compact) · mobile disclaimer line (`chart-disclaimer-mobile`)
     app/pages/        thin route components: home · chart · symbol · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (later: symbol · news · ideas · users)
     features/
-      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · symbol/ (7c: SymbolPage + Overview/Technicals/Seasonals/Pairs/Derivatives tabs; was coin/) · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
+      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · symbol/ (7c: SymbolPage + Overview/Technicals/Seasonals/Pairs/Derivatives tabs, 7d: News tab; was coin/) · news/ (7d) · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
     shared/
       api/            http client · envelope & error types · DTO types (mirror API.md)
       socket/         socket client · useSocketEvent · connection status
@@ -256,7 +278,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 
 | Item | Design |
 |---|---|
-| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`; the 7b mocks: `CATALOG_PROVIDER=mock`, `DERIVATIVES_PROVIDER=mock`, `SENTIMENT_PROVIDER=mock`. Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
+| Activation | MockProvider: `MARKET_DATA_PROVIDER=mock`; the 7b mocks: `CATALOG_PROVIDER=mock`, `DERIVATIVES_PROVIDER=mock`, `SENTIMENT_PROVIDER=mock`; the 7d mocks: `LLM_PROVIDER=mock`, `NEWS_PROVIDER=mock`, `NEWS_FULLTEXT=mock` (docs/AI.md). Test endpoints only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (same rule as API.md §3.8; never in production; app refuses to start if both `NODE_ENV=production` and this flag are true). |
 | Symbols | `BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, LINKUSDT` + non-USDT `ETHBTC`, `BTCUSDC` (must be filtered out). |
 | Candles | BTCUSDT 1h = committed fixture of 1000 real candles (`mock/fixtures/BTCUSDT-1h.json`), timestamps shifted so the last one is the current open candle. All others: seeded PRNG per (symbol, interval) → identical on every run. |
 | Ticks | Static unless pushed (deterministic). `MOCK_AUTO_TICK=true` enables a random walk for offline manual dev. Heartbeat every 10 s keeps `lastMessageAt` fresh. |
@@ -274,7 +296,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | FE unit | Vitest + Testing Library | indicator lib vs oracle, formatters, i18n key parity (vi.json keys = en.json keys) |
 | Lint | ESLint + `eslint-plugin-i18next` (`no-literal-string` in JSX) + Prettier | both sides |
 | E2E | Playwright (Chromium) | one test per AC ID |
-| CI | GitHub Actions on every push/PR: Postgres 16 service → `npm ci` → `prisma migrate deploy` → typecheck → lint → unit → integration → build → Playwright; upload Playwright HTML report as artifact. `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`; caches npm (`actions/setup-node` cache) and Playwright browsers (`~/.cache/ms-playwright`). |
+| CI | GitHub Actions on every push/PR: Postgres 16 service with pgvector (`pgvector/pgvector:pg16`, 7d) → `npm ci` → `prisma migrate deploy` → typecheck → lint → unit → integration → build → Playwright; upload Playwright HTML report as artifact. `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`; caches npm (`actions/setup-node` cache) and Playwright browsers (`~/.cache/ms-playwright`). |
 
 ## 10. Deployment
 
@@ -320,9 +342,21 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `BREVO_API_KEY` | *(empty)* | Brevo API key (transactional email). Never commit, print or log it |
 | `EMAIL_FROM` | *(empty)* | Sender address verified in Brevo |
 | `EMAIL_FROM_NAME` | `Crypto Alert` | Sender name |
-| `APP_PUBLIC_URL` | *(empty)* | Origin used in email links, no trailing slash: local `http://localhost:5173`, production `https://web-production-49fda79f.up.railway.app` |
+| `APP_PUBLIC_URL` | *(empty)* | Origin used in email links and in the `User-Agent` of the RSS requests, no trailing slash: local `http://localhost:5173`, production `https://web-production-49fda79f.up.railway.app` |
 | `EMAIL_DAILY_BUDGET` | `250` | Max account emails per UTC day (Brevo free tier: 300/day) |
 | `EMAIL_RATE_LIMIT_PER_MINUTE` | `5` | Bucket `email` per IP (forgot / reset / verify); e2e: `5` |
+| `LLM_PROVIDER` | `off` | `gemini` \| `mock` \| `off`; `mock` in tests/CI (and required for test endpoints, API.md §3.8); the app refuses `mock` when `NODE_ENV=production`; `gemini` with an empty key means `off` + one warning log |
+| `GEMINI_API_KEY` | *(empty)* | Google AI Studio key. Never commit, print or log it |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Generation model; fallback `gemini-3.1-flash-lite` (same free quota, docs/AI.md) |
+| `GEMINI_EMBED_MODEL` | `gemini-embedding-001` | Embedding model, 768 dimensions; changing it needs the stored vectors cleared (DATABASE.md §3.8) |
+| `AI_BUDGET_NEWS_ENRICH` | `200` | Generation requests per UTC day for news cards |
+| `AI_BUDGET_COIN_TRANSLATE` | `60` | Generation requests per UTC day for coin descriptions |
+| `AI_BUDGET_EMBED` | `500` | Article texts embedded per UTC day |
+| `AI_BUDGET_SEARCH` | `200` | Search texts embedded per UTC day |
+| `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
+| `AI_EMBED_MIN_INTERVAL_MS` | `1000` | Minimum time between two embedding requests; tests/CI: `0` |
+| `NEWS_PROVIDER` | `rss` | `rss` \| `mock`; `mock` in tests/CI; refused when `NODE_ENV=production` |
+| `NEWS_FULLTEXT` | `on` | `on` \| `off` \| `mock`. `off` = article pages are not fetched and stored full text is not served; `mock` (fixture pages) in tests/CI, refused when `NODE_ENV=production` |
 | `JOBS_ENABLED` | `true` | `false` in e2e and CI
 | `ENABLE_TEST_ENDPOINTS` | `false` | `true` only in e2e |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | e2e: `5` |
@@ -340,9 +374,9 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 
 | Page | Desktop (≥ 1024 px) | Mobile (< 1024 px) |
 |---|---|---|
-| Site header (site pages, 72 px) | Logo → `/` · search button (Ctrl+K) · menus Products (2 columns) / Markets (1 column) with mega-menu panels · (spacer) · one language toggle · bell · avatar menu (Account, Settings, Theme, Logout) or Settings icon + Login/Register. No theme toggle (the chart header keeps one) | Menu button opens a drawer; bell + avatar stay |
+| Site header (site pages, 72 px) | Logo → `/` · search button (Ctrl+K) · menus Products (2 columns) / Markets (1 column) / News (1 column, 7d) with mega-menu panels · (spacer) · one language toggle · bell · avatar menu (Account, Settings, Theme, Logout) or Settings icon + Login/Register. No theme toggle (the chart header keeps one) | Menu button opens a drawer; bell + avatar stay |
 | `/chart/:symbol` (former `/trade`, 04-chart.png; chart shell: compact header, pulse bar, 3 columns, bottom panel, status bar with disclaimer) | Compact chart header 44–56 · market pulse bar 32 · 3 columns: **Market list** (default 240 px; search, All/Watchlist tabs, two-line rows 48 px) · **Chart flex** (header with avatar, pair, name, last price 24 px and 24h stats → toolbar 40 px: timeframes, chart type, Indicators, screenshot, maximize → price pane with volume overlay → RSI pane → MACD pane) · **Right panel** (default 320 px) tabs *Watchlist / Alerts*; left and right columns are resizable (left 180–480, right 260–520) and collapsible to a ≤ 24 px rail, state in localStorage `crypto-alert.layout` · status bar 28 (with disclaimer; no site footer) | Bottom tab bar *Markets / Chart / Watchlist / Alerts* (56 px); one panel at a time; chart fills height; no pulse bar, no resize handles |
-| `/symbols/:symbol[/technicals\|/seasonals\|/pairs\|/derivatives]` (Phase 7c, 03-symbol-overview.png; `/coin/:symbol` redirects here) | Breadcrumb · header (avatar + rank badge, name, pair line, large price, 24h change, updated-at, Watchlist / Create alert / Open Supercharts) · tabs Overview / Technicals / Seasonals / Pairs / Derivatives · overview: price \| market-cap chart with range buttons showing %, key stats + project info, technicals gauges, open-interest + liquidation cards, seasonals table, FAQ · right sidebar: watchlist mini list, volume vs 30-day average. News, Community, Ideas, AI sections arrive in 7d/7e/7f (absent, no placeholders) | Single column; tabs scroll inside their bar; sidebar below the main column; tables scroll inside their container |
+| `/symbols/:symbol[/technicals\|/seasonals\|/pairs\|/derivatives\|/news]` (Phase 7c, 03-symbol-overview.png; `/coin/:symbol` redirects here) | Breadcrumb · header (avatar + rank badge, name, pair line, large price, 24h change, updated-at, Watchlist / Create alert / Open Supercharts) · tabs Overview / Technicals / Seasonals / Pairs / Derivatives / News (7d) · overview: price \| market-cap chart with range buttons showing %, key stats + project info, technicals gauges, open-interest + liquidation cards, seasonals table, FAQ · right sidebar: watchlist mini list, volume vs 30-day average. Overview section "Latest news" (3 items, 7d). Community, Ideas, AI sections arrive in 7e/7f (absent, no placeholders) | Single column; tabs scroll inside their bar; sidebar below the main column; tables scroll inside their container |
 | `/alerts` (Phase 6b) | Table of all alerts, Status filter + symbol search, New alert button (AC-ALERT-12); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/notifications` (Phase 6b) | Latest 100 notifications, All/Unread filter, mark all as read (AC-NOTIF-06); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/chart/:symbol` bottom panel (Phase 6b) | Tabs Active alerts / Triggered / Notifications under the chart (AC-ALERT-11); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Not shown |
@@ -352,10 +386,12 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 | `/watchlist` (Phase 7c4, protected) | Table: pair, last price, 24h %, 24h volume (live), star removes; empty state links to `/markets/crypto` | Full width |
 | 404 | Centered message + Home button | same |
 | Site footer (site pages) | Brand column: official title (`footer-title`), course line (`footer-course`), disclaimer (`footer-disclaimer`), data attribution, © year · link columns (`footer-col-*`), every link opens an existing page (docs/design/v2/01-home.png). No close button | Columns stack |
-| `/` home v2 (01-home.png) | Full-screen hero (headline + Open Supercharts / View markets over the NASA Black Marble video; poster only with reduce motion; search stays in the header), Market summary cards with sparklines, total market cap card + Fear & Greed gauge + dominance bar, Movers tabs Gainers / Losers / Trending (AC-SITE-01, AC-OVW-07). News, ideas and community sections come in later phases | Single column |
+| `/` home v2 (01-home.png) | Full-screen hero (headline + Open Supercharts / View markets over the NASA Black Marble video; poster only with reduce motion; search stays in the header), Market summary cards with sparklines, total market cap card + Fear & Greed gauge + dominance bar, Movers tabs Gainers / Losers / Trending (AC-SITE-01, AC-OVW-07), "Latest news" with 6 items below the market summary (7d). Ideas and community sections come in later phases | Single column |
 | `/markets/crypto` (02-markets-crypto.png) | Breadcrumb, "Overview" title with dropdown (Crypto overview / Screener / Heatmap), summary chips, global market cap + volume chart, stablecoin / dominance / derivatives cards, top-10 ranking, gainers / losers, collections, breakdown + Fear & Greed charts, site footer (AC-OVW-01…06). No ideas / news sections yet | Single column |
 | `/screener` (10-screener.png) | Title dropdown (presets), filter chips, 5 tabs, sortable table with sticky Coin column, result count (AC-SCR-01…04). No AI bar yet | Table scrolls inside its container, page does not scroll horizontally |
 | `/heatmap` (11-heatmap.png) | Title, Size / Color / Group dropdowns, legend, squarified treemap of the top 50 coins (AC-HEAT-01…02) | Treemap fills the width |
+| `/news` (Phase 7d) | Title, search box, filters (coin, sentiment, source), text list (source · time, headline, original title in vi, summary with the "AI" label, sentiment text badge in neutral tokens, coin chips), "Load more"; state in the URL. No images, no publisher logos | Single column, filters wrap |
+| `/news/:id` (Phase 7d) | With full text: breadcrumb News › source, headline, original title, source · time · sentiment, AI summary box with key points, coin chips, the article (18 px, line height 1.75, ≤ 45 rem), attribution + secondary link, related news. Without: source summary, AI summary, coin chips, primary "Read the original ↗", related news. `noindex` | Single column |
 | Static pages | Breadcrumb, `h1`, translated body, site footer; `/status` live health (AC-SITE-03) | Single column |
 
 ### 11.2 Color tokens
@@ -431,6 +467,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 
 | ADR-19 | 2026-12-02 · Account email via Brevo HTTPS API, hashed single-use tokens in the URL fragment, soft verification, unverified-account Google link clears the password | Railway blocks SMTP; owner request | Mock provider in tests. Token issuance runs after the response, so forgot-password timing does not depend on account existence |
 | ADR-20 | 2026-12-02 · Rem type scale driven by a root size setting (`html[data-font-size]` 14/16/18/20 px); restrained visual rules (radius 4/6/8, one popover shadow, short purposeful motion); home hero video self-hosted from NASA SVS with a poster-only fallback when reduce motion is on | Owner request ("like the big sites, not like AI-made sites"); text size must be user-adjustable; no runtime call to NASA | reviews/phase-7c4-ui-settings.decision.md; tokens in `shared/theme/tokens.css`; media built by `scripts/build-hero-media.sh` (composition D (owner-approved 2026-12-03, TradingView-like): 1458×820 window centred on the globe (source rows 0–774 + 45 px measured-black padding on top) scaled 1.317× (≤ 1.5×) to 1920×1080, globe radius ≈ 1120 px, arc apex at ≈ 34 % of the height, arc ends ≈ 84 % at the sides; darkened (`eq` brightness −0.03 / saturation 0.85 + mid-tone curve, city lights kept); side fades (smoothstep over the outer 18 % of the width) and a bottom fade (1 − smoothstep from 55 % to 92 % of the height, rows ≥ 92 % pure black) multiplied into the pixels (no CSS overlay); BT.709 limited range, every encode tagged `-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`; hero background token `--color-hero-bg` #000000 (was #02040a, owner-approved) = the dark page black, so the hero melts into the page; budgets: 1920 WebM 5,000,000 B, 1920 MP4 5,500,000 B owner-approved exception, 960 variants 2,000,000 B, poster 250,000 B); guest settings in `crypto-alert.settings.v1` (+ legacy `crypto-alert.locale` / `crypto-alert.theme`) |
+| ADR-21 | 2026-12-03 · LLM via the Gemini REST API behind `LlmProvider`; every AI output computed once and stored by input hash; pgvector embeddings (768-d) in the same Postgres; news = RSS headline + source summary + link, plus the full text fetched once in a job (addendum decision 7d §13, 2026-12-03) | Owner's cost rule: page views must never call the LLM; free-tier quotas; publishers' copyright | No SDK (Node `fetch`). Budgets and throttle in `AiService`; the database server must ship pgvector; a new embedding model means embedding everything again. Details: docs/AI.md, reviews/phase-7d-news-ai.decision.md |
 
 ## 13. Future extensions (NOT to be built now)
 

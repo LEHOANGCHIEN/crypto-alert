@@ -59,6 +59,7 @@ Examples:
 | `SYMBOL_NOT_FOUND` | 404 | Well-formed symbol that is not a TRADING USDT spot pair |
 | `ALERT_NOT_FOUND` | 404 | Alert does not exist **or belongs to another user** |
 | `NOTIFICATION_NOT_FOUND` | 404 | Same rule as above |
+| `NEWS_NOT_FOUND` | 404 | `GET /news/:id` for an article that does not exist (or was deleted by the 180-day retention) — Phase 7d |
 | `EMAIL_TAKEN` | 409 | Register with existing email (case-insensitive) |
 | `PASSWORD_ALREADY_SET` | 409 | `POST /auth/set-password` on an account that already has a password |
 | `PASSWORD_NOT_SET` | 409 | `POST /auth/change-password` on an account without a password (Google-only) |
@@ -212,13 +213,21 @@ type ScreenerRow = { symbol: string; baseAsset: string; name: string|null; coing
 
 type PairTicker = { symbol: string; quoteAsset: string; lastPrice: number; change24hPct: number; quoteVolume: number; quoteVolumeUsdt: number | null };
 type SymbolOverview = Ticker & { name: string|null; rank: number|null; category: string|null; marketCapUsd: number|null; fdvUsd: number|null; circulatingSupply: number|null; maxSupply: number|null; athUsd: number|null; athChangePct: number|null; high52w: number|null; low52w: number|null; openInterestUsd: number|null; fundingRate: number|null; nextFundingTime: number|null /* epoch ms */; hasMarketCapHistory: boolean; volumeTodayQuote: number|null; volumeAvg30dQuote: number|null };
-type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text, English */; descriptionVi: string|null /* plain text, Vietnamese; null when CoinGecko has none (Phase 7c2) */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
+type SymbolProfile = { coingeckoId: string|null; homepageUrl: string|null; sourceCodeUrl: string|null; explorerUrl: string|null; whitepaperUrl: string|null; description: string|null /* plain text, English */; descriptionVi: string|null /* plain text, Vietnamese: CoinGecko's own text, else the stored AI translation of the CURRENT English text, else null (Phase 7d) */; descriptionViSource: 'coingecko'|'ai'|null /* where descriptionVi comes from (Phase 7d) */; hashingAlgorithm: string|null; genesisDate: string|null; updatedAt: string|null };
 type MarketCapPoint = { t: number /* epoch ms */; marketCapUsd: number };
 type TechAction = 'BUY'|'NEUTRAL'|'SELL';
 type TechGroup = { score: number|null /* −1…1: mean of the group's signals; summary = (MA score + oscillator score) / 2 */; rating: TechRating|null; buy: number; neutral: number; sell: number; items: { name: string; params: string; value: number|null; action: TechAction|null }[] };
 type Technicals = { interval: '1h'|'4h'|'1d'|'1w'; summary: TechGroup; movingAverages: TechGroup; oscillators: TechGroup; computedAt: number /* epoch ms */ };
 type Seasonals = { years: { year: number; months: (number|null)[] /* 12, % */; partialMonth: number|null /* 0-based index of the current month, else null */ }[] /* newest first, ≤ 5 */; average: (number|null)[]; positiveShare: (number|null)[] };
 type SymbolDerivatives = { hasPerp: boolean; openInterestUsd: number|null; oiChange30dPct: number|null; fundingRate: number|null; nextFundingTime: number|null; oiHistory: { t: number; value: number }[]; fundingHistory: { t: number; value: number }[]; longShortHistory: { t: number; value: number }[]; liquidations24hHourly: { t: number; longUsd: number; shortUsd: number }[]; liquidations7dDaily: { t: number; longUsd: number; shortUsd: number }[] };
+
+// News (Phase 7d, §3.14)
+type NewsSentiment = 'positive'|'neutral'|'negative';
+type NewsItem = { id: number; source: string /* feed id, e.g. "coindesk" */; sourceName: string; url: string /* the original article */; title: string /* original */; titleVi: string|null; summaryVi: string|null; summaryEn: string|null; sentiment: NewsSentiment|null; coins: { symbol: string /* pair, "BTCUSDT" */; name: string }[]; publishedAt: string /* ISO */ }; // the AI fields (titleVi, summaryVi, summaryEn, sentiment) are null and coins is [] until the article was enriched
+type NewsListItem = NewsItem & { sourceSummary: string /* plain text, ≤ 600 chars, "" when the feed has none */ };
+type NewsList = { items: NewsListItem[]; nextCursor: string|null; searchMode: 'none'|'keyword'|'semantic' };
+type NewsContentStatus = 'pending'|'ok'|'unavailable'|'failed';
+type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsContentStatus; contentHtml: string|null /* sanitized on the server; set only when contentStatus is 'ok' */; keyPoints: { vi: string[]; en: string[] } /* 3–5 each, [] when the AI summary was made from the source summary only */; related: NewsItem[] /* ≤ 5 */ };
 
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
@@ -234,6 +243,8 @@ type Health = {
     derivatives: SourceStatus;
     sentiment: SourceStatus;
     email: { provider: "brevo" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7c3
+    news: SourceStatus & { content: { pending: number; ok: number; unavailable: number; failed: number } };        // Phase 7d: the RSS ingest; lastErrorCode = "<feed>:<code>", e.g. "decrypt:HTTP_503"; content = stored articles per full-text status (zeros when the db is down)
+    llm: { provider: "gemini" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7d: sums of the four AI budgets (AI.md)
   };
   version: string;
   time: string;                // ISO, server now
@@ -342,7 +353,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
-### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`); otherwise routes do not exist → `NOT_FOUND`)
+### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`, `LLM_PROVIDER`, `NEWS_PROVIDER`, `NEWS_FULLTEXT`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
@@ -352,7 +363,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 | `POST /test/market/disconnect` | `{ durationMs?: number }` (default 3000) | `{ ok: true }` | Mock goes `reconnecting` for `durationMs`, then `connected` and resumes |
 | `GET /test/market/stats` | — | `{ upstreamStreams: string[], restCalls: { symbols: number, tickers: number, klines: { symbol: string, interval: Interval, limit: number }[] } }` | Inspect subscriptions (e.g. `["!miniTicker@arr","ethusdt@kline_15m"]`, sorted) and provider REST calls since last reset. Note: unsubscribe happens 5 s after a room empties. |
 | `POST /test/worker/reload` | — | `{ activeAlerts: number }` | Clear AlertWorker memory and reload ACTIVE alerts from DB (simulates restart) |
-| `POST /test/sources/state` | `{ source: 'catalog' \| 'derivatives' \| 'sentiment', failing: boolean, clearCache?: boolean }` | `{ ok: true }` | The mock provider of that source throws `HTTP_503` while `failing` is true; `clearCache` deletes that source's cached rows / memory |
+| `POST /test/sources/state` | `{ source: 'catalog' \| 'derivatives' \| 'sentiment' \| 'news', failing: boolean, clearCache?: boolean }` | `{ ok: true }` | The mock provider of that source throws `HTTP_503` while `failing` is true; `clearCache` deletes that source's cached rows / memory |
 | `POST /test/jobs/run` | `{ job: string }` (names in DATA-SOURCES.md) | `{ ok: true, status: SourceStatus }` | Runs one job now and awaits it; `status` = status of that job's source afterwards |
 | `POST /test/market/liquidation` | `{ symbol: string, side: 'BUY' \| 'SELL', usd: number }` | `{ ok: true }` | Pushes one mock futures force order (a SELL order = a long liquidated) |
 
@@ -374,7 +385,19 @@ Mock account email (Phase 7c3, §3.1.2):
 | `POST /test/email/expire-tokens` | `{ email: string }` | `{ ok: true }` | Sets `expires_at` of that user's tokens to the past |
 | `POST /test/email/reset-limits` | — | `{ ok: true }` | Clears the 60 s per-address / per-user send windows and the `email` rate-limit bucket (not tokens, not the outbox) so a test never has to wait |
 
-`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols.
+Mock AI and mock news feeds (Phase 7d, AI.md):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `GET /test/ai/calls` | — | `{ counts: { 'news-enrich': number, 'coin-translate': number, embed: number }, payloads: { task, input }[] }` | Generation counts are **requests**, `embed` counts **texts** (documents and search queries); `payloads` = the last 50 requests exactly as the provider received them |
+| `POST /test/ai/enabled` | `{ enabled: boolean }` | `{ ok: true }` | `false` = behaves like `LLM_PROVIDER=off` |
+| `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML |
+| `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:embed' \| 'llm:search', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset |
+| `POST /test/news/feed` | `{ source: string, items: { title: string, link: string, description?: string, content?: string, publishedAt?: string \| null }[], error?: string \| null }` | `{ ok: true }` | Replaces the items of that mock feed (`content` = HTML of `content:encoded`); `error` (e.g. `HTTP_503`) makes that one feed fail |
+| `GET /test/news/content-calls` | — | `{ urls: string[] }` | Every article page the mock page provider was asked for since the last reset. A URL without a page fixture answers like a blocked page (`HTTP_403`) |
+| `POST /test/catalog/profile-description` | `{ coingeckoId: string, description: string \| null }` | `{ ok: true }` | Changes the stored English description of one coin profile |
+
+`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
 
@@ -420,6 +443,28 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | `GET /symbols/:symbol/seasonals` | — | **200** `Seasonals` (month return in %, = last daily close of the month / last daily close of the previous month − 1, UTC months; first listed month from its first open; the month in progress is flagged in `partialMonth` and left out of `average` / `positiveShare`; cached 1 h) | `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
 | `GET /symbols/:symbol/derivatives` | — | **200** `SymbolDerivatives` (`hasPerp=false` → everything else `null`/empty) | `SYMBOL_NOT_FOUND` |
 | `GET /symbols/:symbol/pairs` | — | **200** `PairTicker[]` — every TRADING spot pair with the same base asset, sorted by `quoteVolumeUsdt` desc (null last); `quoteVolumeUsdt` = own volume for USDT quote, else volume × last price of the `<QUOTE>USDT` pair, `null` when no such pair | `SYMBOL_NOT_FOUND` |
+
+### 3.14 News — `/api/v1/news` (public, Phase 7d)
+
+Reads the DB only: no handler fetches a feed or an article page, and no handler calls the LLM except the semantic search below.
+
+| Method & path | Query | Success | Errors |
+|---|---|---|---|
+| `GET /news` | `cursor?` (opaque, from `nextCursor`), `limit` int 1–50 (default 20), `coin?` (pair symbol), `sentiment?` = `positive` \| `neutral` \| `negative`, `source?` (id of `GET /news/sources`), `q?` (2–200 chars, trimmed) | **200** `NewsList`, newest first (semantic search: most similar first) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `RATE_LIMITED` (search of a logged-in user only) |
+| `GET /news/sources` | — | **200** `{ id: string, name: string }[]` in the fixed feed order | — |
+| `GET /news/:id` | — | **200** `NewsArticle` | `NEWS_NOT_FOUND` |
+
+| Topic | Rule |
+|---|---|
+| Access token | Optional: no `Authorization` header = guest; an invalid or expired token answers `UNAUTHENTICATED` / `TOKEN_EXPIRED` as everywhere (the client refreshes and retries) |
+| `searchMode` | `none` without `q`; with `q`: `keyword` for guests, when AI is off, when the `llm:search` budget is used up or the provider fails; else `semantic` |
+| Keyword | Every word of `q` must occur (case-insensitive, `%` and `_` literal) in the title, the Vietnamese title, the source summary or an AI summary; newest first |
+| Semantic | The trimmed, lower-cased query is embedded **once** and kept in `ai_query_cache` for 30 days; a cached query costs no provider call. Cosine order over the stored embeddings, at most the 50 nearest articles, filters applied |
+| Rate limit | Own bucket `ai-search`: 20 searches per minute per logged-in user (`RATE_LIMITED` + `Retry-After`); requests without `q` and guests are not counted |
+| `coin` | Unknown pair → `SYMBOL_NOT_FOUND`; a valid pair without a CoinGecko coin → empty list |
+| `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR`. Semantic pages use a position in the ranked result. A list keeps the `searchMode` of its first page; if AI goes off between two semantic pages, the next page is empty with `nextCursor: null` |
+| `contentStatus`, `contentHtml` | The full text is stored by the jobs `news-ingest` / `news-content` (DATA-SOURCES.md §3e), already sanitized. `pending` = not tried yet, `failed` = one network failure, tried once more, `unavailable` = final. With `NEWS_FULLTEXT=off` a stored text is not served: `contentHtml` is `null` and `ok` becomes `unavailable` |
+| `related` | ≤ 5 nearest articles by the **stored** embeddings, without the article itself and without copies (same normalised title); `[]` until the article is embedded |
 
 ## 4. Socket.IO
 
@@ -478,5 +523,7 @@ Missed notifications: on every socket `connect` (first connect and every reconne
 | `market:status` | `market.status.connected` / `market.status.reconnecting` |
 | `SOURCE_UNAVAILABLE` | `errors.SOURCE_UNAVAILABLE` (sections use the translated "Temporarily unavailable" state, `data-testid="source-unavailable"`) |
 | `/forgot-password`, `/reset-password`, `/verify-email` errors (Phase 7c3) | `errors.EMAIL_TOKEN_INVALID`, `errors.EMAIL_ALREADY_VERIFIED`, `errors.EMAIL_UNAVAILABLE`, `errors.RATE_LIMITED` |
+| `/news/:id` with `NEWS_NOT_FOUND` (Phase 7d) | the translated 404 page; elsewhere `errors.NEWS_NOT_FOUND` |
+| `NewsSentiment` | `news.sentiment.positive` / `.neutral` / `.negative` |
 | `SourceStatus.status` | `sources.status.ok` / `.stale` / `.unavailable` / `.unconfigured` / `.budget_exhausted` |
 | `FearGreedClass`, `TechRating` | `sentiment.class.<CLASS>`, `screener.rating.<RATING>` |

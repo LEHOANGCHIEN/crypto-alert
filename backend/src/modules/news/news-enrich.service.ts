@@ -1,0 +1,132 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { aiFailure, AiService } from '../ai/ai.service';
+import { CatalogService } from '../catalog/catalog.service';
+import { SourceError } from '../sources/source.types';
+import { aiText } from './article-html';
+import { NewsContentService } from './news-content.service';
+import { NewsEnrichAnswer, newsEnrichRequest, validCards, type EnrichInput, type NewsCard } from './news-enrich.prompt';
+
+export const ENRICH_PER_RUN = 20;
+export const ENRICH_BATCH = 5;
+export const ENRICH_MAX_ATTEMPTS = 3;
+/** An article waits this long for its full text before the publisher's summary is used. */
+export const FULL_TEXT_WAIT_MS = 30 * 60_000;
+
+export type EnrichRun = { enriched: number; failed: number; requests: number; stoppedBy: string | null };
+type Due = { id: number; title: string; sourceSummary: string; contentHtml: string | null; contentHash: string; aiInputHash: string | null; aiAttempts: number };
+
+const inputOf = (a: Due): EnrichInput => (a.contentHtml === null ? { id: a.id, title: a.title, summary: a.sourceSummary } : { id: a.id, title: a.title, text: aiText(a.contentHtml) });
+/** The article as it was when it was sent: nothing is written once the text the AI read has changed. */
+const unchanged = (a: Due) => (a.aiInputHash === null ? { id: a.id, aiInputHash: null, contentHash: a.contentHash } : { id: a.id, aiInputHash: a.aiInputHash });
+
+/** New articles share requests of five; one that already failed is sent alone, so a bad article cannot fail its neighbours again. */
+export function enrichBatches<T extends { aiAttempts: number }>(due: T[]): T[][] {
+  const fresh = due.filter((a) => a.aiAttempts === 0);
+  const batches: T[][] = [];
+  for (let i = 0; i < fresh.length; i += ENRICH_BATCH) batches.push(fresh.slice(i, i + ENRICH_BATCH));
+  return [...batches, ...due.filter((a) => a.aiAttempts > 0).map((a) => [a])];
+}
+
+/** Ticker or CoinGecko id (any case) → CoinGecko id, only for coins with a Binance USDT pair. A ticker wins over an id. */
+export function coinIndex(coins: Iterable<{ coingeckoId: string; symbol: string; marketCapRank: number | null }>): Map<string, string> {
+  const ranked = [...coins].sort((a, b) => (b.marketCapRank ?? Infinity) - (a.marketCapRank ?? Infinity)); // best rank last = it wins a shared ticker
+  return new Map([...ranked.map((c) => [c.coingeckoId.toLowerCase(), c.coingeckoId] as const), ...ranked.map((c) => [c.symbol.toLowerCase(), c.coingeckoId] as const)]);
+}
+
+/** Vietnamese title, vi/en summary, key points, sentiment and coins of every article, produced once per text (docs/AI.md §4). */
+@Injectable()
+export class NewsEnrichService {
+  private readonly log = new Logger('NewsEnrich');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ai: AiService,
+    private readonly catalog: CatalogService,
+    private readonly content: NewsContentService,
+  ) {}
+
+  /** Newest first: waiting articles, and finished ones whose text no longer has the hash the result was made from. Not while the full text is still on its way. */
+  due(limit: number): Promise<Due[]> {
+    const ready = this.content.isEnabled() ? Prisma.sql`AND (content_status IN ('OK', 'UNAVAILABLE') OR fetched_at < ${new Date(Date.now() - FULL_TEXT_WAIT_MS)})` : Prisma.empty;
+    return this.prisma.$queryRaw<Due[]>(Prisma.sql`
+      SELECT id, title, source_summary AS "sourceSummary", content_html AS "contentHtml", content_hash AS "contentHash", ai_input_hash AS "aiInputHash", ai_attempts::int AS "aiAttempts"
+      FROM news_articles
+      WHERE ai_attempts < ${ENRICH_MAX_ATTEMPTS} AND (ai_status = 'PENDING' OR (ai_status = 'DONE' AND ai_content_hash IS DISTINCT FROM COALESCE(ai_input_hash, content_hash))) ${ready}
+      ORDER BY published_at DESC, id DESC
+      LIMIT ${limit}`);
+  }
+
+  async hasWork(): Promise<boolean> {
+    return this.ai.isEnabled() && (await this.due(1)).length > 0;
+  }
+
+  /** Job `ai-news-enrich`. An outage or a used-up budget ends the run and costs no article an attempt. */
+  async run(): Promise<EnrichRun> {
+    const result: EnrichRun = { enriched: 0, failed: 0, requests: 0, stoppedBy: null };
+    if (!this.ai.isEnabled()) return result;
+    const batches = enrichBatches(await this.due(ENRICH_PER_RUN));
+    if (batches.length === 0) return result;
+    const coins = coinIndex((await this.catalog.byBinanceSymbol()).values());
+    for (const batch of batches) {
+      const sent = batch.map(inputOf);
+      try {
+        const answer = await this.ai.generate(newsEnrichRequest(sent), NewsEnrichAnswer);
+        result.requests += 1;
+        const cards = validCards(answer.items, sent);
+        for (const article of batch) {
+          const card = cards.get(article.id);
+          if (card) await this.save(article, card, coins);
+          else await this.countFailure(article);
+          result[card ? 'enriched' : 'failed'] += 1;
+        }
+      } catch (e) {
+        if (!(e instanceof SourceError)) throw e; // a database error is not an attempt
+        const failure = aiFailure(e);
+        if (failure.kind === 'stop') {
+          result.stoppedBy = failure.code;
+          break;
+        }
+        result.requests += 1;
+        for (const article of batch) await this.countFailure(article);
+        result.failed += batch.length;
+      }
+    }
+    this.log.log(JSON.stringify(result));
+    return result;
+  }
+
+  private async save(article: Due, card: NewsCard, coins: Map<string, string>): Promise<void> {
+    const ids = [...new Set(card.coins.flatMap((c) => coins.get(c.trim().toLowerCase()) ?? []))];
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.newsArticle.updateMany({
+        where: unchanged(article),
+        data: {
+          aiStatus: 'DONE',
+          aiAttempts: article.aiAttempts + 1,
+          aiContentHash: article.aiInputHash ?? article.contentHash,
+          titleVi: card.titleVi,
+          summaryVi: card.summaryVi,
+          summaryEn: card.summaryEn,
+          keyPointsVi: card.keyPointsVi,
+          keyPointsEn: card.keyPointsEn,
+          sentiment: card.sentiment,
+          aiModel: this.ai.model,
+          aiAt: new Date(),
+        },
+      });
+      if (count === 0) return;
+      await tx.newsArticleCoin.deleteMany({ where: { articleId: article.id } });
+      await tx.newsArticleCoin.createMany({ data: ids.map((coingeckoId) => ({ articleId: article.id, coingeckoId })) });
+    });
+  }
+
+  private async countFailure(article: Due): Promise<void> {
+    const aiAttempts = article.aiAttempts + 1;
+    await this.prisma.newsArticle.updateMany({
+      where: unchanged(article),
+      data: { aiAttempts, aiStatus: aiAttempts >= ENRICH_MAX_ATTEMPTS ? 'FAILED' : 'PENDING' },
+    });
+  }
+}

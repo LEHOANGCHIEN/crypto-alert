@@ -238,28 +238,30 @@ enum TechRating {
 }
 
 model CoinCatalog {
-  coingeckoId       String               @id @map("coingecko_id") @db.VarChar(100)
-  symbol            String               @db.VarChar(30)
-  name              String               @db.VarChar(100)
-  binanceSymbol     String?              @unique @map("binance_symbol") @db.VarChar(20)
-  marketCapRank     Int?                 @map("market_cap_rank")
-  priceUsd          Decimal?             @map("price_usd") @db.Decimal(38, 12)
-  marketCapUsd      Decimal?             @map("market_cap_usd") @db.Decimal(38, 12)
-  fdvUsd            Decimal?             @map("fdv_usd") @db.Decimal(38, 12)
-  volume24hUsd      Decimal?             @map("volume_24h_usd") @db.Decimal(38, 12)
-  circulatingSupply Decimal?             @map("circulating_supply") @db.Decimal(38, 12)
-  totalSupply       Decimal?             @map("total_supply") @db.Decimal(38, 12)
-  maxSupply         Decimal?             @map("max_supply") @db.Decimal(38, 12)
-  athUsd            Decimal?             @map("ath_usd") @db.Decimal(38, 12)
-  change24hPct      Float?               @map("change_24h_pct") @db.DoublePrecision
-  change7dPct       Float?               @map("change_7d_pct") @db.DoublePrecision
-  change30dPct      Float?               @map("change_30d_pct") @db.DoublePrecision
-  change1yPct       Float?               @map("change_1y_pct") @db.DoublePrecision
-  sparkline7d       Json                 @default("[]") @map("sparkline_7d") @db.JsonB
-  categories        String[]             @default([])
-  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  coingeckoId       String                      @id @map("coingecko_id") @db.VarChar(100)
+  symbol            String                      @db.VarChar(30)
+  name              String                      @db.VarChar(100)
+  binanceSymbol     String?                     @unique @map("binance_symbol") @db.VarChar(20)
+  marketCapRank     Int?                        @map("market_cap_rank")
+  priceUsd          Decimal?                    @map("price_usd") @db.Decimal(38, 12)
+  marketCapUsd      Decimal?                    @map("market_cap_usd") @db.Decimal(38, 12)
+  fdvUsd            Decimal?                    @map("fdv_usd") @db.Decimal(38, 12)
+  volume24hUsd      Decimal?                    @map("volume_24h_usd") @db.Decimal(38, 12)
+  circulatingSupply Decimal?                    @map("circulating_supply") @db.Decimal(38, 12)
+  totalSupply       Decimal?                    @map("total_supply") @db.Decimal(38, 12)
+  maxSupply         Decimal?                    @map("max_supply") @db.Decimal(38, 12)
+  athUsd            Decimal?                    @map("ath_usd") @db.Decimal(38, 12)
+  change24hPct      Float?                      @map("change_24h_pct") @db.DoublePrecision
+  change7dPct       Float?                      @map("change_7d_pct") @db.DoublePrecision
+  change30dPct      Float?                      @map("change_30d_pct") @db.DoublePrecision
+  change1yPct       Float?                      @map("change_1y_pct") @db.DoublePrecision
+  sparkline7d       Json                        @default("[]") @map("sparkline_7d") @db.JsonB
+  categories        String[]                    @default([])
+  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
   profile           CoinProfile?
   marketCaps        CoinMarketCapDaily[]
+  translation       CoinDescriptionTranslation?
+  news              NewsArticleCoin[]
 
   @@index([marketCapRank])
   @@map("coin_catalog")
@@ -358,4 +360,97 @@ model SourceCallCounter {
 
   @@id([source, day])
   @@map("source_call_counters")
+}
+
+enum NewsAiStatus {
+  PENDING
+  DONE
+  FAILED
+  SKIPPED
+
+  @@map("news_ai_status")
+}
+
+enum NewsSentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+
+  @@map("news_sentiment")
+}
+
+enum NewsContentStatus {
+  PENDING
+  OK
+  UNAVAILABLE
+  FAILED
+
+  @@map("news_content_status")
+}
+
+model CoinDescriptionTranslation {
+  coingeckoId  String      @id @map("coingecko_id") @db.VarChar(100)
+  sourceHash   String      @map("source_hash") @db.Char(64)
+  text         String
+  model        String      @db.VarChar(100)
+  attempts     Int         @default(0) @db.SmallInt
+  lastError    String?     @map("last_error") @db.VarChar(40)
+  translatedAt DateTime?   @map("translated_at") @db.Timestamptz(3)
+  coin         CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
+
+  @@map("coin_description_translations")
+}
+
+model NewsArticle {
+  id               Int                         @id @default(autoincrement())
+  source           String                      @db.VarChar(40)
+  url              String                      @unique @db.VarChar(1000)
+  title            String                      @db.VarChar(300)
+  titleNormHash    String                      @map("title_norm_hash") @db.Char(64)
+  sourceSummary    String                      @map("source_summary")
+  publishedAt      DateTime                    @map("published_at") @db.Timestamptz(3)
+  fetchedAt        DateTime                    @map("fetched_at") @db.Timestamptz(3)
+  contentHash      String                      @map("content_hash") @db.Char(64)
+  aiStatus         NewsAiStatus                @default(PENDING) @map("ai_status")
+  aiAttempts       Int                         @default(0) @map("ai_attempts") @db.SmallInt
+  aiInputHash      String?                     @map("ai_input_hash") @db.Char(64)
+  aiContentHash    String?                     @map("ai_content_hash") @db.Char(64)
+  titleVi          String?                     @map("title_vi") @db.VarChar(400)
+  summaryVi        String?                     @map("summary_vi")
+  summaryEn        String?                     @map("summary_en")
+  keyPointsVi      String[]                    @default([]) @map("key_points_vi")
+  keyPointsEn      String[]                    @default([]) @map("key_points_en")
+  sentiment        NewsSentiment?
+  aiModel          String?                     @map("ai_model") @db.VarChar(100)
+  aiAt             DateTime?                   @map("ai_at") @db.Timestamptz(3)
+  embedding        Unsupported("vector(768)")?
+  embeddingHash    String?                     @map("embedding_hash") @db.Char(64)
+  contentHtml      String?                     @map("content_html")
+  contentStatus    NewsContentStatus           @default(PENDING) @map("content_status")
+  contentAttempts  Int                         @default(0) @map("content_attempts") @db.SmallInt
+  contentFetchedAt DateTime?                   @map("content_fetched_at") @db.Timestamptz(3)
+  coins            NewsArticleCoin[]
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([titleNormHash, publishedAt])
+  @@map("news_articles")
+}
+
+model NewsArticleCoin {
+  articleId   Int         @map("article_id")
+  coingeckoId String      @map("coingecko_id") @db.VarChar(100)
+  article     NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  coin        CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
+
+  @@id([articleId, coingeckoId])
+  @@index([coingeckoId])
+  @@map("news_article_coins")
+}
+
+model AiQueryCache {
+  queryHash String                     @id @map("query_hash") @db.Char(64)
+  embedding Unsupported("vector(768)")
+  createdAt DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("ai_query_cache")
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickDescription } from './description';
+import { descriptionLabelKey, pickDescription } from './description';
 
 const both = { description: 'English text', descriptionVi: 'Văn bản tiếng Việt' };
 const englishOnly = { description: 'English text', descriptionVi: null };
@@ -21,5 +21,15 @@ describe('pickDescription', () => {
     expect(pickDescription({ description: null, descriptionVi: null }, 'vi')).toBeNull();
     expect(pickDescription({ description: null, descriptionVi: 'Chỉ tiếng Việt' }, 'en')).toBeNull();
     expect(pickDescription({ description: null, descriptionVi: 'Chỉ tiếng Việt' }, 'vi')).toEqual({ text: 'Chỉ tiếng Việt', original: false });
+  });
+  it('an AI translation is flagged in the Vietnamese UI only; each case has its own label', () => {
+    const ai = { ...both, descriptionViSource: 'ai' as const };
+    expect(pickDescription(ai, 'vi')).toEqual({ text: 'Văn bản tiếng Việt', original: false, ai: true });
+    expect(pickDescription(ai, 'en')).toEqual({ text: 'English text', original: false });
+    expect(descriptionLabelKey(pickDescription(ai, 'vi'))).toBe('symbol.project.autoTranslated');
+    expect(descriptionLabelKey(pickDescription({ ...both, descriptionViSource: 'coingecko' }, 'vi'))).toBeNull();
+    expect(descriptionLabelKey(pickDescription(englishOnly, 'vi'))).toBe('symbol.project.originalEnglish');
+    expect(descriptionLabelKey(pickDescription(englishOnly, 'en'))).toBeNull();
+    expect(descriptionLabelKey(null)).toBeNull();
   });
 });

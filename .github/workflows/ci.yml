@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -43,6 +43,12 @@ jobs:
       EMAIL_PROVIDER: mock
       APP_PUBLIC_URL: http://localhost:3100
       EMAIL_RATE_LIMIT_PER_MINUTE: '5'
+      # Phase 7d: CI never calls Gemini or a news feed (mock providers, no throttle between mock calls).
+      LLM_PROVIDER: mock
+      NEWS_PROVIDER: mock
+      NEWS_FULLTEXT: mock
+      AI_MIN_INTERVAL_MS: '0'
+      AI_EMBED_MIN_INTERVAL_MS: '0'
     steps:
       - uses: actions/checkout@v4
 

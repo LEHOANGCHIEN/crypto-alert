@@ -1,6 +1,6 @@
 # DATABASE — Crypto Alert
 
-> PostgreSQL 16 + Prisma. The Prisma schema in §3 is **authoritative**: copy it verbatim into `backend/prisma/schema.prisma` in Phase 0. JSON field names in `API.md` are the camelCase Prisma field names below.
+> PostgreSQL 16 with the **pgvector** extension (Phase 7d; image `pgvector/pgvector:pg16` locally and in CI) + Prisma. The Prisma schema in §3 is **authoritative**: copy it verbatim into `backend/prisma/schema.prisma` in Phase 0. JSON field names in `API.md` are the camelCase Prisma field names below.
 
 ## 1. Conventions
 
@@ -187,7 +187,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 ### source_call_counters (Phase 7b — daily CoinGecko budget guard)
 | Column | Type | Constraints |
 |---|---|---|
-| source | varchar(30) | PK part (`coingecko`; also `coingecko:coin-profiles`, the daily cap of the coin-profiles job; `email`, the daily account-email budget of Phase 7c3) |
+| source | varchar(30) | PK part (`coingecko`; also `coingecko:coin-profiles`, the daily cap of the coin-profiles job; `email`, the daily account-email budget of Phase 7c3; `llm:news-enrich`, `llm:coin-translate` (requests) and `llm:embed`, `llm:search` (texts embedded), the AI budgets of Phase 7d) |
 | day | date | PK part (UTC) |
 | calls | integer | NOT NULL, default 0 |
 
@@ -219,6 +219,61 @@ Seed: no change (no sample data in the real market-data tables).
 | open_interest_usd | decimal(38,12) | NULL |
 | funding_rate_avg | double precision | NULL (daily mean of the funding rates) |
 | long_short_ratio | double precision | NULL (global account ratio, period 1d) |
+
+### coin_description_translations (Phase 7d — one AI translation per English text, job `ai-coin-translate`)
+| Column | Type | Constraints |
+|---|---|---|
+| coingecko_id | varchar(100) | PK, FK → coin_catalog ON DELETE CASCADE |
+| source_hash | char(64) | NOT NULL (SHA-256 hex of the exact `coin_profiles.description` that was sent) |
+| text | text | NOT NULL (`''` while no attempt succeeded) |
+| model | varchar(100) | NOT NULL |
+| attempts | smallint | NOT NULL, default 0 (per `source_hash`, ≤ 3) |
+| last_error | varchar(40) | NULL |
+| translated_at | timestamptz(3) | NULL until the translation succeeded |
+
+### news_articles (Phase 7d — headline, plain-text source summary, link and, since decision 7d §13, the sanitized full text)
+| Column | Type | Constraints |
+|---|---|---|
+| id | integer | PK, autoincrement |
+| source | varchar(40) | NOT NULL (feed id, DATA-SOURCES.md §3e) |
+| url | varchar(1000) | NOT NULL, UNIQUE (canonical) |
+| title | varchar(300) | NOT NULL |
+| title_norm_hash | char(64) | NOT NULL, INDEX with `published_at` |
+| source_summary | text | NOT NULL (≤ 600 chars, may be `''`) |
+| published_at | timestamptz(3) | NOT NULL, INDEX desc |
+| fetched_at | timestamptz(3) | NOT NULL |
+| content_hash | char(64) | NOT NULL (SHA-256 of title + `\n` + source_summary) |
+| ai_status | news_ai_status (`PENDING`,`DONE`,`FAILED`,`SKIPPED`) | NOT NULL, default `PENDING` |
+| ai_attempts | smallint | NOT NULL, default 0 (≤ 3) |
+| ai_input_hash | char(64) | NULL = the AI works with title + source summary (`content_hash`); with full text SHA-256 of title + `\n` + its first 6000 characters |
+| ai_content_hash | char(64) | NULL (the `ai_input_hash`, or `content_hash` when that is NULL, the AI text was made from) |
+| title_vi | varchar(400) | NULL |
+| summary_vi, summary_en | text | NULL |
+| key_points_vi, key_points_en | text[] | default `{}` (3–5 each when the AI text was made from the full text) |
+| sentiment | news_sentiment (`POSITIVE`,`NEUTRAL`,`NEGATIVE`) | NULL |
+| ai_model | varchar(100) | NULL |
+| ai_at | timestamptz(3) | NULL |
+| embedding | vector(768) | NULL, partial HNSW index `vector_cosine_ops` |
+| embedding_hash | char(64) | NULL (the `content_hash` that was embedded) |
+| content_html | text | NULL (sanitized HTML, only when `content_status` = `OK`) |
+| content_status | news_content_status (`PENDING`,`OK`,`UNAVAILABLE`,`FAILED`) | NOT NULL, default `PENDING` |
+| content_attempts | smallint | NOT NULL, default 0 (page requests, ≤ 2; 0 when the text came with the feed) |
+| content_fetched_at | timestamptz(3) | NULL until the first attempt |
+
+### news_article_coins (Phase 7d)
+| Column | Type | Constraints |
+|---|---|---|
+| article_id | integer | PK part, FK → news_articles ON DELETE CASCADE |
+| coingecko_id | varchar(100) | PK part, FK → coin_catalog ON DELETE CASCADE, INDEX |
+
+### ai_query_cache (Phase 7d — one row per distinct search text, rows older than 30 days are deleted daily)
+| Column | Type | Constraints |
+|---|---|---|
+| query_hash | char(64) | PK (SHA-256 of the trimmed, lower-cased query; the text itself and the user are not stored) |
+| embedding | vector(768) | NOT NULL |
+| created_at | timestamptz(3) | NOT NULL, default now() |
+
+Seed: no news rows.
 
 ## 3. Prisma schema (authoritative)
 
@@ -485,8 +540,10 @@ model CoinCatalog {
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([marketCapRank])
-  profile    CoinProfile?
-  marketCaps CoinMarketCapDaily[]
+  profile     CoinProfile?
+  marketCaps  CoinMarketCapDaily[]
+  translation CoinDescriptionTranslation?
+  news        NewsArticleCoin[]
 
   @@map("coin_catalog")
 }
@@ -585,6 +642,99 @@ model SourceCallCounter {
   @@id([source, day])
   @@map("source_call_counters")
 }
+
+enum NewsAiStatus {
+  PENDING
+  DONE
+  FAILED
+  SKIPPED
+
+  @@map("news_ai_status")
+}
+
+enum NewsSentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+
+  @@map("news_sentiment")
+}
+
+enum NewsContentStatus {
+  PENDING
+  OK
+  UNAVAILABLE
+  FAILED
+
+  @@map("news_content_status")
+}
+
+model CoinDescriptionTranslation {
+  coingeckoId  String      @id @map("coingecko_id") @db.VarChar(100)
+  sourceHash   String      @map("source_hash") @db.Char(64)
+  text         String
+  model        String      @db.VarChar(100)
+  attempts     Int         @default(0) @db.SmallInt
+  lastError    String?     @map("last_error") @db.VarChar(40)
+  translatedAt DateTime?   @map("translated_at") @db.Timestamptz(3)
+  coin         CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
+
+  @@map("coin_description_translations")
+}
+
+model NewsArticle {
+  id               Int                         @id @default(autoincrement())
+  source           String                      @db.VarChar(40)
+  url              String                      @unique @db.VarChar(1000)
+  title            String                      @db.VarChar(300)
+  titleNormHash    String                      @map("title_norm_hash") @db.Char(64)
+  sourceSummary    String                      @map("source_summary")
+  publishedAt      DateTime                    @map("published_at") @db.Timestamptz(3)
+  fetchedAt        DateTime                    @map("fetched_at") @db.Timestamptz(3)
+  contentHash      String                      @map("content_hash") @db.Char(64)
+  aiStatus         NewsAiStatus                @default(PENDING) @map("ai_status")
+  aiAttempts       Int                         @default(0) @map("ai_attempts") @db.SmallInt
+  aiInputHash      String?                     @map("ai_input_hash") @db.Char(64)
+  aiContentHash    String?                     @map("ai_content_hash") @db.Char(64)
+  titleVi          String?                     @map("title_vi") @db.VarChar(400)
+  summaryVi        String?                     @map("summary_vi")
+  summaryEn        String?                     @map("summary_en")
+  keyPointsVi      String[]                    @default([]) @map("key_points_vi")
+  keyPointsEn      String[]                    @default([]) @map("key_points_en")
+  sentiment        NewsSentiment?
+  aiModel          String?                     @map("ai_model") @db.VarChar(100)
+  aiAt             DateTime?                   @map("ai_at") @db.Timestamptz(3)
+  embedding        Unsupported("vector(768)")?
+  embeddingHash    String?                     @map("embedding_hash") @db.Char(64)
+  contentHtml      String?                     @map("content_html")
+  contentStatus    NewsContentStatus           @default(PENDING) @map("content_status")
+  contentAttempts  Int                         @default(0) @map("content_attempts") @db.SmallInt
+  contentFetchedAt DateTime?                   @map("content_fetched_at") @db.Timestamptz(3)
+  coins            NewsArticleCoin[]
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([titleNormHash, publishedAt])
+  @@map("news_articles")
+}
+
+model NewsArticleCoin {
+  articleId   Int         @map("article_id")
+  coingeckoId String      @map("coingecko_id") @db.VarChar(100)
+  article     NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  coin        CoinCatalog @relation(fields: [coingeckoId], references: [coingeckoId], onDelete: Cascade)
+
+  @@id([articleId, coingeckoId])
+  @@index([coingeckoId])
+  @@map("news_article_coins")
+}
+
+model AiQueryCache {
+  queryHash String                     @id @map("query_hash") @db.Char(64)
+  embedding Unsupported("vector(768)")
+  createdAt DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("ai_query_cache")
+}
 ```
 
 ### 3.1 Raw SQL appended to the `init` migration
@@ -634,6 +784,19 @@ ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_default_interval_check
 ```
 Existing rows take the column defaults. The seed demo user needs no change (defaults).
 
+### 3.8 Phase 7d migration
+`phase7d_news_ai` (Prisma-generated with `--create-only`, plus two hand-written statements: the first and the last). It needs a PostgreSQL 16 that ships pgvector, so the database server is changed **before** this migration runs (locally `docker compose up -d --force-recreate postgres`, the volume is kept; production: decision 7d §12):
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;                                        -- first statement
+CREATE INDEX "news_articles_embedding_hnsw_idx" ON "news_articles"            -- last statement
+  USING hnsw ("embedding" vector_cosine_ops) WHERE "embedding" IS NOT NULL;
+```
+- Prisma has no vector type and cannot declare an HNSW index: the columns are `Unsupported("vector(768)")` and are read and written only with `$queryRaw` / `$executeRaw` in `modules/news/news-vector.repository.ts` and `modules/ai/query-cache.repository.ts`. The index is **partial** (its condition changes nothing for our queries), because Prisma ignores partial indexes when it compares the schema with the database and therefore never proposes to drop it.
+- Vectors of different embedding models cannot be compared: changing `GEMINI_EMBED_MODEL` needs a migration that clears `embedding`, `embedding_hash` and `ai_query_cache`.
+
+### 3.9 Phase 7d full text migration
+`phase7d_news_fulltext` (Prisma-generated, no hand-written SQL): enum `news_content_status` and the new columns of `news_articles`. Existing articles start as `PENDING`; their AI text stays and is made again once, when their full text arrives.
+
 ## 4. Relations
 
 ```mermaid
@@ -647,9 +810,13 @@ erDiagram
   users ||--o{ notifications : has
   alerts |o--o{ notifications : "source (SET NULL on delete)"
   candles }o..o{ alerts : "no FK (symbol only)"
+  coin_catalog ||--o| coin_profiles : "project info (Phase 7c)"
+  coin_catalog ||--o| coin_description_translations : "AI translation (Phase 7d)"
+  news_articles ||--o{ news_article_coins : "tagged with (Phase 7d)"
+  coin_catalog ||--o{ news_article_coins : ""
 ```
 
-The Phase 7b market-data tables (`coin_catalog`, `market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) have no relations: they are caches keyed by symbol / day.
+The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) and `ai_query_cache` (Phase 7d) have no relations: they are caches keyed by symbol / day / hash.
 
 ## 5. Migration policy
 
@@ -659,7 +826,7 @@ The Phase 7b market-data tables (`coin_catalog`, `market_snapshots`, `fear_greed
 | Every change | Edit `schema.prisma` → `npx prisma migrate dev --name <snake_case_description>` → commit the schema **and** the new `prisma/migrations/<timestamp>_<name>/` folder together. Update this file in the same commit. |
 | Forbidden | `prisma db push` (anywhere), editing or deleting an already-committed migration, manual DDL on the deployed DB. |
 | Local dev DB | `crypto_alert` (docker-compose). `prisma migrate dev` allowed. |
-| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
+| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters, coin_description_translations, news_articles, news_article_coins, ai_query_cache RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
 | Production | `prisma migrate deploy` runs in the start command before the app boots. |
 | Rollback | Never "down" migrate. Fix forward with a new migration. |
 

@@ -33,9 +33,10 @@ export function MenuLink({ item, onNavigate }: { item: MenuItem; onNavigate: () 
 }
 
 /**
- * One top menu ("Products" or "Markets") with a mega-menu panel (AC-UI-09): opens on hover or click, Esc closes,
+ * One top menu ("Products", "Markets" or "News") with a mega-menu panel (AC-UI-09): opens on hover or click, Esc closes,
  * reachable with the keyboard (button + links). The trigger carries `aria-current="page"` inside its section.
- * Products = 2 columns, Markets = 1 column (AC-UI-11).
+ * Products = 2 columns, Markets and News = 1 column (AC-UI-11). The trigger is narrower when the header is (large font sizes
+ * at about 1024 px, AC-SET-02).
  */
 function TopMenu({ section, items, columns }: { section: MenuSection; items: MenuItem[]; columns: 1 | 2 }) {
   const { t } = useTranslation();
@@ -73,7 +74,7 @@ function TopMenu({ section, items, columns }: { section: MenuSection; items: Men
         aria-expanded={open}
         aria-current={inSection ? 'page' : undefined}
         onClick={() => setOpen(true)}
-        className={`h-nav-button rounded-button px-4 text-menu-label hover:bg-surface-2 ${inSection ? 'font-semibold text-text' : 'text-text-muted'}`}
+        className={`h-nav-button rounded-button px-2 text-menu-label @[56rem]:px-4 hover:bg-surface-2 ${inSection ? 'font-semibold text-text' : 'text-text-muted'}`}
       >
         {t(`nav.${section}`)}
       </button>
@@ -92,14 +93,15 @@ function TopMenu({ section, items, columns }: { section: MenuSection; items: Men
   );
 }
 
-/** Desktop top menus: Products (2 columns) and Markets (1 column). */
+/** Desktop top menus: Products (2 columns), Markets and News (1 column). */
 export function MegaMenu() {
   const { t } = useTranslation();
-  const { products, markets } = useMenuItems();
+  const { products, markets, news } = useMenuItems();
   return (
     <nav aria-label={t('nav.main')} data-testid="nav-main" className="flex items-center gap-1">
       <TopMenu section="products" items={products} columns={2} />
       <TopMenu section="markets" items={markets} columns={1} />
+      <TopMenu section="news" items={news} columns={1} />
     </nav>
   );
 }

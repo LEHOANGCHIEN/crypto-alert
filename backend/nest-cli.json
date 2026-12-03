@@ -9,6 +9,10 @@
       {
         "include": "modules/*/providers/mock/fixtures/*.json",
         "outDir": "dist"
+      },
+      {
+        "include": "modules/*/providers/mock/fixtures/pages/*.html",
+        "outDir": "dist"
       }
     ]
   }

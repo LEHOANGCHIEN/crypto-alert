@@ -66,6 +66,19 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('nav-markets-crypto-label')).toHaveText('Tổng quan crypto');
   await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto#overview');
   await page.keyboard.press('Escape');
+  // 7d: the News menu lists the news page, plain and for Bitcoin / Ethereum; each item with icon + label + description.
+  await expect(page.getByTestId('nav-news')).toHaveText('Tin tức');
+  await page.getByTestId('nav-news').click();
+  const newsPanel = page.getByTestId('nav-news-panel');
+  await expect(newsPanel.locator('a')).toHaveCount(3);
+  await expect(newsPanel.locator('a svg')).toHaveCount(3);
+  for (const [id, label, href] of [['latest', 'Tin mới nhất', '/news'], ['bitcoin', 'Tin Bitcoin', '/news?coin=BTCUSDT'], ['ethereum', 'Tin Ethereum', '/news?coin=ETHUSDT']]) {
+    await expect(page.getByTestId(`nav-news-${id}-label`)).toHaveText(label);
+    await expect(page.getByTestId(`nav-news-${id}`)).toHaveAttribute('href', href);
+  }
+  await expect(page.getByTestId('nav-news-latest')).toContainText('Mọi tin, mới nhất trước');
+  await page.keyboard.press('Escape');
+  await expect(newsPanel).toBeHidden();
   await expect(panel).toBeHidden();
   // Keyboard reachable: focus the trigger, Enter opens the panel with focusable links.
   await products.focus();
@@ -130,6 +143,17 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await openProducts(page);
   await expect(page.getByTestId('nav-notifications')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('nav-alerts')).not.toHaveAttribute('aria-current', 'page');
+
+  // 7d: inside the News section the News menu and the matching item are current.
+  await page.goto('/news?coin=BTCUSDT');
+  await expect(page.getByTestId('page-news')).toBeVisible();
+  await expect(page.getByTestId('nav-news')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-products')).not.toHaveAttribute('aria-current', 'page');
+  await page.getByTestId('nav-news').click();
+  await expect(page.getByTestId('nav-news-bitcoin')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-news-latest')).not.toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await openProducts(page);
 
   await page.getByTestId('nav-chart').click();
   await expect(page).toHaveURL(/\/chart\/ETHUSDT$/);

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { sha256 } from '../../common/sha256';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BUDGET_EXHAUSTED } from '../sources/call-budget.service';
 import { PrismaCallCounterStore, type CallCounterStore } from '../sources/call-counter.store';
@@ -33,6 +34,7 @@ export type SymbolProfile = {
   whitepaperUrl: string | null;
   description: string | null;
   descriptionVi: string | null;
+  descriptionViSource: 'coingecko' | 'ai' | null;
   hashingAlgorithm: string | null;
   genesisDate: string | null;
   updatedAt: string | null;
@@ -75,7 +77,7 @@ export class CoinProfileService implements OnModuleInit {
   // ---------------------------------------------------------------- reads
 
   async profile(symbol: string): Promise<SymbolProfile> {
-    const empty: SymbolProfile = { coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null };
+    const empty: SymbolProfile = { coingeckoId: null, homepageUrl: null, sourceCodeUrl: null, explorerUrl: null, whitepaperUrl: null, description: null, descriptionVi: null, descriptionViSource: null, hashingAlgorithm: null, genesisDate: null, updatedAt: null };
     const coin = await this.catalog.coinOf(symbol);
     if (!coin) return empty;
     const p = await this.prisma.coinProfile.findUnique({ where: { coingeckoId: coin.coingeckoId } });
@@ -87,11 +89,19 @@ export class CoinProfileService implements OnModuleInit {
       explorerUrl: p.explorerUrl,
       whitepaperUrl: p.whitepaperUrl,
       description: p.description,
-      descriptionVi: p.descriptionVi,
+      ...(await this.vietnamese(p)),
       hashingAlgorithm: p.hashingAlgorithm,
       genesisDate: p.genesisDate ? p.genesisDate.toISOString().slice(0, 10) : null,
       updatedAt: p.updatedAt.toISOString(),
     };
+  }
+
+  /** CoinGecko's Vietnamese text, else the stored AI translation of exactly the current English text (docs/AI.md §5). DB only. */
+  private async vietnamese(p: { coingeckoId: string; description: string | null; descriptionVi: string | null }): Promise<Pick<SymbolProfile, 'descriptionVi' | 'descriptionViSource'>> {
+    if (p.descriptionVi) return { descriptionVi: p.descriptionVi, descriptionViSource: 'coingecko' };
+    const t = p.description ? await this.prisma.coinDescriptionTranslation.findUnique({ where: { coingeckoId: p.coingeckoId } }) : null;
+    if (!t || t.translatedAt === null || t.sourceHash !== sha256(p.description!)) return { descriptionVi: null, descriptionViSource: null };
+    return { descriptionVi: t.text, descriptionViSource: 'ai' };
   }
 
   /** True when the pair's coin has ≥ 2 stored daily market caps (top-20 coins after the job ran). */

@@ -60,6 +60,9 @@ export const SymbolField = () =>
     Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value)),
   );
 
+export const OptionalSymbolField = () => applyDecorators(IsOptional(), SymbolField());
+export const OptionalTextField = (min: number, max: number) => applyDecorators(IsOptional(), TextField(min, max));
+
 export const RequiredEnum = (values: readonly string[]) =>
   applyDecorators(IsDefined(), IsNotEmpty(), IsString(), IsIn(values as string[], { context: { code: 'INVALID_ENUM' } }));
 

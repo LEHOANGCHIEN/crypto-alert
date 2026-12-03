@@ -7,6 +7,7 @@ test.beforeEach(async ({ request }) => resetApp(request));
 
 const PRODUCTS = ['/chart/BTCUSDT', '/screener', '/heatmap', '/alerts', '/watchlist', '/notifications'];
 const MARKETS = ['/markets/crypto#overview', '/markets/crypto#movers', '/markets/crypto#derivatives', '/markets/crypto#fear-greed'];
+const NEWS = ['/news', '/news?coin=BTCUSDT', '/news?coin=ETHUSDT'];
 
 const hrefs = (panel: ReturnType<Page['getByTestId']>) => panel.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
 /** Number of distinct left edges among the panel's links = number of columns. */
@@ -40,8 +41,17 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await expect(page.getByTestId('nav-markets-derivatives-label')).toHaveText('Phái sinh');
   await expect(page.getByTestId('nav-markets-fear-greed-label')).toHaveText('Sợ hãi & Tham lam');
 
-  // No href appears in both menus.
-  expect(new Set([...PRODUCTS, ...MARKETS]).size).toBe(PRODUCTS.length + MARKETS.length);
+  // News (7d): exactly three items in one column.
+  await page.getByTestId('nav-news').click();
+  const news = page.getByTestId('nav-news-panel');
+  await expect(news).toBeVisible();
+  expect(await hrefs(news)).toEqual(NEWS);
+  expect(await columns(news)).toBe(1);
+
+  // No href appears in two menus.
+  expect(new Set([...PRODUCTS, ...MARKETS, ...NEWS]).size).toBe(PRODUCTS.length + MARKETS.length + NEWS.length);
+  await page.getByTestId('nav-markets').click();
+  await expect(markets).toBeVisible();
 
   // Markets › Derivatives lands on the section, whose top is inside the viewport.
   await page.getByTestId('nav-markets-derivatives').click();
