@@ -23,7 +23,7 @@
 | 7c2 | Google sign-in (+ Vietnamese coin descriptions O1) | `phase-7c2-google-auth` | Sonnet 5.5 + High | v0.7.3.1 | done |
 | 7c3 | Forgot password + email verification (Brevo) | `phase-7c3-email` | Sonnet 5.5 + High | v0.7.3.2 | done |
 | 7c4 | Interface + settings (header, menus, rem type scale, `/settings`, hero video, `/watchlist`) | `phase-7c4-ui-settings` | Sonnet 5.5 + High | v0.7.3.3 | done |
-| 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | — | not started |
+| 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | v0.7.4 | in progress |
 | 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
 | 8 | Release (former Phase 7) | `phase-8-release` | Sonnet 5.5 + Medium | — | not started |
@@ -385,7 +385,21 @@ Merge of each package = docs/PROMPTS.md section e with N=6a / 6b, tag `v0.6.1` /
 ---
 
 ## Phase 7d — News + AI base
-Checklist and ACs: added by reviews/phase-7d-*.decision.md.
+**Settings before starting:** Opus 5.5 + High · Plan mode ON · source of truth: `reviews/phase-7d-news-ai.decision.md` (wins over older docs for this phase; shared rules in `reviews/phase-7a-foundation.decision.md`)
+**ACs:** AC-NEWS-01…05, AC-AI-01…04 (new) · edited: AC-UI-09, AC-SITE-01, AC-COIN-01
+**Owner actions needed:** decision §12 (Gemini key in the local `.env`; before the merge: Railway Postgres with pgvector)
+
+- [x] Doc edits §8 + this decision (`docs: open phase 7d news and ai base`)
+- [ ] pgvector image (compose + CI) + migration `phase7d_news_ai` + `ai` module (provider gemini/mock/off, budgets, throttle, `/health sources.llm`)
+- [ ] Coin description translation (job, command, profile API, labels)
+- [ ] `news` module: provider rss/mock + `fast-xml-parser`, ingest/dedupe/retention jobs, `/health sources.news`
+- [ ] Enrichment + embedding jobs, news API (list, detail, related, keyword + semantic search, cache, rate limit)
+- [ ] Frontend `/news`, `/news/:id` → **screenshots + stop for owner approval**
+- [ ] Symbol news tab + overview section, home section, header News menu + drawer
+- [ ] Playwright AC-NEWS-01…05, AC-AI-01…04; full regression; TRACEABILITY; CONTEXT test ids; docs/AI.md; log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §11
+**Log:**
 
 ---
 

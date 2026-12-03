@@ -8,7 +8,7 @@
 | Status values | `ok` · `stale` (HTTP error but a cache exists, cache is still served) · `unavailable` (error and no cache → `SOURCE_UNAVAILABLE`) · `unconfigured` (missing key) · `budget_exhausted` (CoinGecko daily budget reached) |
 | Last error code | Kept for `/health` → `sources.<name>.lastErrorCode`: `HTTP_<status>` (e.g. `HTTP_451`, `HTTP_429`, `HTTP_503`), `TIMEOUT`, `NETWORK`, `INVALID_RESPONSE` |
 | Boot | Each job runs once at boot only if its data is older than its interval (a redeploy does not re-spend the quota) |
-| Tests / CI | Mock providers only (`CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER` = `mock`), `JOBS_ENABLED=false`; tests run a job with `POST /test/jobs/run` |
+| Tests / CI | Mock providers only (`CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `NEWS_PROVIDER`, `LLM_PROVIDER` = `mock`), `JOBS_ENABLED=false`; tests run a job with `POST /test/jobs/run` |
 | Check usage | CoinGecko developer dashboard; `GET /api/v1/health` → `sources` (`callsToday`, `dailyBudget`) and the `/status` page |
 
 ## 1. CoinGecko (Demo API) — source `catalog`
@@ -98,7 +98,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Attribution | "Fear & Greed Index: alternative.me" |
 
 ## 3b. Job names (`POST /test/jobs/run`)
-`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators`. Jobs bound to a source return that source's status; `liquidations-cleanup` and `screener-indicators` return the market-data provider status.
+`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators` · Phase 7d: `news-ingest` · `news-retention` · `ai-news-enrich` · `ai-embed` · `ai-coin-translate`. Jobs bound to a source return that source's status (`news-ingest` → `news`); `liquidations-cleanup`, `screener-indicators`, `news-retention` and the three `ai-*` jobs return the market-data provider status (the AI status is in `/health` `sources.llm`).
 
 ## 3c. Brevo (account email, Phase 7c3) — not a market source
 | Item | Value |
@@ -116,6 +116,36 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Runtime calls | **None.** The source files are compressed once by `scripts/build-hero-media.sh` and the outputs are committed in `frontend/public/media/`; the app serves them itself (`/media/*`, `Cache-Control: public, max-age=31536000, immutable`). The browser never calls NASA Size budgets: 1920 WebM ≤ 5,000,000 B, 1920 MP4 ≤ 5,500,000 B (owner-approved 2026-12-02: MP4 is the fallback source after WebM; x264 CRF cap stays 32), 960 variants ≤ 2,000,000 B, poster ≤ 250,000 B. |
 | Composition | Composition D (owner-approved 2026-12-03, TradingView-like): 1458×820 window centred on the globe (source rows 0–774 + 45 px measured-black padding on top) scaled 1.317× (≤ 1.5×) to 1920×1080, globe radius ≈ 1120 px, arc apex at ≈ 34 % of the height, arc ends ≈ 84 % at the sides; darkened (`eq` brightness −0.03 / saturation 0.85 + mid-tone curve, city lights kept); side fades (smoothstep over the outer 18 % of the width) and a bottom fade (1 − smoothstep from 55 % to 92 % of the height, rows ≥ 92 % pure black) multiplied into the pixels (no CSS overlay); BT.709 limited range, every encode tagged `-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`; hero background token `--color-hero-bg` #000000 (was #02040a, owner-approved) = the dark page black, so the hero melts into the page. The script checks that the last 8 % of rows are Y = 16 (tv-range black) at t = 0/36/72/108/144 s in every output |
 | Attribution | Footer line "Background: NASA's Goddard Space Flight Center" → `https://svs.gsfc.nasa.gov/30878` (AC-UI-03); no NASA logo anywhere |
+
+## 3e. News feeds (RSS / Atom, Phase 7d) — source `news`
+| Feed id | Name | URL |
+|---|---|---|
+| `coindesk` | CoinDesk | `https://www.coindesk.com/arc/outboundfeeds/rss/` |
+| `cointelegraph` | Cointelegraph | `https://cointelegraph.com/rss` |
+| `decrypt` | Decrypt | `https://decrypt.co/feed` |
+| `bitcoinmagazine` | Bitcoin Magazine | `https://bitcoinmagazine.com/.rss/full/` |
+| `theblock` | The Block | `https://www.theblock.co/rss.xml` |
+
+| Item | Value |
+|---|---|
+| Schedule | job `news-ingest`, 15 min, all feeds; 10 s timeout per feed; `If-None-Match` / `If-Modified-Since` from memory; `User-Agent: CryptoAlert/<version> (+<APP_PUBLIC_URL>)` |
+| Stored | headline (≤ 300 chars), the publisher's own summary as **plain text** (≤ 600 chars), link, time, feed id. **Never** the article text (`content:encoded` is ignored) and no images or logos |
+| Kept | 180 days (`news-retention`, daily); items older than 30 days are not ingested |
+| Dedupe | canonical URL (https, no fragment, no `utm_*` / `ref` / `fbclid`) is unique; the same normalised headline within 24 h from any feed is skipped |
+| Failure | a failing feed does not stop the others; `/health` `sources.news.lastErrorCode` = `<feed>:<code>` |
+| Mock | `backend/src/modules/news/providers/mock/fixtures/` (3 feeds, 48 items) |
+| Attribution | every item shows its source name and links to the original article; footer line "News: …" with a link to each publisher |
+
+## 3f. Google Gemini API (Phase 7d) — not a data source
+| Item | Value |
+|---|---|
+| Endpoints | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` and `…:batchEmbedContents`, header `x-goog-api-key` (never logged or committed), 20 s timeout |
+| Models | `gemini-3.5-flash-lite` (text), `gemini-embedding-001` (768-d vectors) |
+| Free quota (AI Studio, 2026-12-03) | text 15 requests/min · 250K tokens/min · 500 requests/day; embeddings 100 requests/min · 30K tokens/min · 1,000 requests/day (resets at midnight Pacific) |
+| Our budgets (UTC day) | 200 + 60 text requests; 500 + 200 embedded texts (`source_call_counters`, docs/AI.md) |
+| What is sent | Only public text: headlines and source summaries of the feeds, CoinGecko's English coin descriptions, and the **search text** of a logged-in user's news search. **Never** an email, name, user id, setting, alert or watchlist |
+| Free-tier data use | On the free tier Google may use the submitted content to improve its products, and people may review it. The privacy page (`/legal/privacy`) tells users that news search text is sent to Google Gemini |
+| Labels | AI text is marked in the UI ("AI" on news summaries, "Bản dịch tự động" on coin descriptions) |
 
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).

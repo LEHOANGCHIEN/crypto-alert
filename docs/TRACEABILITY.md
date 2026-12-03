@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 145 ACs · passing 143 · failing 0 · pending 2 · last CI run: 46969150855 (phase-7c4-ui-settings, review fixes, c7461c0)
+**Summary:** 154 ACs · passing 143 · failing 0 · pending 11 · last CI run: 46969150855 (phase-7c4-ui-settings, review fixes, c7461c0)
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -153,3 +153,12 @@
 | AC-SET-03 | 7c4 | core/settings.spec.ts | AC-SET-03 theme System follows the OS, explicit choices override it | passing | System follows the OS live; explicit Light/Dark override |
 | AC-SET-04 | 7c4 | core/settings.spec.ts | AC-SET-04 reduce motion stops the video and every animation | passing | reduce motion switch / OS: durations 0 s, no video, poster · poster does not cover headline/buttons (`elementFromPoint`) · 7c4 review: OS-reduce step also asserts menu + skeleton durations 0 s; poster occlusion also at 390×844 |
 | AC-SET-05 | 7c4 | core/settings.spec.ts | AC-SET-05 number format and default timeframe | passing | number format + default timeframe (`?tf` still wins) |
+| AC-NEWS-01 | 7d | news/news.spec.ts | AC-NEWS-01 news list with AI summaries and paging | pending | |
+| AC-NEWS-02 | 7d | news/news.spec.ts | AC-NEWS-02 filters and search | pending | |
+| AC-NEWS-03 | 7d | news/news.spec.ts | AC-NEWS-03 article page and related news | pending | |
+| AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | pending | |
+| AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | pending | |
+| AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | pending | |
+| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | pending | |
+| AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | pending | |
+| AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | pending | |

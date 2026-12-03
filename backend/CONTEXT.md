@@ -59,6 +59,13 @@ throw new HttpException('Alert not found', 404);
 - Tokens: raw 32 random bytes base64url, only the SHA-256 hex in `email_tokens`; consume with one atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now() RETURNING user_id` inside the transaction of its effect; issuing marks earlier unused tokens of the same user + purpose as used. Links carry the token in the URL fragment only.
 - `forgot-password` answers `200 null` for every valid-format address (existing, unknown, Google-only); the 60 s windows and the `email` rate-limit bucket (`EmailRateLimitGuard`) are separate from the login bucket.
 
+## Phase 7d — news + AI base (docs/AI.md, decision `reviews/phase-7d-news-ai.decision.md`)
+- **Once-only rule:** every AI output is stored with the SHA-256 of its input and recomputed only when that input changes. No request handler calls the LLM, except the cached embedding of a logged-in news search.
+- The LLM is reached only through `AiService` (budget → queue → `LlmProvider` → validation); nobody injects a provider directly. Tests and CI use `LLM_PROVIDER=mock` and `NEWS_PROVIDER=mock`; a test never calls Gemini or a feed.
+- Never send personal data to the provider and never log prompts, answers or the key (log task, provider, result, token counts).
+- Feed text and AI text are plain text: HTML is removed on the server before storing, `<`/`>` are stripped from AI text.
+- `vector` columns only with `$queryRaw` / `$executeRaw` in `news/news-vector.repository.ts` and `ai/query-cache.repository.ts`.
+
 ## Phase 7b — market-wide data (docs/DATA-SOURCES.md)
 - Sources: `catalog` (CoinGecko), `derivatives` (Binance Futures), `sentiment` (alternative.me), each behind a provider interface with a real and a mock implementation (mock fixtures are raw source JSON that goes through the same parsers). Tests and CI use the mocks only (`*_PROVIDER=mock`, `JOBS_ENABLED=false`).
 - A request handler **never** calls a source: it reads the DB / memory (`CatalogService`, `DerivativesService`, `SentimentService`, `ScreenerService`). Only jobs (`jobs/`, one class per job, registered with `JobsService`) and the test endpoint `POST /test/jobs/run` refresh the caches.
