@@ -9,8 +9,8 @@ export const NEWS_FEEDS: readonly NewsFeed[] = [
   { id: 'theblock', name: 'The Block', url: 'https://www.theblock.co/rss.xml' },
 ];
 
-/** An item as the feed delivers it: `title` and `summary` may contain HTML, nothing is checked yet. */
-export type RawNewsItem = { title: string; link: string; summary: string; publishedAt: string | null };
+/** An item as the feed delivers it: every text may contain HTML, nothing is checked yet. */
+export type RawNewsItem = { title: string; link: string; summary: string; publishedAt: string | null; /** `content:encoded` / Atom `content`: HTML, often the whole article. */ content?: string };
 
 /** HTTP cache headers of the last stored answer of a feed. */
 export type FeedValidators = { etag: string | null; lastModified: string | null };

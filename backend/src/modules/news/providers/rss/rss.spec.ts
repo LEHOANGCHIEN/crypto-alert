@@ -17,18 +17,18 @@ const ATOM = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><ti
   <entry><title>Atom two</title><link href="https://x.test/a2"/><updated>2026-12-03T04:00:00Z</updated></entry></feed>`;
 
 describe('parseFeed', () => {
-  it('RSS 2.0: CDATA, entities, dc:date, missing fields; the full article is never read', () => {
+  it('RSS 2.0: CDATA, entities, dc:date, missing fields; the full text when the feed carries it', () => {
     const items = parseFeed(RSS);
     expect(items).toHaveLength(4);
-    expect(items[0]).toEqual({ title: 'Fees & "rewards" <halve>', link: 'https://x.test/1?a=1&utm_source=rss', summary: '<p>Text &amp; more</p>', publishedAt: 'Thu, 03 Dec 2026 08:56:27 +0000' });
+    expect(items[0]).toEqual({ title: 'Fees & "rewards" <halve>', link: 'https://x.test/1?a=1&utm_source=rss', summary: '<p>Text &amp; more</p>', publishedAt: 'Thu, 03 Dec 2026 08:56:27 +0000', content: '<p>THE FULL ARTICLE</p>' });
     expect(items[1]).toMatchObject({ link: 'https://x.test/2', summary: '<p>Escaped</p>', publishedAt: '2026-12-03T01:00:00Z' });
     expect(items[2]).toEqual({ title: 'No date, no summary', link: 'https://x.test/3', summary: '', publishedAt: null });
     expect(items[3].title).toBe('0123'); // never turned into a number
-    expect(JSON.stringify(items)).not.toContain('FULL ARTICLE');
+    for (const i of items.slice(1)) expect(i).not.toHaveProperty('content');
   });
-  it('Atom: alternate link, published before updated, content ignored', () => {
+  it('Atom: alternate link, published before updated, content', () => {
     expect(parseFeed(ATOM)).toEqual([
-      { title: 'Atom <b>one</b>', link: 'https://x.test/a1', summary: 'Sum', publishedAt: '2026-12-03T02:00:00Z' },
+      { title: 'Atom <b>one</b>', link: 'https://x.test/a1', summary: 'Sum', publishedAt: '2026-12-03T02:00:00Z', content: 'THE FULL ARTICLE' },
       { title: 'Atom two', link: 'https://x.test/a2', summary: '', publishedAt: '2026-12-03T04:00:00Z' },
     ]);
   });

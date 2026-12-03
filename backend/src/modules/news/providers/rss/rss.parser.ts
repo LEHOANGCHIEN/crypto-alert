@@ -17,6 +17,12 @@ function text(v: unknown): string {
   return '';
 }
 
+/** The key is missing when the feed has no full text. */
+function content(v: unknown): { content?: string } {
+  const html = text(v);
+  return html === '' ? {} : { content: html };
+}
+
 /** Atom: `<link rel="alternate" href="…">` (rel is optional). */
 function atomLink(v: unknown): string {
   const links = list(v).map(node).filter((l): l is Node => l !== null);
@@ -25,8 +31,8 @@ function atomLink(v: unknown): string {
 }
 
 /**
- * RSS 2.0 or Atom → title, link, the publisher's own summary and the date; nothing else is read (`content:encoded` and
- * `<content>` hold the full article and are ignored on purpose). Throws `INVALID_RESPONSE` for anything that is not a feed.
+ * RSS 2.0 or Atom → title, link, the publisher's own summary, the date and the full text when the feed carries it
+ * (`content:encoded`, `<content>`). Throws `INVALID_RESPONSE` for anything that is not a feed.
  */
 export function parseFeed(xml: string): RawNewsItem[] {
   let doc: Node | null;
@@ -43,6 +49,7 @@ export function parseFeed(xml: string): RawNewsItem[] {
       link: text(i.link),
       summary: text(i.description),
       publishedAt: text(i.pubDate) || text(i['dc:date']) || null,
+      ...content(i['content:encoded']),
     })); // prettier-ignore
   }
   const feed = node(doc?.feed);
@@ -52,6 +59,7 @@ export function parseFeed(xml: string): RawNewsItem[] {
       link: atomLink(e.link),
       summary: text(e.summary),
       publishedAt: text(e.published) || text(e.updated) || null,
+      ...content(e.content),
     })); // prettier-ignore
   }
   throw new SourceError('INVALID_RESPONSE');

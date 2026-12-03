@@ -1,5 +1,5 @@
 import sanitizeHtml from 'sanitize-html';
-import { htmlToText } from '../../common/plain-text';
+import { cutAtWord, htmlToText } from '../../common/plain-text';
 import { normalizeTitle } from './news-item';
 
 /** Less text than this is a teaser, a paywall or a failed extraction, not an article. */
@@ -95,6 +95,9 @@ export function sanitizeArticle(html: string, context: ArticleContext): string {
 
 /** Plain text of a sanitized article, one line or paragraph per block. */
 export const articleText = (html: string): string => htmlToText(html.replace(/<\/(?:h2|h3|h4|li|blockquote|figcaption|pre)>/g, '$&<br />').replace(/<hr \/>/g, '<br />'));
+
+/** What the AI reads. */
+export const aiText = (html: string): string => cutAtWord(articleText(html), AI_TEXT_MAX);
 
 /** The sanitized article, or null when it is too short or too long to be one. */
 export function articleHtml(html: string, context: ArticleContext): string | null {

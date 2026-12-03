@@ -46,6 +46,7 @@ jobs:
       # Phase 7d: CI never calls Gemini or a news feed (mock providers, no throttle between mock calls).
       LLM_PROVIDER: mock
       NEWS_PROVIDER: mock
+      NEWS_FULLTEXT: mock
       AI_MIN_INTERVAL_MS: '0'
       AI_EMBED_MIN_INTERVAL_MS: '0'
     steps:

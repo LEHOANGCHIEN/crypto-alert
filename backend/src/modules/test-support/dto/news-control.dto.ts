@@ -8,6 +8,8 @@ export class MockNewsItemDto {
   @TextField(1, 1000) title!: string;
   @TextField(1, 2000) link!: string;
   @MaxLength(20_000, TOO_LONG(20_000)) @IsString() @IsOptional() description?: string;
+  /** HTML of `content:encoded`. */
+  @MaxLength(60_000, TOO_LONG(60_000)) @IsString() @IsOptional() content?: string;
   /** null / missing = the feed has no date. */
   @MaxLength(60, TOO_LONG(60)) @IsString() @IsOptional() publishedAt?: string | null;
 }

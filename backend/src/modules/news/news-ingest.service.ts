@@ -3,8 +3,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { errorCode, SourceError } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
+import { articleHtml } from './article-html';
+import { aiInputHashOf, fullTextData, NewsContentService } from './news-content.service';
 import { cleanItem, SAME_TITLE_MS, type CleanNewsItem } from './news-item';
-import { NEWS_PROVIDER, type FeedResult, type FeedValidators, type NewsFeed, type NewsProvider } from './news.types';
+import { NEWS_PROVIDER, type FeedResult, type FeedValidators, type NewsFeed, type NewsProvider, type RawNewsItem } from './news.types';
 import { MockNewsProvider } from './providers/mock/mock-news.provider';
 
 export const RETENTION_DAYS = 180;
@@ -13,7 +15,7 @@ const DAY_MS = 86_400_000;
 export type IngestResult = { inserted: number; updated: number; skipped: number; failedFeeds: string[] };
 type Fetched = { feed: NewsFeed; result?: FeedResult; error?: SourceError };
 
-/** RSS items → `news_articles` (docs/DATA-SOURCES.md §3e). Headline, the publisher's summary as plain text and the link; never the article. */
+/** RSS items → `news_articles` (docs/DATA-SOURCES.md §3e). Headline, the publisher's summary as plain text, the link, and the full text when the feed itself carries it. */
 @Injectable()
 export class NewsIngestService implements OnModuleInit {
   private readonly log = new Logger('News');
@@ -22,6 +24,7 @@ export class NewsIngestService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(NEWS_PROVIDER) private readonly provider: NewsProvider,
+    private readonly content: NewsContentService,
     private readonly status: SourceStatusRegistry,
     private readonly resets: TestResetRegistry,
   ) {}
@@ -57,7 +60,7 @@ export class NewsIngestService implements OnModuleInit {
       if (!f.result.notModified) {
         for (const raw of f.result.items) {
           const item = cleanItem(raw, now, f.feed.name);
-          total[item === null || seen.has(item.url) ? 'skipped' : await this.store(f.feed, item, now)] += 1;
+          total[item === null || seen.has(item.url) ? 'skipped' : await this.store(f.feed, item, raw, now)] += 1;
           if (item) seen.add(item.url);
         }
         this.validators.set(f.feed.id, f.result.validators); // only now: an answer that was not stored must be fetched again
@@ -90,34 +93,17 @@ export class NewsIngestService implements OnModuleInit {
     }
   }
 
-  private async store(feed: NewsFeed, item: CleanNewsItem, now: Date): Promise<'inserted' | 'updated' | 'skipped'> {
-    const old = await this.prisma.newsArticle.findUnique({ where: { url: item.url }, select: { id: true, source: true, contentHash: true } });
+  private async store(feed: NewsFeed, item: CleanNewsItem, raw: RawNewsItem, now: Date): Promise<'inserted' | 'updated' | 'skipped'> {
+    const old = await this.prisma.newsArticle.findUnique({ where: { url: item.url }, select: { id: true, source: true, contentHash: true, contentStatus: true, contentHtml: true, aiInputHash: true } });
     if (old) {
-      if (old.source !== feed.id || old.contentHash === item.contentHash) return 'skipped';
-      // The AI text, sentiment and coins belong to the old content: cleared here, written again by `ai-news-enrich`. The publication time never moves.
-      await this.prisma.$transaction([
-        this.prisma.newsArticleCoin.deleteMany({ where: { articleId: old.id } }),
-        this.prisma.newsArticle.update({
-          where: { id: old.id },
-          data: {
-            title: item.title,
-            titleNormHash: item.titleNormHash,
-            sourceSummary: item.sourceSummary,
-            contentHash: item.contentHash,
-            fetchedAt: now,
-            aiStatus: 'PENDING',
-            aiAttempts: 0,
-            aiContentHash: null,
-            titleVi: null,
-            summaryVi: null,
-            summaryEn: null,
-            sentiment: null,
-            aiModel: null,
-            aiAt: null,
-          },
-        }),
-      ]);
-      return 'updated';
+      if (old.source !== feed.id) return 'skipped';
+      const changed = old.contentHash !== item.contentHash;
+      if (changed) await this.update(old, item, now);
+      if (old.contentStatus === 'PENDING') {
+        const html = this.fullText(feed, item, raw);
+        if (html !== null) await this.prisma.newsArticle.update({ where: { id: old.id }, data: fullTextData(item.title, html, now) });
+      }
+      return changed ? 'updated' : 'skipped';
     }
     const at = item.publishedAt.getTime();
     const copy = await this.prisma.newsArticle.findFirst({
@@ -125,7 +111,46 @@ export class NewsIngestService implements OnModuleInit {
       select: { id: true },
     });
     if (copy) return 'skipped';
-    await this.prisma.newsArticle.create({ data: { source: feed.id, fetchedAt: now, ...item } });
+    const html = this.fullText(feed, item, raw);
+    await this.prisma.newsArticle.create({ data: { source: feed.id, fetchedAt: now, ...item, ...(html === null ? {} : fullTextData(item.title, html, now)) } });
     return 'inserted';
+  }
+
+  /** The text of the feed itself, when it is the whole article: then its page is never asked. */
+  private fullText(feed: NewsFeed, item: CleanNewsItem, raw: RawNewsItem): string | null {
+    return raw.content && this.content.isEnabled() ? articleHtml(raw.content, { url: item.url, title: item.title, sourceName: feed.name }) : null;
+  }
+
+  /** The publisher changed the title or the summary. The publication time never moves, a full text stays as it was fetched. */
+  private async update(old: { id: number; contentHtml: string | null; aiInputHash: string | null }, item: CleanNewsItem, now: Date): Promise<void> {
+    const data = { title: item.title, titleNormHash: item.titleNormHash, sourceSummary: item.sourceSummary, contentHash: item.contentHash, fetchedAt: now };
+    const aiInputHash = old.contentHtml === null ? null : aiInputHashOf(item.title, old.contentHtml);
+    // With full text the AI never read the summary: when only that changed, its text is still right.
+    if (aiInputHash !== null && aiInputHash === old.aiInputHash) {
+      await this.prisma.newsArticle.update({ where: { id: old.id }, data });
+      return;
+    }
+    // Else the AI text, sentiment and coins belong to the old content: cleared here, written again by `ai-news-enrich`.
+    await this.prisma.$transaction([
+      this.prisma.newsArticleCoin.deleteMany({ where: { articleId: old.id } }),
+      this.prisma.newsArticle.update({
+        where: { id: old.id },
+        data: {
+          ...data,
+          aiStatus: 'PENDING',
+          aiAttempts: 0,
+          aiInputHash,
+          aiContentHash: null,
+          titleVi: null,
+          summaryVi: null,
+          summaryEn: null,
+          keyPointsVi: [],
+          keyPointsEn: [],
+          sentiment: null,
+          aiModel: null,
+          aiAt: null,
+        },
+      }),
+    ]);
   }
 }

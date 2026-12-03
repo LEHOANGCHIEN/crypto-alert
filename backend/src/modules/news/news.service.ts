@@ -8,6 +8,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { SymbolRegistry } from '../market/symbol-registry';
 import { SourceError } from '../sources/source.types';
 import type { NewsListQueryDto, NewsSentimentName } from './dto/news.dto';
+import { NewsContentService } from './news-content.service';
 import { decodeCursor, encodeCursor, type NewsCursor } from './news-cursor';
 import { NewsVectorRepository, type NewsFilter } from './news-vector.repository';
 import { NEWS_FEEDS, NEWS_PROVIDER, type NewsProvider } from './news.types';
@@ -32,7 +33,12 @@ export type NewsItem = {
 };
 export type NewsListItem = NewsItem & { sourceSummary: string };
 export type NewsList = { items: NewsListItem[]; nextCursor: string | null; searchMode: SearchMode };
-export type NewsArticleView = NewsListItem & { related: NewsItem[] };
+export type NewsArticleView = NewsListItem & {
+  contentStatus: 'pending' | 'ok' | 'unavailable' | 'failed';
+  contentHtml: string | null;
+  keyPoints: { vi: string[]; en: string[] };
+  related: NewsItem[];
+};
 
 const SELECT = {
   id: true,
@@ -49,6 +55,8 @@ const SELECT = {
   coins: { select: { coin: { select: { binanceSymbol: true, name: true, marketCapRank: true } } } },
 } satisfies Prisma.NewsArticleSelect;
 type Row = Prisma.NewsArticleGetPayload<{ select: typeof SELECT }>;
+/** Only the article page reads the full text. */
+const ARTICLE_SELECT = { ...SELECT, contentStatus: true, contentHtml: true, keyPointsVi: true, keyPointsEn: true } satisfies Prisma.NewsArticleSelect;
 
 const NEWEST_FIRST = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies Prisma.NewsArticleOrderByWithRelationInput[];
 const SOURCE_NAMES = new Map(NEWS_FEEDS.map((f) => [f.id, f.name]));
@@ -84,6 +92,7 @@ export class NewsService {
     private readonly symbols: SymbolRegistry,
     private readonly catalog: CatalogService,
     @Inject(NEWS_PROVIDER) private readonly provider: NewsProvider,
+    private readonly content: NewsContentService,
   ) {}
 
   sources(): { id: string; name: string }[] {
@@ -115,9 +124,16 @@ export class NewsService {
   }
 
   async get(id: number): Promise<NewsArticleView> {
-    const row = await this.prisma.newsArticle.findUnique({ where: { id }, select: SELECT });
+    const row = await this.prisma.newsArticle.findUnique({ where: { id }, select: ARTICLE_SELECT });
     if (!row) throw new AppError('NEWS_NOT_FOUND');
-    return { ...toListItem(row), related: (await this.byIds(await this.vectors.related(row, RELATED_MAX))).map(toItem) };
+    const withheld = row.contentStatus === 'OK' && !this.content.isEnabled(); // `NEWS_FULLTEXT=off` also stops showing what is stored
+    return {
+      ...toListItem(row),
+      contentStatus: withheld ? 'unavailable' : (row.contentStatus.toLowerCase() as NewsArticleView['contentStatus']),
+      contentHtml: withheld ? null : row.contentHtml,
+      keyPoints: { vi: row.keyPointsVi, en: row.keyPointsEn },
+      related: (await this.byIds(await this.vectors.related(row, RELATED_MAX))).map(toItem),
+    };
   }
 
   /** null = search by keyword instead: AI off, `llm:search` used up or a provider error. */

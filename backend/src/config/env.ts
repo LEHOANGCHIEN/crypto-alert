@@ -46,6 +46,7 @@ export const envSchema = z
     AI_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(4500),
     AI_EMBED_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(1000),
     NEWS_PROVIDER: z.enum(['rss', 'mock']).default('rss'),
+    NEWS_FULLTEXT: z.enum(['on', 'off', 'mock']).default('on'),
     JOBS_ENABLED: bool.default(true),
     ENABLE_TEST_ENDPOINTS: bool.default(false),
     LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
@@ -77,6 +78,10 @@ export const envSchema = z
   .refine((e) => !(e.NODE_ENV === 'production' && e.NEWS_PROVIDER === 'mock'), {
     message: 'NEWS_PROVIDER must not be mock when NODE_ENV=production',
     path: ['NEWS_PROVIDER'],
+  })
+  .refine((e) => !(e.NODE_ENV === 'production' && e.NEWS_FULLTEXT === 'mock'), {
+    message: 'NEWS_FULLTEXT must not be mock when NODE_ENV=production',
+    path: ['NEWS_FULLTEXT'],
   });
 
 export type Env = z.infer<typeof envSchema>;
@@ -91,7 +96,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   return parsed.data;
 }
 
-/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider (incl. Google sign-in, account email, the LLM and the news feeds) is a mock. */
+/** True when the test-support module may be mounted (API.md §3.8): the flag is on and every provider (incl. Google sign-in, account email, the LLM, the news feeds and the article pages) is a mock. */
 export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
   return (
     raw.ENABLE_TEST_ENDPOINTS === 'true' &&
@@ -102,6 +107,7 @@ export function testEndpointsEnabled(raw: Record<string, unknown>): boolean {
     raw.AUTH_GOOGLE_PROVIDER === 'mock' &&
     raw.EMAIL_PROVIDER === 'mock' &&
     raw.LLM_PROVIDER === 'mock' &&
-    raw.NEWS_PROVIDER === 'mock'
+    raw.NEWS_PROVIDER === 'mock' &&
+    raw.NEWS_FULLTEXT === 'mock'
   );
 }

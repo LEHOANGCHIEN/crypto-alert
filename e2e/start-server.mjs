@@ -27,6 +27,7 @@ const env = {
   EMAIL_DAILY_BUDGET: '250',
   LLM_PROVIDER: 'mock',
   NEWS_PROVIDER: 'mock',
+  NEWS_FULLTEXT: 'mock',
   GEMINI_API_KEY: '', // a real key of the local .env never reaches a test
   AI_MIN_INTERVAL_MS: '0',
   AI_EMBED_MIN_INTERVAL_MS: '0',

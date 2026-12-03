@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { QueryEmbeddingService } from '../ai/query-embedding.service';
+import { NewsContentService } from '../news/news-content.service';
 import { NewsIngestService } from '../news/news-ingest.service';
 import type { Job } from './job';
 import { JobsService } from './jobs.service';
@@ -23,6 +24,26 @@ export class NewsIngestJob implements Job {
   }
   async run() {
     await this.ingest.run();
+  }
+}
+
+/** Full text of new articles, every 5 min, ≤ 20 pages per run (docs/DATA-SOURCES.md §3e). Runs before the AI, which reads it. */
+@Injectable()
+export class NewsContentJob implements Job {
+  readonly name = 'news-content';
+  readonly intervalMs = 5 * MINUTE_MS;
+  readonly source = 'news' as const;
+  constructor(
+    private readonly content: NewsContentService,
+    jobs: JobsService,
+  ) {
+    jobs.register(this);
+  }
+  isStale() {
+    return this.content.hasWork();
+  }
+  async run() {
+    await this.content.run();
   }
 }
 

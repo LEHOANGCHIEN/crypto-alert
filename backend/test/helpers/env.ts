@@ -22,6 +22,7 @@ process.env.EMAIL_RATE_LIMIT_PER_MINUTE = '5';
 process.env.EMAIL_DAILY_BUDGET = '250';
 process.env.LLM_PROVIDER = 'mock';
 process.env.NEWS_PROVIDER = 'mock';
+process.env.NEWS_FULLTEXT = 'mock';
 process.env.GEMINI_API_KEY = ''; // a real key of the local .env never reaches a test
 process.env.AI_MIN_INTERVAL_MS = '0';
 process.env.AI_EMBED_MIN_INTERVAL_MS = '0';

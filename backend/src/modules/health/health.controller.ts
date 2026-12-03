@@ -1,6 +1,7 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { AiService } from '../ai/ai.service';
 import { EmailService } from '../email/email.service';
+import { NewsContentService, type ContentCounts } from '../news/news-content.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SOURCE_NAMES } from '../sources/source.types';
 import { SourceStatusRegistry } from '../sources/source-status.registry';
@@ -18,6 +19,7 @@ export class HealthController {
     private readonly budget: CallBudgetService,
     private readonly email: EmailService,
     private readonly ai: AiService,
+    private readonly newsContent: NewsContentService,
   ) {}
 
   @Get()
@@ -35,6 +37,12 @@ export class HealthController {
     } catch {
       /* db down: reported through `db` */
     }
+    let content: ContentCounts = { pending: 0, ok: 0, unavailable: 0, failed: 0 };
+    try {
+      content = await this.newsContent.counts();
+    } catch {
+      /* db down: reported through `db` */
+    }
     const [catalog, derivatives, sentiment, news] = SOURCE_NAMES.map((n) => this.sources.get(n));
     return {
       status: db === 'up' && s.connected ? 'ok' : 'degraded',
@@ -45,7 +53,7 @@ export class HealthController {
         lastMessageAt: s.lastMessageAt === null ? null : new Date(s.lastMessageAt),
         activeStreams: s.activeStreams,
       },
-      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, news, email: await this.email.status(), llm: await this.ai.status() },
+      sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, news: { ...news, content }, email: await this.email.status(), llm: await this.ai.status() },
       version: VERSION,
       time: new Date(),
     };
