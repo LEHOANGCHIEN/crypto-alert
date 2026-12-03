@@ -60,6 +60,29 @@ describe('adverts between the paragraphs', () => {
   });
 });
 
+describe('hyphens', () => {
+  it('the hyphen and minus characters our font does not have become "-" in the text; other dashes stay', () => {
+    expect(clean('<p>quantum\u2010resistant 24\u2011hour 555\u20120199 \u22121.04% &#8722;2 &minus;3 a\u2013b \u2014 c</p>')).toBe('<p>quantum-resistant 24-hour 555-0199 -1.04% -2 -3 a\u2013b \u2014 c</p>');
+  });
+  it('never in an address or an attribute', () => {
+    const html = clean('<p><a href="https://x.test/a\u2010b?q=\u2212">a\u2010b</a></p><img src="https://x.test/c\u2011d.png" alt="e\u2011f">');
+    expect(html).toContain(`href="https://x.test/a%E2%80%90b?q=%E2%88%92" ${LINK}>a-b</a>`);
+    expect(html).toContain('src="https://x.test/c%E2%80%91d.png" alt="e\u2011f"');
+  });
+});
+
+describe('cleaning a stored article again', () => {
+  it.each([
+    ['links, images, entities', '<p>1 &lt; 2 &amp; "q" <a href="/b?c=1&amp;d=2">A</a></p><figure><img src="/a.jpg" alt="&quot;x&quot;"><figcaption>C\u2011D</figcaption></figure><pre><code>a &amp;lt; b</code></pre>'],
+    ['a box uncovered by another one', `<p>Text.</p><h2>Related</h2><p>${'word '.repeat(80)}</p><h2>Newsletter</h2><p>${'word '.repeat(80)}</p>`],
+    ['repeated lines and an advert', '<h1>Bitcoin climbs: what now?</h1><h4>Did you know?</h4><p>Go long with your Decrypt Money Account.</p><p>Example News</p><p>Text.</p>'],
+  ])('changes nothing: %s', (_name, input) => {
+    const once = clean(input);
+    expect(once).not.toBe('');
+    expect(clean(once)).toBe(once);
+  });
+});
+
 describe('articleText and articleHtml', () => {
   it('one line per block, entities decoded', () => {
     expect(articleText('<h2>Head</h2><p>One &amp; two</p><ul><li>a</li><li>b &lt; c</li></ul><hr /><p>End<br />now</p>')).toBe('Head\nOne & two\n\na\nb < c\n\nEnd\nnow');

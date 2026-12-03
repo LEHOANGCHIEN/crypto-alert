@@ -5,6 +5,7 @@ import { NewsContentService } from '../../src/modules/news/news-content.service'
 import { NewsEnrichService } from '../../src/modules/news/news-enrich.service';
 import type { NewsArticleView } from '../../src/modules/news/news.service';
 import type { MockArticleProvider } from '../../src/modules/news/providers/mock/mock-article.provider';
+import { resanitizeArticles } from '../../src/modules/news/news-resanitize';
 import { SourceError } from '../../src/modules/sources/source.types';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { createTestApp } from '../helpers/app';
@@ -199,6 +200,31 @@ describe('article full text (real test DB, mock feeds and pages)', () => {
         spy.mockRestore();
       }
     });
+  });
+
+  it('news:resanitize cleans the stored texts again: once, without a request, an LLM call or a new hash', async () => {
+    const url = 'https://www.coindesk.com/with';
+    await only(item('With text', url, { content: FEED_TEXT }), item('Clean', PAGE), item('Blocked', 'https://www.coindesk.com/blocked'));
+    await content();
+    await enrich();
+    const clean = (await row(url)).contentHtml!;
+    const ad = '<h4>Did you know?</h4><p>Go long or short with your Decrypt Money Account.</p>';
+    await prisma.newsArticle.update({ where: { url }, data: { contentHtml: `<p>quantum\u2010resistant</p>${ad}${clean}` } }); // as an older version stored it
+    const [before, untouched, calls, asked] = [await row(url), await row(PAGE), await sent(), await fetched()];
+
+    expect(await resanitizeArticles(prisma)).toEqual({ checked: 2, changed: 1, skipped: 0 });
+    const contentHtml = `<p>quantum-resistant</p>${clean}`;
+    expect(await row(url)).toEqual({ ...before, contentHtml }); // every other column, with all hashes, is the same
+    expect(await row(PAGE)).toEqual(untouched);
+    expect(await resanitizeArticles(prisma)).toEqual({ checked: 2, changed: 0, skipped: 0 });
+
+    // Later jobs and a new summary in the feed do not enrich it again.
+    expect(await enrich()).toMatchObject({ requests: 0 });
+    await only(item('With text', url, { content: FEED_TEXT, description: 'Another summary.' }));
+    expect(await enrich()).toMatchObject({ requests: 0 });
+    expect(await row(url)).toMatchObject({ contentHtml, aiStatus: 'DONE', summaryVi: before.summaryVi });
+    expect((await sent()).requests).toBe(calls.requests);
+    expect(await fetched()).toEqual(asked);
   });
 
   it('NEWS_FULLTEXT=off: nothing is asked and a stored text is not served', async () => {

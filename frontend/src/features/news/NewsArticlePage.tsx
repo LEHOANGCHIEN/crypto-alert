@@ -70,7 +70,7 @@ function Article({ article }: { article: NewsArticle }) {
   const keyPoints = article.keyPoints[fmt.locale];
   const body = article.contentStatus === 'ok' ? article.contentHtml : null;
   return (
-    <article className="flex flex-col gap-6">
+    <article className="flex flex-col gap-6 normal-nums">
       <header className="flex flex-col gap-3">
         <Breadcrumb items={[{ label: t('news.title'), to: '/news' }, { label: article.sourceName }]} />
         <h1 data-testid="news-headline" lang={text.originalTitle === null ? 'en' : 'vi'} className="break-words text-site-section font-extrabold text-text sm:text-page-title">

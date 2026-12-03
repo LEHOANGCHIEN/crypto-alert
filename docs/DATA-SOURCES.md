@@ -147,6 +147,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Images | not copied: the reader's browser loads them from the publisher (https, lazy, without a referrer). The privacy page says so |
 | Attribution | source name above, "Source: … The content belongs to its publisher." and a link to the original below the text; `noindex` on `/news/:id` |
 | Off switch | `NEWS_FULLTEXT=off` stops fetching **and** showing stored text. Attribution and `noindex` do not replace a publisher's permission: switch it off when one objects |
+| Cleaning stored texts again | one-off after a change of the cleaning rules: `npm run news:resanitize -w backend` (local, reads `.env`), in production once after the deploy: `cd backend && node dist/cli/resanitize-news.js` in the shell of the web service. It runs the current sanitizer on every stored `content_html`, asks no page and no LLM, changes no hash (nothing is enriched or embedded again) and prints `checked · changed · skipped`. It can be repeated: the second run changes 0 rows (`skipped` = a running server wrote that row at the same moment; run it again) |
 | Measured 2026-12-03 | last 24 h: Bitcoin Magazine 16 of 16 (feed), Cointelegraph 18 of 18, Decrypt 16 of 16; CoinDesk (429) and The Block (403) refuse bots: 0 of 41. We do not imitate a browser. Parsing one page (160–850 KB) took 31–134 ms |
 
 ## 3f. Google Gemini API (Phase 7d) — not a data source

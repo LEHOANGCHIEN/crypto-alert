@@ -111,6 +111,8 @@ test('AC-NEWS-06 article full text is fetched once, sanitized and shown', async 
     // Readable: 18 px, line height 1.75, at most 720 px wide; no sideways scrolling on a phone.
     expect(await body.evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).lineHeight])).toEqual(['18px', '31.5px']);
     expect((await body.boundingBox())!.width).toBeLessThanOrEqual(720);
+    // Tabular numbers would give the hyphen the width of a digit: "24 - hour".
+    for (const text of [body, root.getByTestId('news-ai-summary'), points.first()]) expect(await text.evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toBe('normal');
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoSiteOverflow(page);
     await page.setViewportSize({ width: 1440, height: 900 });

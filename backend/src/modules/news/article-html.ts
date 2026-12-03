@@ -66,9 +66,23 @@ function dropRepeats(html: string, { title, sourceName }: ArticleContext): strin
   return last && WORDPRESS_FOOTER.test(htmlToText(last[1])) ? rest.slice(0, last.index).trim() : rest;
 }
 
+/** Hyphen, non-breaking hyphen, figure dash and minus sign are missing in our font and would come from another one. En and em dashes stay. */
+const plainHyphens = (text: string): string => text.replace(/[\u2010\u2011\u2012\u2212]/g, '-');
+
+/** One removal can uncover the next one; repeated until nothing changes, so cleaning a stored article again changes nothing. */
+function tidy(html: string, context: ArticleContext): string {
+  let before: string;
+  let after = html;
+  do {
+    before = after;
+    after = dropRepeats(dropTail(dropPromos(dropEmpty(before))), context);
+  } while (after !== before);
+  return after;
+}
+
 /**
  * HTML of a publisher → the only HTML this app ever shows from outside (decision 7d §13.2): a fixed list of tags, no style, no
- * event handler, absolute http(s) links that open in a new tab, https images without a referrer.
+ * event handler, absolute http(s) links that open in a new tab, https images without a referrer. Applied to its own result it changes nothing.
  */
 export function sanitizeArticle(html: string, context: ArticleContext): string {
   const clean = sanitizeHtml(html, {
@@ -92,9 +106,10 @@ export function sanitizeArticle(html: string, context: ArticleContext): string {
         return { tagName: 'img', attribs: src === null ? {} : { src, alt: attribs.alt ?? '', loading: 'lazy', referrerpolicy: 'no-referrer' } };
       },
     },
+    textFilter: plainHyphens, // text nodes only, never an address or an attribute
     exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
   }).replaceAll('\u0000', '');
-  return dropRepeats(dropTail(dropPromos(dropEmpty(clean))), context);
+  return tidy(clean, context);
 }
 
 /** Plain text of a sanitized article, one line or paragraph per block. */

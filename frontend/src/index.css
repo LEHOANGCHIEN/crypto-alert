@@ -46,6 +46,8 @@ body {
 @utility article-body {
   max-width: var(--container-article);
   overflow-wrap: anywhere;
+  /* Not the tabular numbers of `body`: they give Inter's hyphen the width of a digit ("24 - hour"). */
+  font-variant-numeric: normal;
   font-size: var(--text-article);
   line-height: var(--leading-article);
   color: var(--color-text);

@@ -94,7 +94,7 @@ export class NewsIngestService implements OnModuleInit {
   }
 
   private async store(feed: NewsFeed, item: CleanNewsItem, raw: RawNewsItem, now: Date): Promise<'inserted' | 'updated' | 'skipped'> {
-    const old = await this.prisma.newsArticle.findUnique({ where: { url: item.url }, select: { id: true, source: true, contentHash: true, contentStatus: true, contentHtml: true, aiInputHash: true } });
+    const old = await this.prisma.newsArticle.findUnique({ where: { url: item.url }, select: { id: true, source: true, title: true, contentHash: true, contentStatus: true, contentHtml: true } });
     if (old) {
       if (old.source !== feed.id) return 'skipped';
       const changed = old.contentHash !== item.contentHash;
@@ -122,11 +122,10 @@ export class NewsIngestService implements OnModuleInit {
   }
 
   /** The publisher changed the title or the summary. The publication time never moves, a full text stays as it was fetched. */
-  private async update(old: { id: number; contentHtml: string | null; aiInputHash: string | null }, item: CleanNewsItem, now: Date): Promise<void> {
+  private async update(old: { id: number; title: string; contentHtml: string | null }, item: CleanNewsItem, now: Date): Promise<void> {
     const data = { title: item.title, titleNormHash: item.titleNormHash, sourceSummary: item.sourceSummary, contentHash: item.contentHash, fetchedAt: now };
-    const aiInputHash = old.contentHtml === null ? null : aiInputHashOf(item.title, old.contentHtml);
-    // With full text the AI never read the summary: when only that changed, its text is still right.
-    if (aiInputHash !== null && aiInputHash === old.aiInputHash) {
+    // With full text the AI never read the summary: when only that changed, its text is still right. (Not decided by the hash: `news:resanitize` may have cleaned the text since.)
+    if (old.contentHtml !== null && old.title === item.title) {
       await this.prisma.newsArticle.update({ where: { id: old.id }, data });
       return;
     }
@@ -139,7 +138,7 @@ export class NewsIngestService implements OnModuleInit {
           ...data,
           aiStatus: 'PENDING',
           aiAttempts: 0,
-          aiInputHash,
+          aiInputHash: old.contentHtml === null ? null : aiInputHashOf(item.title, old.contentHtml),
           aiContentHash: null,
           titleVi: null,
           summaryVi: null,

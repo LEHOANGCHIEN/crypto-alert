@@ -14,7 +14,7 @@ export function NewsItemRow({ item, now, compact = false, heading: Heading = 'h2
   const text = newsText(item, fmt.locale);
   const at = Date.parse(item.publishedAt);
   return (
-    <article data-testid={`news-item-${item.id}`} data-source={item.source} data-published={item.publishedAt} className="flex flex-col gap-2 px-4 py-4 sm:px-5">
+    <article data-testid={`news-item-${item.id}`} data-source={item.source} data-published={item.publishedAt} className="flex flex-col gap-2 px-4 py-4 normal-nums sm:px-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-meta text-text-muted">
           <span data-testid="news-source">{item.sourceName}</span>
