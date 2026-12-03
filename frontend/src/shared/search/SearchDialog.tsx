@@ -5,10 +5,10 @@ import { useSymbols } from '../market/queries';
 import { coinName } from '../market/coin-names';
 import { useLastSymbol } from '../nav/lastSymbol';
 import { matchPages, searchPairs } from './lib/search';
-import { readRecent } from './lib/recent';
+import { readRecent, rememberSymbol } from './lib/recent';
 import { useSearch } from './search.store';
 
-type Item = { kind: 'pair' | 'recent' | 'page'; key: string; label: string; sub?: string; to: string };
+type Item = { kind: 'pair' | 'recent' | 'page'; key: string; label: string; sub?: string; to: string; /** Set on pairs. */ symbol?: string };
 
 /**
  * Search dialog (AC-SITE-02): Ctrl+K / Cmd+K or any trigger opens it; pairs (symbol, base asset, known name)
@@ -57,6 +57,7 @@ function SearchPanel() {
       label: `${s.baseAsset}/USDT`,
       sub: coinName(s.baseAsset),
       to: `/symbols/${s.symbol}`,
+      symbol: s.symbol,
     });
     if (!query.trim()) {
       return recent.flatMap((sym) => {
@@ -84,6 +85,12 @@ function SearchPanel() {
     trigger?.focus();
   };
   const go = (item: Item) => {
+    // LastSymbolTracker runs only once the new page has rendered, which is after the URL changed. Remembering the pair here
+    // keeps a search opened in between from offering the previous one.
+    if (item.symbol) {
+      useLastSymbol.getState().set(item.symbol);
+      rememberSymbol(item.symbol);
+    }
     hide();
     navigate(item.to);
   };
