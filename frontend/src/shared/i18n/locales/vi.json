@@ -91,6 +91,7 @@
     "SYMBOL_NOT_FOUND": "Không tìm thấy cặp giao dịch này.",
     "ALERT_NOT_FOUND": "Không tìm thấy cảnh báo này.",
     "NOTIFICATION_NOT_FOUND": "Không tìm thấy thông báo này.",
+    "NEWS_NOT_FOUND": "Không tìm thấy bài viết này.",
     "EMAIL_TAKEN": "Email này đã được đăng ký.",
     "PASSWORD_ALREADY_SET": "Tài khoản này đã có mật khẩu. Hãy dùng chức năng đổi mật khẩu.",
     "PASSWORD_NOT_SET": "Tài khoản này chưa có mật khẩu. Hãy đặt mật khẩu trước.",

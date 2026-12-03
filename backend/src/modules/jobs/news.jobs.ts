@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { QueryEmbeddingService } from '../ai/query-embedding.service';
 import { NewsIngestService } from '../news/news-ingest.service';
 import type { Job } from './job';
 import { JobsService } from './jobs.service';
@@ -25,7 +26,7 @@ export class NewsIngestJob implements Job {
   }
 }
 
-/** Articles older than 180 days are deleted once a day. */
+/** Once a day: articles older than 180 days and cached search texts older than 30 days are deleted. */
 @Injectable()
 export class NewsRetentionJob implements Job {
   readonly name = 'news-retention';
@@ -33,15 +34,17 @@ export class NewsRetentionJob implements Job {
   readonly source = null;
   constructor(
     private readonly ingest: NewsIngestService,
+    private readonly queries: QueryEmbeddingService,
     jobs: JobsService,
   ) {
     jobs.register(this);
   }
-  /** One cheap DELETE, also at every boot (a process that restarts daily would otherwise never reach the interval). */
+  /** Two cheap DELETEs, also at every boot (a process that restarts daily would otherwise never reach the interval). */
   isStale() {
     return Promise.resolve(true);
   }
   async run() {
     await this.ingest.deleteExpired();
+    await this.queries.deleteExpired();
   }
 }

@@ -460,7 +460,7 @@ Reads the DB only: no handler fetches a feed, and no handler calls the LLM excep
 | Semantic | The trimmed, lower-cased query is embedded **once** and kept in `ai_query_cache` for 30 days; a cached query costs no provider call. Cosine order over the stored embeddings, at most the 50 nearest articles, filters applied |
 | Rate limit | Own bucket `ai-search`: 20 searches per minute per logged-in user (`RATE_LIMITED` + `Retry-After`); requests without `q` and guests are not counted |
 | `coin` | Unknown pair → `SYMBOL_NOT_FOUND`; a valid pair without a CoinGecko coin → empty list |
-| `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR` |
+| `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR`. Semantic pages use a position in the ranked result. A list keeps the `searchMode` of its first page; if AI goes off between two semantic pages, the next page is empty with `nextCursor: null` |
 | `related` | ≤ 5 nearest articles by the **stored** embeddings, without the article itself and without copies (same normalised title); `[]` until the article is embedded |
 
 ## 4. Socket.IO

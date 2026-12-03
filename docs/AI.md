@@ -46,6 +46,7 @@ Models: `GEMINI_MODEL` = `gemini-3.5-flash-lite` (fallback with the same free qu
 - **Outages** (`HTTP_429`, `HTTP_401`, `HTTP_403`, `HTTP_404`, `HTTP_5xx`, `TIMEOUT`, `NETWORK`) stop the current run; the next scheduled run tries again. They do **not** use up an attempt, otherwise a short outage would mark good articles `FAILED` for good.
 - **Unusable answers** (invalid JSON, blocked, `HTTP_400`, a missing or invalid item) count one attempt. After 3 attempts for the same input hash an article is `FAILED` (shown with its source summary) and a coin keeps its English description.
 - An article that already has a failed attempt is sent **alone**, so one bad article cannot fail the other four of its batch.
+- Embeddings have no attempt counter: any failure ends the run, nothing of that request is stored, and the next run tries again.
 - `/health` `sources.llm`: `unconfigured` (off) · `budget_exhausted` (any key used up today) · `unavailable` (the last call failed) · `ok`. It never changes the overall `status`.
 - Logs: task, provider, result code and token counts. Never the key, a prompt or an answer.
 
@@ -85,7 +86,8 @@ Which coins: a profile with an English description and **no** CoinGecko Vietname
 ## 6. Embeddings, related news and search
 - Text of an article = title + `\n` + source summary; 768 dimensions; cosine distance (`<=>`) with a partial HNSW index (DATABASE.md §3.8).
 - **Related news** (`GET /news/:id`): SQL only, the 5 nearest stored embeddings without the article itself and without copies of the same headline.
-- **Search** (`GET /news?q=`): guests, AI off, `llm:search` used up or a provider error → keyword search. Logged-in users → semantic: cached query embedding, at most the 50 nearest articles, filters applied. More than 20 searches per minute and user → `RATE_LIMITED`. Identical queries that run at the same time share one provider call. The cache stores only the hash of the query and its vector, never the text or the user.
+- **Search** (`GET /news?q=`): guests, AI off, `llm:search` used up or a provider error → keyword search. Logged-in users → semantic: cached query embedding, at most the 50 nearest articles, filters applied. More than 20 searches per minute and user → `RATE_LIMITED`. Identical queries that run at the same time share one provider call. The cache stores only the hash of the query and its vector, never the text or the user. A list keeps the mode of its first page (the cursor says which), so "load more" never mixes keyword and semantic results; if AI goes off between two semantic pages, the list ends.
+- **Index use:** searches with a coin, sentiment or source filter and "semantic" are exact (a full scan), because HNSW applies conditions only after the approximate scan; unfiltered searches and related news can use the index (with `hnsw.ef_search = 200`); while the table is small PostgreSQL chooses the exact scan by itself.
 
 ## 7. Safety and degradation
 - Only public text is sent: feed headlines and summaries, CoinGecko descriptions, search text. Never an email, name, user id, setting, alert or watchlist. The search text is sent alone.

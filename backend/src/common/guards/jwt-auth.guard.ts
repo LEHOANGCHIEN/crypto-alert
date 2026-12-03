@@ -26,3 +26,11 @@ export class JwtAuthGuard implements CanActivate {
     }
   }
 }
+
+/** Public routes that know the user when there is one: no `Authorization` header = guest; a bad or expired token is still refused, so the client refreshes it. */
+@Injectable()
+export class OptionalJwtAuthGuard extends JwtAuthGuard {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    return context.switchToHttp().getRequest<Request>().headers.authorization === undefined || super.canActivate(context);
+  }
+}

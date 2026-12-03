@@ -1,5 +1,5 @@
-/** AI answers are plain text by contract: `<` and `>` never reach the database, so nothing can ever look like a tag. */
-export const stripAngleBrackets = (text: string): string => text.replace(/[<>]/g, '').trim();
+/** AI answers are plain text by contract: `<` and `>` never reach the database, so nothing can ever look like a tag (nor NUL, which Postgres cannot store). */
+export const stripAngleBrackets = (text: string): string => text.replace(/[<>]/g, '').replaceAll('\u0000', '').trim();
 
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',

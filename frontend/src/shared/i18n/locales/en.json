@@ -91,6 +91,7 @@
     "SYMBOL_NOT_FOUND": "This trading pair was not found.",
     "ALERT_NOT_FOUND": "This alert was not found.",
     "NOTIFICATION_NOT_FOUND": "This notification was not found.",
+    "NEWS_NOT_FOUND": "This article was not found.",
     "EMAIL_TAKEN": "This email is already registered.",
     "PASSWORD_ALREADY_SET": "This account already has a password. Use change password instead.",
     "PASSWORD_NOT_SET": "This account has no password yet. Set a password first.",

@@ -6,7 +6,7 @@ import { DerivativesModule } from '../derivatives/derivatives.module';
 import { NewsModule } from '../news/news.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { SentimentModule } from '../sentiment/sentiment.module';
-import { AiCoinTranslateJob } from './ai.jobs';
+import { AiCoinTranslateJob, AiEmbedJob, AiNewsEnrichJob } from './ai.jobs';
 import { CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogTrendingJob, CoinMarketCapHistoryJob, CoinProfilesJob } from './catalog.jobs';
 import { DerivativesDailyJob, DerivativesFundingJob, DerivativesTickersJob, LiquidationsCleanupJob } from './derivatives.jobs';
 import { ScreenerIndicatorsJob } from './indicators.job';
@@ -18,7 +18,7 @@ import { JobsService } from './jobs.service';
 @Global()
 @Module({
   imports: [ScheduleModule.forRoot(), SentimentModule, CatalogModule, DerivativesModule, ScreenerModule, AiModule, NewsModule],
-  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob, NewsIngestJob, NewsRetentionJob, AiCoinTranslateJob],
+  providers: [JobsService, FearGreedJob, CatalogGlobalJob, CatalogMarkets1Job, CatalogMarkets2Job, CatalogCategoriesJob, CatalogCategoryMembersJob, CatalogTrendingJob, CoinProfilesJob, CoinMarketCapHistoryJob, DerivativesFundingJob, DerivativesTickersJob, DerivativesDailyJob, LiquidationsCleanupJob, ScreenerIndicatorsJob, NewsIngestJob, NewsRetentionJob, AiNewsEnrichJob, AiEmbedJob, AiCoinTranslateJob],
   exports: [JobsService],
 })
 export class JobsModule {}
