@@ -607,7 +607,7 @@
       "p1": "When you register, the application stores your email, display name and a password hash (argon2id); the password itself is never stored.",
       "p2": "It also stores your preferences (language, theme, time zone), your watchlist, your price alerts and your notifications. This data is visible only to you.",
       "p3": "The application uses no tracking analytics, shows no advertising and does not sell or share your data with third parties.",
-      "p4": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's server, so the publisher can see your IP address.",
+      "p4": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
       "p5": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
       "p6": "To delete your account and data, get in touch through the Contact page."
     },
