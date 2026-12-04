@@ -69,11 +69,17 @@ test('AC-COMM-06 likes and follows', async ({ page, browser }) => {
   await ownPage.goto(`/u/${signedIn.username}`);
   await expect(ownPage.getByTestId('profile-edit')).toBeVisible();
   await expect(ownPage.getByTestId('follow-button')).toHaveCount(0);
+  const cara = await ApiUser.login(signedIn);
+  const ownIdea = await publishIdea(cara, { title: 'Ý tưởng của chính tôi' });
+  await ownPage.goto(`/ideas/${ownIdea.id}`);
+  await expect(ownPage.getByTestId('idea-title')).toHaveText('Ý tưởng của chính tôi');
+  await expect(ownPage.getByTestId('like-button')).toBeVisible();
+  await expect(ownPage.getByTestId('follow-button')).toHaveCount(0);
 
   // A guest is asked to log in and comes back.
   const guest = await newVisitor(browser);
   await guest.goto(`/ideas/${idea.id}`);
   await guest.getByTestId('like-button').click();
   await expect(guest).toHaveURL(/\/login$/);
-  await Promise.all([author.close(), ownPage.context().close(), guest.context().close()]);
+  await Promise.all([author.close(), cara.close(), ownPage.context().close(), guest.context().close()]);
 });
