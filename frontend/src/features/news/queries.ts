@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request } from '../../shared/api/http';
 import { retryUnlessAnswered as retry } from '../../shared/api/queryClient';
 import type { NewsArticle, NewsList, NewsSource } from '../../shared/api/types';
@@ -35,3 +35,15 @@ export const useNewsArticle = (id: number | null) =>
   useQuery({ queryKey: ['news', 'article', id], queryFn: () => request<NewsArticle>('GET', `/news/${id}`, undefined, { auth: false }), enabled: id !== null, staleTime: STALE_MS, retry });
 
 export const useNewsSources = () => useQuery({ queryKey: ['news', 'sources'], queryFn: () => request<NewsSource[]>('GET', '/news/sources', undefined, { auth: false }), staleTime: 60 * 60_000, retry });
+
+/**
+ * `POST /news/:id/translate` (user). The server translates an article at most once per full text; the answer goes straight into the
+ * cached article, so the page switches to Vietnamese without loading it again.
+ */
+export function useTranslateArticle(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => request<{ contentHtmlVi: string }>('POST', `/news/${id}/translate`),
+    onSuccess: ({ contentHtmlVi }) => client.setQueryData<NewsArticle>(['news', 'article', id], (a) => (a ? { ...a, contentHtmlVi } : a)),
+  });
+}
