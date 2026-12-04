@@ -12,7 +12,7 @@ export function LanguageFlag({ locale }: { locale: Locale }) {
       {locale === 'vi' ? (
         <svg viewBox="0 0 30 20" preserveAspectRatio="none" className="h-full w-full">
           <rect width="30" height="20" className="fill-flag-vn-red" />
-          <polygon points="15,4 16.76,9.57 22.6,9.53 17.85,12.93 19.7,18.47 15,15 10.3,18.47 12.15,12.93 7.4,9.53 13.24,9.57" className="fill-flag-vn-yellow" />
+          <polygon points="15,4 16.35,8.15 20.71,8.15 17.18,10.71 18.53,14.85 15,12.29 11.47,14.85 12.82,10.71 9.29,8.15 13.65,8.15" className="fill-flag-vn-yellow" />
         </svg>
       ) : (
         <svg viewBox="0 0 60 30" preserveAspectRatio="none" className="h-full w-full">
