@@ -9,7 +9,7 @@ vi.mock('../api/http', async (orig) => ({ ...(await orig<typeof import('../api/h
 
 const DEFAULTS = { locale: 'vi', theme: 'dark', timezone: 'UTC', fontSize: 'md', reduceMotion: false, numberFormat: null, defaultInterval: '1h' } as const;
 const user: UserMe = {
-  id: 7, email: 'new@example.com', displayName: 'New', role: 'user', createdAt: '2026-12-03T00:00:00.000Z',
+  id: 7, email: 'new@example.com', username: 'new_1', displayName: 'New', bio: null, role: 'user', createdAt: '2026-12-03T00:00:00.000Z',
   settings: { ...DEFAULTS }, hasPassword: true, identities: [], emailVerified: false,
 };
 const registered: AuthResult = { accessToken: 'token', user } as AuthResult;

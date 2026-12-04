@@ -31,6 +31,21 @@ export function validateDisplayName(raw: string): Issue | undefined {
   return undefined;
 }
 
+/** Public name of a user: `[a-z0-9_]{3,20}`; the server also lower-cases it and knows the reserved and the taken names. */
+export function validateUsername(raw: string): Issue | undefined {
+  const v = raw.trim().toLowerCase();
+  if (!v) return { code: 'REQUIRED' };
+  return /^[a-z0-9_]{3,20}$/.test(v) ? undefined : { code: 'INVALID_FORMAT' };
+}
+
+/** Text of `min`–`max` characters after trimming (bio, ideas, minds, comments). */
+export function validateText(raw: string, min: number, max: number): Issue | undefined {
+  const length = raw.trim().length;
+  if (min > 0 && length === 0) return { code: 'REQUIRED' };
+  if (length < min) return { code: 'TOO_SHORT', params: { min } };
+  return length > max ? { code: 'TOO_LONG', params: { max } } : undefined;
+}
+
 export function validateConfirm(password: string, confirm: string): Issue | undefined {
   if (!confirm) return { code: 'REQUIRED' };
   return password === confirm ? undefined : { code: 'PASSWORD_MISMATCH' };

@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, useParams } from 'react-router-dom';
+import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-router-dom';
 import { RootLayout } from './RootLayout';
 import { SiteShell } from './shells/site/SiteShell';
 import { ChartShell } from './shells/chart/ChartShell';
@@ -21,6 +21,7 @@ import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { SymbolDerivativesTab, SymbolNewsTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
 import { NewsArticlePage, NewsPage } from '../features/news';
+import { ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -49,6 +50,12 @@ function SymbolTabFallback() {
   return <Navigate to={`/symbols/${symbol.toUpperCase()}${location.search}`} replace />;
 }
 
+/** `/me/settings` → `/settings`, `/me/notifications` → `/notifications` (SPEC §3), with query and section. */
+function MoveTo({ path }: { path: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: path, search, hash }} replace />;
+}
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -67,6 +74,19 @@ export const router = createBrowserRouter([
           { path: '/news', element: <NewsPage /> },
           { path: '/news/:id', element: <NewsArticlePage /> },
           { path: '/settings', element: <SettingsPage /> },
+          { path: '/me/settings', element: <MoveTo path="/settings" /> },
+          { path: '/me/notifications', element: <MoveTo path="/notifications" /> },
+          {
+            path: '/u/:username',
+            element: <ProfilePage />,
+            children: [
+              { index: true, element: <ProfileIdeas /> },
+              { path: 'minds', element: <ProfileMinds /> },
+              { path: 'followers', element: <ProfileFollowers /> },
+              { path: 'following', element: <ProfileFollowing /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
           { path: '/trade/:symbol', element: <TradeRedirect /> },
           { path: '/coin/:symbol', element: <CoinRedirect /> },
           {

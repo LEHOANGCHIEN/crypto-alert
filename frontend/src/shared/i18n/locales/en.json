@@ -117,7 +117,15 @@
     "UNKNOWN": "Something went wrong, please try again.",
     "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
     "EMAIL_ALREADY_VERIFIED": "This email is already verified.",
-    "EMAIL_UNAVAILABLE": "Sending email is not enabled right now."
+    "EMAIL_UNAVAILABLE": "Sending email is not enabled right now.",
+    "IDEA_NOT_FOUND": "This idea was not found.",
+    "MIND_NOT_FOUND": "This post was not found.",
+    "COMMENT_NOT_FOUND": "This comment was not found.",
+    "USER_NOT_FOUND": "This user was not found.",
+    "USERNAME_TAKEN": "This username is already taken.",
+    "EMAIL_NOT_VERIFIED": "Verify your email before you post, comment or report.",
+    "CANNOT_FOLLOW_SELF": "You cannot follow yourself.",
+    "IMAGE_INVALID": "The chart image is not valid (PNG or WebP, at most 1 MB)."
   },
   "validation": {
     "REQUIRED": "This field is required.",
@@ -132,7 +140,9 @@
     "INVALID_SYMBOL_FORMAT": "Invalid trading pair symbol.",
     "INVALID_TIMEZONE": "Invalid timezone.",
     "UNKNOWN_FIELD": "This field is not allowed.",
-    "PASSWORD_MISMATCH": "The confirmation does not match the password."
+    "PASSWORD_MISMATCH": "The confirmation does not match the password.",
+    "INVALID_FORMAT": "Invalid format.",
+    "RESERVED": "This name is reserved, please choose another one."
   },
   "fields": {
     "email": "Email",
@@ -144,7 +154,9 @@
     "locale": "Language",
     "theme": "Theme",
     "timezone": "Timezone",
-    "targetPrice": "Target price"
+    "targetPrice": "Target price",
+    "username": "Username",
+    "bio": "Bio"
   },
   "common": {
     "loading": "Loading…"
@@ -1068,7 +1080,8 @@
       "display": "Display",
       "region": "Language and region",
       "chart": "Chart",
-      "account": "Account"
+      "account": "Account",
+      "profile": "Public profile"
     },
     "fontSize": {
       "title": "Font size",
@@ -1110,7 +1123,14 @@
       "title": "Default timeframe",
       "hint": "Used when a chart opens without a timeframe in the address."
     },
-    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account."
+    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account.",
+    "profile": {
+      "hint": "Everyone can see this information. Your email is never shown.",
+      "usernameHint": "3–20 characters: lowercase letters without accents, digits and underscores.",
+      "save": "Save profile",
+      "saved": "Public profile saved.",
+      "view": "View profile"
+    }
   },
   "watchlistPage": {
     "title": "Watchlist",
@@ -1166,5 +1186,23 @@
     "homeTitle": "Latest news",
     "latestTitle": "Latest news",
     "viewAll": "View all news"
+  },
+  "community": {
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "profile": {
+      "breadcrumb": "Profile",
+      "joined": "Joined {{month}}",
+      "tabsLabel": "Profile content",
+      "followers": "Followers",
+      "following": "Following",
+      "ideas": "Ideas",
+      "minds": "Minds",
+      "edit": "Edit profile",
+      "emptyIdeas": "No ideas yet.",
+      "emptyMinds": "No minds yet.",
+      "emptyFollowers": "No followers yet.",
+      "emptyFollowing": "Not following anyone yet."
+    }
   }
 }

@@ -117,7 +117,15 @@
     "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại.",
     "EMAIL_TOKEN_INVALID": "Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu một liên kết mới.",
     "EMAIL_ALREADY_VERIFIED": "Email này đã được xác minh.",
-    "EMAIL_UNAVAILABLE": "Chức năng gửi email hiện chưa được bật."
+    "EMAIL_UNAVAILABLE": "Chức năng gửi email hiện chưa được bật.",
+    "IDEA_NOT_FOUND": "Không tìm thấy ý tưởng này.",
+    "MIND_NOT_FOUND": "Không tìm thấy bài viết này.",
+    "COMMENT_NOT_FOUND": "Không tìm thấy bình luận này.",
+    "USER_NOT_FOUND": "Không tìm thấy người dùng này.",
+    "USERNAME_TAKEN": "Tên người dùng này đã có người dùng.",
+    "EMAIL_NOT_VERIFIED": "Bạn cần xác minh email trước khi đăng bài, bình luận hoặc báo cáo.",
+    "CANNOT_FOLLOW_SELF": "Bạn không thể theo dõi chính mình.",
+    "IMAGE_INVALID": "Ảnh biểu đồ không hợp lệ (PNG hoặc WebP, tối đa 1 MB)."
   },
   "validation": {
     "REQUIRED": "Trường này là bắt buộc.",
@@ -132,7 +140,9 @@
     "INVALID_SYMBOL_FORMAT": "Mã cặp giao dịch không hợp lệ.",
     "INVALID_TIMEZONE": "Múi giờ không hợp lệ.",
     "UNKNOWN_FIELD": "Trường dữ liệu không được phép.",
-    "PASSWORD_MISMATCH": "Mật khẩu xác nhận không khớp."
+    "PASSWORD_MISMATCH": "Mật khẩu xác nhận không khớp.",
+    "INVALID_FORMAT": "Định dạng không hợp lệ.",
+    "RESERVED": "Tên này được dành riêng, vui lòng chọn tên khác."
   },
   "fields": {
     "email": "Email",
@@ -144,7 +154,9 @@
     "locale": "Ngôn ngữ",
     "theme": "Giao diện",
     "timezone": "Múi giờ",
-    "targetPrice": "Giá mục tiêu"
+    "targetPrice": "Giá mục tiêu",
+    "username": "Tên người dùng",
+    "bio": "Giới thiệu"
   },
   "common": {
     "loading": "Đang tải…"
@@ -1068,7 +1080,8 @@
       "display": "Hiển thị",
       "region": "Ngôn ngữ và khu vực",
       "chart": "Biểu đồ",
-      "account": "Tài khoản"
+      "account": "Tài khoản",
+      "profile": "Hồ sơ công khai"
     },
     "fontSize": {
       "title": "Cỡ chữ",
@@ -1110,7 +1123,14 @@
       "title": "Khung thời gian mặc định",
       "hint": "Dùng khi mở biểu đồ mà địa chỉ chưa chỉ rõ khung thời gian."
     },
-    "savedNote": "Thay đổi được lưu ngay. Khi đăng nhập, cài đặt được lưu vào tài khoản của bạn."
+    "savedNote": "Thay đổi được lưu ngay. Khi đăng nhập, cài đặt được lưu vào tài khoản của bạn.",
+    "profile": {
+      "hint": "Mọi người đều xem được các thông tin này. Email của bạn không bao giờ hiển thị.",
+      "usernameHint": "3–20 ký tự: chữ thường không dấu, số và dấu gạch dưới.",
+      "save": "Lưu hồ sơ",
+      "saved": "Đã lưu hồ sơ công khai.",
+      "view": "Xem hồ sơ"
+    }
   },
   "watchlistPage": {
     "title": "Danh sách theo dõi",
@@ -1166,5 +1186,23 @@
     "homeTitle": "Tin mới",
     "latestTitle": "Tin mới nhất",
     "viewAll": "Xem tất cả tin"
+  },
+  "community": {
+    "retry": "Thử lại",
+    "loadMore": "Xem thêm",
+    "profile": {
+      "breadcrumb": "Hồ sơ",
+      "joined": "Tham gia tháng {{month}}",
+      "tabsLabel": "Nội dung hồ sơ",
+      "followers": "Người theo dõi",
+      "following": "Đang theo dõi",
+      "ideas": "Ý tưởng",
+      "minds": "Minds",
+      "edit": "Sửa hồ sơ",
+      "emptyIdeas": "Chưa có ý tưởng nào.",
+      "emptyMinds": "Chưa có minds nào.",
+      "emptyFollowers": "Chưa có người theo dõi.",
+      "emptyFollowing": "Chưa theo dõi ai."
+    }
   }
 }

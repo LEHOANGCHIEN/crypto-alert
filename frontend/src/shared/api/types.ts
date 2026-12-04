@@ -4,11 +4,12 @@ export type ErrorCode =
   | 'WRONG_CURRENT_PASSWORD' | 'FORBIDDEN' | 'NOT_FOUND' | 'SYMBOL_NOT_FOUND' | 'ALERT_NOT_FOUND'
   | 'NOTIFICATION_NOT_FOUND' | 'NEWS_NOT_FOUND' | 'EMAIL_TAKEN' | 'WATCHLIST_LIMIT_REACHED' | 'ALERT_LIMIT_REACHED'
   | 'ALERT_CONDITION_ALREADY_MET' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'MARKET_DATA_UNAVAILABLE' | 'SOURCE_UNAVAILABLE'
-  | 'SUBSCRIPTION_LIMIT_REACHED' | 'EMAIL_TOKEN_INVALID' | 'EMAIL_ALREADY_VERIFIED' | 'EMAIL_UNAVAILABLE';
+  | 'SUBSCRIPTION_LIMIT_REACHED' | 'EMAIL_TOKEN_INVALID' | 'EMAIL_ALREADY_VERIFIED' | 'EMAIL_UNAVAILABLE'
+  | 'IDEA_NOT_FOUND' | 'MIND_NOT_FOUND' | 'COMMENT_NOT_FOUND' | 'USER_NOT_FOUND' | 'USERNAME_TAKEN' | 'EMAIL_NOT_VERIFIED' | 'CANNOT_FOLLOW_SELF' | 'IMAGE_INVALID';
 
 export type FieldErrorCode =
   | 'REQUIRED' | 'INVALID_TYPE' | 'INVALID_EMAIL' | 'TOO_SHORT' | 'TOO_LONG' | 'PASSWORD_WEAK' | 'OUT_OF_RANGE'
-  | 'TOO_MANY_DECIMALS' | 'INVALID_ENUM' | 'INVALID_SYMBOL_FORMAT' | 'INVALID_TIMEZONE' | 'UNKNOWN_FIELD';
+  | 'TOO_MANY_DECIMALS' | 'INVALID_ENUM' | 'INVALID_SYMBOL_FORMAT' | 'INVALID_TIMEZONE' | 'UNKNOWN_FIELD' | 'INVALID_FORMAT' | 'RESERVED';
 
 export type FieldError = { field: string; code: FieldErrorCode; params?: { min?: number; max?: number } };
 
@@ -37,7 +38,10 @@ export type UserSettings = {
 export type UserMe = {
   id: number;
   email: string;
+  /** `^[a-z0-9_]{3,20}$`, unique (Phase 7e). */
+  username: string;
   displayName: string;
+  bio: string | null;
   role: Role;
   createdAt: string;
   settings: UserSettings;
@@ -207,3 +211,9 @@ export type NewsArticle = NewsListItem & {
   related: NewsItem[];
 };
 export type NewsSource = { id: string; name: string };
+
+// ---- Phase 7e: community (docs/API.md §3.15). Every text is plain text and is rendered as text. ----
+export type Author = { username: string; displayName: string };
+export type ProfileCard = Author & { bio: string | null };
+/** `joinedAt` = "2026-12" (month precision). Never contains an email, an id or a role. */
+export type PublicProfile = ProfileCard & { joinedAt: string; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean };

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { refreshSession, request, setAccessToken, setAuthFailureHandler } from '../api/http';
-import type { AuthResult, Locale, Theme, UserMe, UserSettings } from '../api/types';
+import type { AuthResult, Locale, ProfileCard, Theme, UserMe, UserSettings } from '../api/types';
 import { guestSettingsPatch } from '../settings/settings';
 import { useSettings } from '../settings/settings.store';
 
@@ -16,7 +16,7 @@ type AuthState = {
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
-  updateProfile: (displayName: string) => Promise<void>;
+  updateProfile: (patch: Partial<ProfileCard>) => Promise<UserMe>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   /** Google-only account → account with a password (API.md §3.1 `POST /auth/set-password`). */
   setPassword: (newPassword: string) => Promise<void>;
@@ -73,8 +73,10 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ status: 'guest', user: null });
   },
 
-  async updateProfile(displayName) {
-    set({ user: await request<UserMe>('PATCH', '/users/me', { displayName }) });
+  async updateProfile(patch) {
+    const user = await request<UserMe>('PATCH', '/users/me', patch);
+    set({ user });
+    return user;
   },
 
   async changePassword(currentPassword, newPassword) {
