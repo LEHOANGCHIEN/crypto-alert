@@ -34,7 +34,15 @@ test('AC-COMM-11 limits, hidden content and search', async ({ page, request }) =
     await expect.poll(async () => (await ideaIds(scope)).sort((a, b) => b - a)).toEqual(ids);
     await expect(page.getByText('bimat')).toHaveCount(0);
   };
-  for (const url of ['/ideas', '/ideas?tab=popular', '/ideas?symbol=BTCUSDT', '/symbols/BTCUSDT/community', '/u/minh_chau']) {
+  await page.goto('/ideas?sort=popular');
+  await expect(page).toHaveURL(/\/ideas\?sort=popular$/);
+  await expect(page.getByTestId('feed-tab-popular')).toHaveAttribute('aria-selected', 'true');
+  await expectIdeas(page, newest);
+  await page.goto('/ideas?coin=BTCUSDT');
+  await expect(page).toHaveURL(/\/ideas\?coin=BTCUSDT$/);
+  await expect(page.getByTestId('chip-coin')).toContainText('BTC');
+  await expectIdeas(page, newest);
+  for (const url of ['/ideas', '/symbols/BTCUSDT/community', '/u/minh_chau']) {
     await page.goto(url);
     await expectIdeas(page, newest);
   }
