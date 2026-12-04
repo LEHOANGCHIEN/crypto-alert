@@ -55,6 +55,8 @@ export const envSchema = z
     SERVE_FRONTEND: bool.default(false),
     FRONTEND_DIST_PATH: z.string().default('../frontend/dist'),
     LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
+    /** Community sample content (reviews/community-samples.decision.md): `load` / `remove` once at start-up, in the background. */
+    COMMUNITY_SAMPLES: z.enum(['off', 'load', 'remove']).default('off'),
   })
   .refine((e) => !(e.NODE_ENV === 'production' && e.ENABLE_TEST_ENDPOINTS), {
     message: 'ENABLE_TEST_ENDPOINTS must not be true when NODE_ENV=production',

@@ -17,6 +17,7 @@ import { DerivativesModule } from './modules/derivatives/derivatives.module';
 import { ScreenerModule } from './modules/screener/screener.module';
 import { SymbolsModule } from './modules/symbols/symbols.module';
 import { CommunityModule } from './modules/community/community.module';
+import { CommunitySamplesModule } from './modules/community-samples/community-samples.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
 
@@ -36,6 +37,7 @@ import { TestSupportModule } from './modules/test-support/test-support.module';
     AuthModule,
     UsersModule,
     CommunityModule, // after UsersModule: /users/me before /users/:username
+    CommunitySamplesModule,
     RealtimeModule,
     WatchlistModule,
     AlertsModule,
