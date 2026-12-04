@@ -12,11 +12,11 @@ export function FeedBar({ sorts, value, onChange }: { sorts: readonly Sort[]; va
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div role="tablist" aria-label={t('community.feed.label')} data-testid="feed-tabs" className="max-w-full min-w-0 overflow-x-auto">
         <div className="flex min-w-max gap-2">
-        {sorts.map((sort) => (
-          <Pill key={sort} active={value.sort === sort} testId={`feed-tab-${sort}`} onClick={() => onChange({ ...value, sort })}>
-            {t(`community.feed.${sort}`)}
-          </Pill>
-        ))}
+          {sorts.map((sort) => (
+            <Pill key={sort} active={value.sort === sort} testId={`feed-tab-${sort}`} onClick={() => onChange({ ...value, sort })}>
+              {t(`community.feed.${sort}`)}
+            </Pill>
+          ))}
         </div>
       </div>
       <CoinChip id="coin" purpose="filter" value={value.coin} onChange={(coin) => onChange({ ...value, coin })} />

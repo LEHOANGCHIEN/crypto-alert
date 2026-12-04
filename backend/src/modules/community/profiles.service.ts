@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../common/app-error';
+import { escapeLike } from '../../common/like';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeKeyset, encodeKeyset, toPage, type Page } from './cursor';
 import type { PageQueryDto } from './dto/ideas.dto';
+import { SEARCH_LIMIT } from './feed';
 import { PUBLIC, type Viewer } from './visibility';
 
 /** The only fields of another person that ever leave the server: never email, id or role. */
@@ -25,6 +27,12 @@ export class ProfilesService {
     const user = await this.prisma.user.findUnique({ where: { username: username.toLowerCase() }, select: { id: true } });
     if (!user) throw new AppError('USER_NOT_FOUND');
     return user.id;
+  }
+
+  /** People whose username or display name starts with the text. */
+  search(q: string): Promise<ProfileCard[]> {
+    const starts = { startsWith: escapeLike(q), mode: 'insensitive' as const };
+    return this.prisma.user.findMany({ where: { OR: [{ username: starts }, { displayName: starts }] }, orderBy: { username: 'asc' }, take: SEARCH_LIMIT, select: profileCardSelect });
   }
 
   async get(username: string, viewer: Viewer): Promise<PublicProfile> {

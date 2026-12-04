@@ -7,21 +7,29 @@ import { menuHrefs, useMenuItems } from './menuItems';
 const at = (path: string) => renderHook(() => useMenuItems(), { wrapper: ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter> }).result.current;
 
 describe('menu items (AC-UI-09, AC-UI-11)', () => {
-  it('lists six Products, four Markets and three News items', () => {
+  it('lists six Products, four Markets, three Community and three News items', () => {
     const m = at('/');
     expect(m.products.map((i) => i.id)).toEqual(['chart', 'screener', 'heatmap', 'alerts', 'watchlist', 'notifications']);
     expect(m.markets.map((i) => i.id)).toEqual(['crypto', 'movers', 'derivatives', 'fear-greed']);
+    expect(m.community.map((i) => i.id)).toEqual(['ideas', 'minds', 'rules']);
     expect(m.news.map((i) => i.id)).toEqual(['latest', 'bitcoin', 'ethereum']);
   });
 
   it('no href appears in two menus (and none twice)', () => {
     const hrefs = menuHrefs(at('/'));
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(13);
+    expect(hrefs).toHaveLength(16);
   });
 
   it('Markets items point at sections of /markets/crypto', () => {
     expect(at('/').markets.map((i) => i.to)).toEqual(['/markets/crypto#overview', '/markets/crypto#movers', '/markets/crypto#derivatives', '/markets/crypto#fear-greed']);
+  });
+
+  it('Community items are the two feeds and the rules', () => {
+    expect(at('/').community.map((i) => i.to)).toEqual(['/ideas', '/minds', '/community-rules']);
+    for (const [path, id] of [['/ideas', 'ideas'], ['/ideas/5', 'ideas'], ['/ideas?sort=popular', 'ideas'], ['/minds/3', 'minds'], ['/community-rules', 'rules']] as const)
+      expect(at(path).community.filter((i) => i.active).map((i) => i.id), path).toEqual([id]);
+    expect(at('/symbols/BTCUSDT/community').community.some((i) => i.active)).toBe(false);
   });
 
   it('News items are the news page, plain and filtered by coin', () => {

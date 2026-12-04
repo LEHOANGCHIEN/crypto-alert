@@ -7,12 +7,15 @@ import { useLastSymbol } from '../nav/lastSymbol';
 import { matchPages, searchPairs } from './lib/search';
 import { readRecent, rememberSymbol } from './lib/recent';
 import { useSearch } from './search.store';
+import { useCommunitySearch } from './useCommunitySearch';
 
-type Item = { kind: 'pair' | 'recent' | 'page'; key: string; label: string; sub?: string; to: string; /** Set on pairs. */ symbol?: string };
+type Item = { kind: 'pair' | 'recent' | 'page' | 'idea' | 'user'; key: string; label: string; sub?: string; to: string; /** Set on pairs. */ symbol?: string };
+
+const GROUP = { pair: 'pairs', recent: 'recent', page: 'pages', idea: 'ideas', user: 'users' } as const satisfies Record<Item['kind'], string>;
 
 /**
  * Search dialog (AC-SITE-02): Ctrl+K / Cmd+K or any trigger opens it; pairs (symbol, base asset, known name)
- * and pages; ↑/↓ + Enter, Esc closes and returns the focus to the trigger; empty query = recent pairs.
+ * and pages, ideas by title and people by name (AC-COMM-11); ↑/↓ + Enter, Esc closes and returns the focus to the trigger; empty query = recent pairs.
  */
 export function SearchDialog() {
   const open = useSearch((s) => s.open);
@@ -49,6 +52,8 @@ function SearchPanel() {
 
   useEffect(() => inputRef.current?.focus(), []);
 
+  const community = useCommunitySearch(query);
+
   const items = useMemo<Item[]>(() => {
     const all = symbols.data ?? [];
     const pairItem = (kind: Item['kind'], s: { symbol: string; baseAsset: string }): Item => ({
@@ -77,8 +82,10 @@ function SearchPanel() {
     return [
       ...searchPairs(all, query).map((s) => pairItem('pair', s)),
       ...matchPages(pages, query).map((p): Item => ({ kind: 'page', key: `page-${p.id}`, label: p.label, to: p.to })),
+      ...(community.data?.ideas ?? []).map((i): Item => ({ kind: 'idea', key: `idea-${i.id}`, label: i.title, sub: i.symbol, to: `/ideas/${i.id}` })),
+      ...(community.data?.users ?? []).map((u): Item => ({ kind: 'user', key: `user-${u.username}`, label: u.displayName, sub: `@${u.username}`, to: `/u/${u.username}` })),
     ];
-  }, [symbols.data, query, recent, t, lastSymbol]);
+  }, [symbols.data, query, recent, t, lastSymbol, community.data]);
 
   const close = () => {
     hide();
@@ -114,7 +121,7 @@ function SearchPanel() {
     }
   };
 
-  const sectionLabel = (kind: Item['kind']) => t(kind === 'page' ? 'search.pages' : kind === 'recent' ? 'search.recent' : 'search.pairs');
+  const sectionLabel = (kind: Item['kind']) => t(`search.${GROUP[kind]}`);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-bg/70 px-4 pt-24" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -158,14 +165,14 @@ function SearchPanel() {
                   onClick={() => go(item)}
                   className={`flex cursor-pointer items-center gap-3 rounded-input px-3 py-2 text-section ${selected ? 'bg-surface-3' : ''}`}
                 >
-                  <span className="font-semibold text-text">{item.label}</span>
-                  {item.sub && <span className="text-text-muted">{item.sub}</span>}
+                  <span className="min-w-0 truncate font-semibold text-text">{item.label}</span>
+                  {item.sub && <span className="shrink-0 text-text-muted">{item.sub}</span>}
                 </div>
               </li>
             );
           })}
         </ul>
-        {items.length === 0 && (
+        {items.length === 0 && !community.pending && (
           <p data-testid={query.trim() ? 'search-empty' : 'search-hint'} className="px-4 py-6 text-center text-body text-text-muted">
             {query.trim() ? t('search.empty') : t('search.hint')}
           </p>

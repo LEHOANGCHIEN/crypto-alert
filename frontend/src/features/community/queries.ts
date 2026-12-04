@@ -11,8 +11,9 @@ import { requestParams, type FeedQuery } from './lib/feed';
 export type PostType = 'idea' | 'mind';
 const PAGE_SIZE = 20;
 
+type PageOptions = { limit?: number; enabled?: boolean };
 /** Cursor-paged list. `key` is everything but the viewer, who is always the last part. */
-function usePages<T>(key: readonly unknown[], path: string, params = new URLSearchParams(), limit = PAGE_SIZE) {
+function usePages<T>(key: readonly unknown[], path: string, params = new URLSearchParams(), { limit = PAGE_SIZE, enabled = true }: PageOptions = {}) {
   const viewer = useViewer();
   return useInfiniteQuery({
     queryKey: [COMMUNITY, ...key, viewer],
@@ -24,13 +25,13 @@ function usePages<T>(key: readonly unknown[], path: string, params = new URLSear
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
-    enabled: viewer !== null,
+    enabled: enabled && viewer !== null,
     staleTime,
     retry,
   });
 }
 
-export const useIdeas = (q: FeedQuery, limit = PAGE_SIZE) => usePages<IdeaCard>(['ideas', requestParams(q).toString(), limit], '/ideas', requestParams(q), limit);
+export const useIdeas = (q: FeedQuery, options: PageOptions = {}) => usePages<IdeaCard>(['ideas', requestParams(q).toString(), options.limit ?? PAGE_SIZE], '/ideas', requestParams(q), options);
 export const useMinds = (q: FeedQuery) => usePages<Mind>(['minds', requestParams(q).toString()], '/minds', requestParams(q));
 export const useComments = (type: PostType, id: number) => usePages<CommentThread>(['comments', type, id], `/${type}s/${id}/comments`);
 export const usePeople = (username: string, side: 'followers' | 'following') => usePages<ProfileCard>(['people', username, side], `/users/${username}/${side}`);

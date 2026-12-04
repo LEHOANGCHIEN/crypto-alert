@@ -7,7 +7,7 @@ import { LoadError } from './PageState';
 import { useMinds } from './queries';
 
 /** Minds, newest first, with "Load more". */
-export function MindList({ query, empty }: { query: FeedQuery; empty: ReactNode }) {
+export function MindList({ query, empty, badge }: { query: FeedQuery; empty: ReactNode; badge?: boolean }) {
   const now = useNow();
   const list = useMinds(query);
   const items = uniqueItems(list.data?.pages);
@@ -26,7 +26,7 @@ export function MindList({ query, empty }: { query: FeedQuery; empty: ReactNode 
     <div className="flex flex-col gap-6">
       <div data-testid="mind-list" className="flex flex-col gap-4">
         {items.map((mind) => (
-          <MindItem key={mind.id} mind={mind} now={now} />
+          <MindItem key={mind.id} mind={mind} now={now} badge={badge} />
         ))}
       </div>
       <LoadMore list={list} />

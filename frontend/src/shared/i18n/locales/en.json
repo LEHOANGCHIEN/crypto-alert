@@ -40,7 +40,14 @@
     "newsBitcoin": "Bitcoin news",
     "newsBitcoinDesc": "News that mentions Bitcoin",
     "newsEthereum": "Ethereum news",
-    "newsEthereumDesc": "News that mentions Ethereum"
+    "newsEthereumDesc": "News that mentions Ethereum",
+    "community": "Community",
+    "ideas": "Ideas",
+    "ideasDesc": "Market views with a chart",
+    "minds": "Minds",
+    "mindsDesc": "Short posts about a coin",
+    "rules": "Community rules",
+    "rulesDesc": "What is allowed and how content is moderated"
   },
   "language": {
     "label": "Language",
@@ -169,7 +176,9 @@
     "account": "Account",
     "logout": "Log out",
     "settings": "Settings",
-    "theme": "Theme"
+    "theme": "Theme",
+    "profile": "My profile",
+    "ideas": "My ideas"
   },
   "auth": {
     "login": {
@@ -582,7 +591,9 @@
     "pages": "Pages",
     "recent": "Recently opened",
     "empty": "No matching results.",
-    "hint": "Type a coin or page name to search. Pairs you opened recently will appear here."
+    "hint": "Type a coin or page name to search. Pairs you opened recently will appear here.",
+    "ideas": "Ideas",
+    "users": "People"
   },
   "static": {
     "about": {
@@ -613,11 +624,14 @@
     },
     "community-rules": {
       "title": "Community rules",
-      "p1": "The community area (ideas, comments) is planned and is not part of the current version. These rules will apply when it opens.",
-      "p2": "Respect others: no personal attacks, discrimination or harassment.",
-      "p3": "No advertising, referral links, scams or spam.",
-      "p4": "Do not post personal information about yourself or others.",
-      "p5": "Trading ideas are shared for discussion only and are not investment advice; no guaranteed returns."
+      "p1": "The community is the place to share ideas with a chart, minds and comments about crypto. Market opinions, price predictions, bullish or bearish views and criticism of a project are allowed, even when they turn out to be wrong.",
+      "p2": "Respect others: no personal attacks, threats, harassment or discrimination.",
+      "p3": "No advertising, referral links, spam or scams: guaranteed returns, fake giveaways, requests for money, passwords or wallet recovery phrases.",
+      "p4": "Do not post personal information about yourself or others, or sexual, violent or illegal content.",
+      "p5": "Trading ideas are shared for discussion only and are not investment advice.",
+      "p6": "Reports: if you see content that breaks the rules, use “Report” in the menu of the post or comment. When 3 different people report it, it is hidden automatically until an admin looks at it.",
+      "p7": "AI moderation: after you post or edit, Google Gemini reads the text to find violations. Clear violations are hidden and you get a notification; uncertain cases stay visible and wait for an admin.",
+      "p8": "Admins have the final say: they restore or remove content. Hidden and removed content can only be seen by you and the admins, under “My ideas”. You can always edit or delete your own posts."
     },
     "terms": {
       "title": "Terms of use",
@@ -631,10 +645,12 @@
       "title": "Privacy policy",
       "p1": "When you register, the application stores your email, display name and a password hash (argon2id); the password itself is never stored.",
       "p2": "It also stores your preferences (language, theme, time zone), your watchlist, your price alerts and your notifications. This data is visible only to you.",
-      "p3": "The application uses no tracking analytics, shows no advertising and does not sell or share your data with third parties.",
-      "p4": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
-      "p5": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
-      "p6": "To delete your account and data, get in touch through the Contact page."
+      "p3": "Public profile: everyone can see your display name, username, bio, the month you joined, your followers and the people you follow. Your email is never shown. Ideas, minds and comments you post are public; likes and votes are shown only as totals, except that an author is notified when you like their post.",
+      "p4": "The application uses no tracking analytics, shows no advertising and does not sell your data. Data is sent to third parties only in the cases described below.",
+      "p5": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
+      "p6": "The text of ideas, minds and comments is sent to Google Gemini for moderation. Only the text is sent, without the chart picture, username, display name or email.",
+      "p7": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
+      "p8": "To delete your account and data, get in touch through the Contact page."
     },
     "cookies": {
       "title": "Cookie policy",
@@ -1253,7 +1269,8 @@
       "emptyFollowing": "The people you follow have not published an idea yet.",
       "latest": "Latest ideas",
       "viewAll": "View all",
-      "editTitle": "Edit idea"
+      "editTitle": "Edit idea",
+      "homeTitle": "Community ideas"
     },
     "like": {
       "add": "Like",
@@ -1329,6 +1346,14 @@
       "empty": "No votes today yet",
       "login": "Log in to vote",
       "split": "Bullish {{bull}}, bearish {{bear}}"
+    },
+    "mine": {
+      "title": "My ideas",
+      "subtitle": "Everything you posted, including hidden and removed posts",
+      "tabsLabel": "Kind of post",
+      "emptyIdeas": "You have not published an idea yet.",
+      "emptyMinds": "You have not posted a mind yet.",
+      "writeMind": "Write a mind"
     }
   }
 }

@@ -12,14 +12,14 @@ import { CommentIcon } from './icons';
 import { ItemMenu } from './ItemMenu';
 import { LikeButton } from './LikeButton';
 import { refreshCommunity } from './queries';
-import { StatusBanner } from './StatusBanner';
+import { StatusBadge, StatusBanner } from './StatusBanner';
 import { SymbolChip } from './SymbolChip';
 import { UserText } from './UserText';
 
 export const MIND_MAX = 1000;
 
 /** One mind with like and comments (opened in place); `open` on its own page (AC-COMM-07). */
-export function MindItem({ mind, now, open = false, onDeleted }: { mind: Mind; now: number; open?: boolean; onDeleted?: () => void | Promise<void> }) {
+export function MindItem({ mind, now, open = false, badge = false, onDeleted }: { mind: Mind; now: number; open?: boolean; /** Own list: a badge instead of the banner. */ badge?: boolean; onDeleted?: () => void | Promise<void> }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const client = useQueryClient();
@@ -27,7 +27,7 @@ export function MindItem({ mind, now, open = false, onDeleted }: { mind: Mind; n
   const [editing, setEditing] = useState(false);
   return (
     <Card testId={`mind-${mind.id}`} className="flex flex-col gap-3 p-4 sm:p-5">
-      <StatusBanner status={mind.status} />
+      {!badge && <StatusBanner status={mind.status} />}
       <div className="flex items-start justify-between gap-2">
         <AuthorLine author={mind.author} createdAt={mind.createdAt} editedAt={mind.editedAt} now={now} />
         <ItemMenu type="mind" id={mind.id} canEdit={mind.canEdit} onEdit={() => setEditing(true)} onDeleted={onDeleted} />
@@ -50,7 +50,8 @@ export function MindItem({ mind, now, open = false, onDeleted }: { mind: Mind; n
       ) : (
         <UserText testId="mind-body" text={mind.body} className="text-body text-text" />
       )}
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {badge && <StatusBadge status={mind.status} />}
         <SymbolChip symbol={mind.symbol} />
         <LikeButton type="mind" id={mind.id} liked={mind.likedByMe} count={mind.likeCount} />
         <button

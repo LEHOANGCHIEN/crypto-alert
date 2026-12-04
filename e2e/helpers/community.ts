@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, request as playwrightRequest, type APIRequestContext, type APIResponse, type Browser, type Locator, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { pngImage } from '../../backend/test/helpers/images';
@@ -105,6 +106,35 @@ export function ideaForm({ title, body = IDEA_BODY, symbol = 'BTCUSDT', directio
 }
 /** Publishes through the API (5 per hour and person, like everybody). */
 export const publishIdea = (user: ApiUser, input: IdeaInput) => user.ok<{ id: number; title: string }>('POST', '/ideas', ideaForm(input));
+
+type StoredIdea = { title: string; symbol?: string; minutesAgo?: number; direction?: 'LONG' | 'SHORT' | 'NEUTRAL'; status?: 'PUBLISHED' | 'HIDDEN' | 'REMOVED' | 'DELETED'; /** How many minutes ago each like was given. */ likes?: number[] };
+/** Ideas straight into the test database: past dates, many rows, likes at known times. Returns their ids in the given order. */
+export const storeIdeas = (author: string, ideas: StoredIdea[]): Promise<number[]> =>
+  withDb(async (db) => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const { id: authorId } = await db.user.findUniqueOrThrow({ where: { username: author } });
+    const fans = Math.max(0, ...ideas.map((i) => i.likes?.length ?? 0));
+    await db.user.createMany({ data: Array.from({ length: fans }, (_, i) => ({ email: `fan${i}@example.com`, username: `fan_${i}`, displayName: `Fan ${i}` })), skipDuplicates: true });
+    const fanIds = (await db.user.findMany({ where: { username: { startsWith: 'fan_' } }, orderBy: { id: 'asc' }, select: { id: true } })).map((u) => u.id);
+    const bytes = new Uint8Array(pngImage(800, 450));
+    const ids: number[] = [];
+    for (const { title, symbol = 'BTCUSDT', minutesAgo = 0, direction = 'LONG', status = 'PUBLISHED', likes = [] } of ideas) {
+      const { id } = await db.idea.create({
+        data: {
+          authorId, title, symbol, direction, status, interval: '4h', body: IDEA_BODY, chartState: chartState(symbol), createdAt: ago(minutesAgo), likeCount: likes.length,
+          contentHash: createHash('sha256').update(`${title}\n${IDEA_BODY}`).digest('hex'),
+          image: { create: { mime: 'image/png', width: 800, height: 450, bytes, sha256: createHash('sha256').update(bytes).digest('hex') } },
+          likes: { create: likes.map((minutes, i) => ({ userId: fanIds[i]!, createdAt: ago(minutes) })) },
+        }, // prettier-ignore
+      });
+      ids.push(id);
+    }
+    return ids;
+  });
+
+/** Ids of the idea cards on screen, in order. */
+export const ideaIds = (scope: Page | Locator): Promise<number[]> =>
+  scope.locator('[data-testid^="idea-card-"]:has(> a)').evaluateAll((cards) => cards.map((c) => Number(c.getAttribute('data-testid')!.split('-').at(-1))));
 
 /** A page with a session of its own (another visitor). Close its context at the end. */
 export async function newVisitor(browser: Browser): Promise<Page> {

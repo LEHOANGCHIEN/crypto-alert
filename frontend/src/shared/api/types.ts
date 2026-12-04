@@ -234,4 +234,6 @@ export type Mind = { id: number; symbol: string; body: string; author: Author; l
 export type Comment = { id: number; parentId: number | null; author: Author | null; body: string | null; status: PostStatus | 'deleted'; canEdit: boolean; createdAt: string; editedAt: string | null };
 export type CommentThread = Comment & { replies: Comment[] };
 export type VoteSide = 'bull' | 'bear';
+/** `GET /community/search` */
+export type CommunitySearch = { ideas: IdeaCard[]; users: ProfileCard[] };
 export type Votes = { day: string; bull: number; bear: number; myVote: VoteSide | null };

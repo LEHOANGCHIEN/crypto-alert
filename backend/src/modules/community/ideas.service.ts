@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
+import { escapeLike } from '../../common/like';
 import { sha256 } from '../../common/sha256';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SymbolRegistry } from '../market/symbol-registry';
@@ -9,7 +10,7 @@ import { parseChartState, type ChartInterval, type ChartState } from './chart-st
 import { CommunityLimits } from './community-limits';
 import { before, decodeKeyset, decodePopular, encodeKeyset, encodePopular, toPage, type Page } from './cursor';
 import type { CreateIdeaDto, DirectionName, IdeasQueryDto, UpdateIdeaDto } from './dto/ideas.dto';
-import { directionName, feedWhere, PAGE_SIZE, statusName, type PostStatusName } from './feed';
+import { directionName, feedWhere, PAGE_SIZE, SEARCH_LIMIT, statusName, type PostStatusName } from './feed';
 import { readImageInfo } from './image-info';
 import { authorSelect, ProfilesService, type Author } from './profiles.service';
 import { changeStatus, lockOwn } from './targets';
@@ -76,6 +77,17 @@ export class IdeasService {
     const cards = new Map((await this.prisma.idea.findMany({ where: { id: { in: ranked.map((r) => r.id) }, ...PUBLIC }, select: cardSelect })).map((r) => [r.id, r]));
     const page = toPage(ranked, limit, (r) => cards.get(r.id), (r) => encodePopular({ at: r.created_at, id: r.id, likes: r.likes, asOf }));
     return { items: page.items.filter((r) => r !== undefined).map(toCard), nextCursor: page.nextCursor };
+  }
+
+  /** The newest published ideas whose title contains the text. */
+  async search(q: string): Promise<IdeaCard[]> {
+    const rows = await this.prisma.idea.findMany({
+      where: { ...PUBLIC, title: { contains: escapeLike(q), mode: 'insensitive' } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: SEARCH_LIMIT,
+      select: cardSelect,
+    });
+    return rows.map(toCard);
   }
 
   async get(id: number, viewer: Viewer): Promise<Idea> {

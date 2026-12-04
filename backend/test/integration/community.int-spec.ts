@@ -237,6 +237,27 @@ describe('minds, comments, likes, follows, votes (real test DB)', () => {
     });
   });
 
+  it('search: published ideas by a part of the title, people by the start of a name; wildcards are plain text', async () => {
+    const old = new Date(Date.now() - 3_600_000);
+    const first = await addIdea(app, alice, { title: 'Phá vỡ 100% kháng cự', createdAt: old });
+    const second = await addIdea(app, bob, { title: 'Chờ phá vỡ vùng giá' });
+    for (const status of ['HIDDEN', 'REMOVED', 'DELETED'] as const) await addIdea(app, alice, { title: 'Phá vỡ nhưng không công khai', status });
+    const search = (q: string, as?: TestUser) => ok<{ ideas: { id: number }[]; users: object[] }>('get', `/community/search?q=${encodeURIComponent(q)}`, as);
+    for (const viewer of [undefined, alice, admin]) expect((await search('PHÁ VỠ', viewer)).ideas.map((i) => i.id)).toEqual([second.id, first.id]);
+    expect((await search('0%')).ideas.map((i) => i.id)).toEqual([first.id]);
+    expect(await search('%%')).toEqual({ ideas: [], users: [] });
+    expect((await search('__')).users).toEqual([]);
+
+    expect((await search('AL')).users).toEqual([{ username: 'alice', displayName: 'Alice', bio: null }]);
+    expect((await search('lice')).users).toEqual([]);
+    await prisma.user.update({ where: { id: carol.id }, data: { displayName: 'Trần Ngọc' } });
+    expect((await search('trần')).users).toEqual([{ username: 'carol', displayName: 'Trần Ngọc', bio: null }]);
+
+    for (let i = 0; i < 6; i++) await addIdea(app, carol, { title: `Seven of these ${i}` });
+    expect((await search('seven of')).ideas).toHaveLength(5);
+    for (const q of ['', 'a', ' a ', 'x'.repeat(51)]) await fails(400, 'VALIDATION_ERROR', 'get', `/community/search?q=${encodeURIComponent(q)}`);
+  });
+
   it('deleting a user deletes everything they made, and nothing of others', async () => {
     const [idea, mind] = [await addIdea(app, alice), await addMind(app, bob)];
     const comment = await ok<Comment>('post', `/minds/${mind.id}/comments`, alice, { body: 'Mine' });

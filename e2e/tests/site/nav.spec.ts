@@ -66,6 +66,18 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('nav-markets-crypto-label')).toHaveText('Tổng quan crypto');
   await expect(page.getByTestId('nav-markets-crypto')).toHaveAttribute('href', '/markets/crypto#overview');
   await page.keyboard.press('Escape');
+  // 7e: the Community menu lists ideas, minds and the rules; each item with icon + label + description.
+  await expect(page.getByTestId('nav-community')).toHaveText('Cộng đồng');
+  await page.getByTestId('nav-community').click();
+  const communityPanel = page.getByTestId('nav-community-panel');
+  await expect(communityPanel.locator('a')).toHaveCount(3);
+  await expect(communityPanel.locator('a svg')).toHaveCount(3);
+  for (const [id, label, href] of [['ideas', 'Ý tưởng', '/ideas'], ['minds', 'Minds', '/minds'], ['rules', 'Quy tắc cộng đồng', '/community-rules']]) {
+    await expect(page.getByTestId(`nav-community-${id}-label`)).toHaveText(label);
+    await expect(page.getByTestId(`nav-community-${id}`)).toHaveAttribute('href', href);
+  }
+  await expect(page.getByTestId('nav-community-ideas')).toContainText('Góc nhìn thị trường kèm biểu đồ');
+  await page.keyboard.press('Escape');
   // 7d: the News menu lists the news page, plain and for Bitcoin / Ethereum; each item with icon + label + description.
   await expect(page.getByTestId('nav-news')).toHaveText('Tin tức');
   await page.getByTestId('nav-news').click();

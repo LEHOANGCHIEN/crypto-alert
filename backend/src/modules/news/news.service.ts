@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
+import { escapeLike } from '../../common/like';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { VectorLiteral } from '../ai/query-cache.repository';
 import { QueryEmbeddingService } from '../ai/query-embedding.service';
@@ -150,7 +151,7 @@ export class NewsService {
   /** Newest first, every word somewhere in the texts we show; keyset on (publishedAt, id). */
   private async newest(filter: NewsFilter, words: string[], cursor: NewsCursor | null, limit: number): Promise<Omit<NewsList, 'searchMode'>> {
     const and: Prisma.NewsArticleWhereInput[] = words.map((word) => {
-      const contains = { contains: word.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const }; // Prisma does not escape LIKE wildcards
+      const contains = { contains: escapeLike(word), mode: 'insensitive' as const };
       return { OR: [{ title: contains }, { titleVi: contains }, { sourceSummary: contains }, { summaryVi: contains }, { summaryEn: contains }] };
     });
     if (cursor?.kind === 'time') and.push({ OR: [{ publishedAt: { lt: cursor.at } }, { publishedAt: cursor.at, id: { lt: cursor.id } }] });

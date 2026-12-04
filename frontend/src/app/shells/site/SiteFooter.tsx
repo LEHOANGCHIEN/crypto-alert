@@ -57,7 +57,15 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
         { id: 'contact', to: '/contact', label: 'static.contact.title' },
       ],
     },
-    { id: 'community', title: 'footer.colCommunity', links: [{ id: 'community-rules', to: '/community-rules', label: 'static.community-rules.title' }] },
+    {
+      id: 'community',
+      title: 'footer.colCommunity',
+      links: [
+        { id: 'community-ideas', to: '/ideas', label: 'nav.ideas' },
+        { id: 'community-minds', to: '/minds', label: 'nav.minds' },
+        { id: 'community-rules', to: '/community-rules', label: 'static.community-rules.title' },
+      ],
+    },
     {
       id: 'policies',
       title: 'footer.colPolicies',

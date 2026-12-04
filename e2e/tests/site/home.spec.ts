@@ -3,6 +3,7 @@ import { resetApp } from '../../helpers/reset';
 import { setLanguage } from '../../helpers/lang';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { loginViaUi } from '../../helpers/auth';
+import { ideaIds, storeIdeas } from '../../helpers/community';
 import { FIXTURES, newsRows, prepareNews } from '../../helpers/news';
 import { left, pushTick, viPrice, type Candle, type Ticker } from '../../helpers/market';
 
@@ -24,6 +25,7 @@ const colorClass = { up: /text-up/, down: /text-down/, flat: /text-text-muted/ }
 test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareNews(request);
+  const ideas = await storeIdeas('demo', Array.from({ length: 7 }, (_, i) => ({ title: `Nhận định thị trường số ${i}`, minutesAgo: i + 1 })));
   const klineRequests: string[] = [];
   page.on('request', (r) => {
     if (/\/api\/v1\/market\/klines\?/.test(r.url())) klineRequests.push(r.url());
@@ -86,6 +88,16 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   for (const t of order('losers')) {
     await expect(page.getByTestId(`mover-row-${t.symbol}`)).toHaveAttribute('href', `/symbols/${t.symbol}`);
     await expect(page.getByTestId(`mover-change-${t.symbol}`)).toHaveText(viPercent(t.priceChangePercent));
+  }
+
+  // Community ideas (7e): 6 cards in the card layout of AC-COMM-04 (nobody liked one yet, so the newest are first).
+  const community = page.getByTestId('home-ideas');
+  await expect(community.locator('h2')).toContainText('Ý tưởng cộng đồng');
+  await expect.poll(() => ideaIds(community)).toEqual(ideas.slice(0, 6));
+  for (const [i, id] of ideas.slice(0, 6).entries()) {
+    const card = community.getByTestId(`idea-card-${id}`);
+    await expect(card.getByTestId('idea-card-title')).toHaveText(`Nhận định thị trường số ${i}`);
+    for (const part of ['idea-image', 'community-symbol', 'idea-direction', 'author-link', 'idea-card-likes', 'idea-card-comments']) await expect(card.getByTestId(part)).toBeVisible();
   }
 
   // Latest news (7d): the 6 newest articles in the item layout of AC-NEWS-01.

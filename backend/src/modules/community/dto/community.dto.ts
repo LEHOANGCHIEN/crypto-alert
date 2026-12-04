@@ -1,6 +1,6 @@
 import { IsOptional } from 'class-validator';
 import { IntParam, RequiredEnum, SymbolField } from '../../../common/validators';
-import { UserText } from '../text';
+import { cleanLine, UserText } from '../text';
 
 export class CreateMindDto {
   @SymbolField() symbol!: string;
@@ -16,6 +16,10 @@ export class CreateCommentDto {
 }
 export class UpdateCommentDto {
   @UserText(1, 2000) body!: string;
+}
+
+export class SearchQueryDto {
+  @UserText(2, 50, cleanLine) q!: string;
 }
 
 export class VoteDto {

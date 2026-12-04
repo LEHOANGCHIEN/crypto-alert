@@ -5,6 +5,8 @@ import type { SymbolRegistry } from '../market/symbol-registry';
 import { own, PUBLIC, type Viewer } from './visibility';
 
 export const PAGE_SIZE = 20;
+/** Ideas and people of one search, each. */
+export const SEARCH_LIMIT = 5;
 export type FeedQuery = { symbol?: string; author?: string; mine?: true; sort?: string; cursor?: string; limit?: number };
 /** Filters that ideas and minds share; `following` is added as a relation filter, `mine` replaces the visibility rule. */
 export type FeedWhere = Pick<Prisma.IdeaWhereInput & Prisma.MindWhereInput, 'authorId' | 'symbol' | 'status' | 'author'>;

@@ -7,11 +7,12 @@ import { LoadMore } from './LoadMore';
 import { LoadError } from './PageState';
 import { useIdeas } from './queries';
 
-const GRID = 'grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3';
+/** 3 / 2 / 1 columns. */
+export const IDEA_GRID = 'grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3';
 
 export function IdeaGridSkeleton({ cards = 6 }: { cards?: number }) {
   return (
-    <div data-testid="ideas-loading" aria-busy="true" className={GRID}>
+    <div data-testid="ideas-loading" aria-busy="true" className={IDEA_GRID}>
       {Array.from({ length: cards }, (_, i) => (
         <Card key={i} className="flex flex-col overflow-hidden">
           <div className="aspect-video w-full skeleton bg-surface-2" />
@@ -35,7 +36,7 @@ export function IdeaGrid({ query, empty }: { query: FeedQuery; empty: ReactNode 
   if (items.length === 0) return empty;
   return (
     <div className="flex flex-col gap-6">
-      <div data-testid="idea-grid" className={GRID}>
+      <div data-testid="idea-grid" className={IDEA_GRID}>
         {items.map((idea) => (
           <IdeaCardView key={idea.id} idea={idea} now={now} />
         ))}

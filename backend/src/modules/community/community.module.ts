@@ -12,11 +12,12 @@ import { ProfilesController } from './profiles.controller';
 import { ProfilesService } from './profiles.service';
 import { ReactionsController } from './reactions.controller';
 import { ReactionsService } from './reactions.service';
+import { SearchController } from './search.controller';
 
 /** Ideas, minds, comments, likes, follows, votes, reports (Phase 7e, API.md §3.15). */
 @Module({
   imports: [AuthModule, MarketModule],
-  controllers: [ProfilesController, IdeasController, MindsController, CommentsController, ReactionsController],
+  controllers: [ProfilesController, IdeasController, MindsController, CommentsController, ReactionsController, SearchController],
   providers: [ProfilesService, IdeasService, MindsService, CommentsService, ReactionsService, CommunityLimits],
 })
 export class CommunityModule {}
