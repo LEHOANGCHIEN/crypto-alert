@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
+import { CommunitySamplesService } from './modules/community-samples/community-samples.service';
 import type { Env } from './config/env';
 
 async function bootstrap(): Promise<void> {
@@ -11,6 +12,8 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
   const port = app.get<ConfigService<Env, true>>(ConfigService).get('PORT', { infer: true });
   await app.listen(port, '0.0.0.0');
+  // In the background: never blocks or fails the start (COMMUNITY_SAMPLES, off by default).
+  app.get(CommunitySamplesService).start();
 }
 
 void bootstrap();
