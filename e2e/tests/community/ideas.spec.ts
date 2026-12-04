@@ -38,13 +38,30 @@ test('AC-COMM-02 publish an idea from the chart', async ({ page, browser, baseUR
   await expect(page).toHaveURL(/\/chart\/BTCUSDT$/);
   await capture(page);
 
-  // Field errors, then a valid idea.
-  await page.getByTestId('field-title').fill('Quá ngắn');
+  // A title of 2 characters is refused; an empty body is not (no field error, no "required").
+  await expect(page.locator('label[for="body"]')).toHaveText('Nội dung (không bắt buộc)');
+  await expect(page.getByTestId('counter-body')).toHaveText('0/5.000');
+  await page.getByTestId('field-title').fill(' Ab ');
+  await page.getByTestId('idea-submit').click();
+  await expect(page.getByTestId('error-title')).toHaveText('Phải có ít nhất 3 ký tự.');
+  await expect(page.getByTestId('error-body')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/ideas\/new$/);
+
+  // A title of 3 characters and no body publishes; the idea page has no empty body block.
+  await page.getByTestId('field-title').fill('BTC');
+  await expect(page.getByTestId('error-title')).toHaveCount(0);
+  await page.getByTestId('idea-submit').click();
+  await expect(page.getByTestId('page-idea')).toBeVisible();
+  await expect(page).toHaveURL(/\/ideas\/\d+$/);
+  await expect(page.getByTestId('idea-title')).toHaveText('BTC');
+  await expect(page.getByTestId('idea-open-chart')).toBeVisible();
+  await expect(page.getByTestId('idea-body')).toHaveCount(0);
+
+  // A second idea with a body.
+  await openChart(page, '/chart/BTCUSDT?tf=1h');
+  await capture(page);
   await page.getByTestId('field-body').fill('x'.repeat(99));
   await expect(page.getByTestId('counter-body')).toHaveText('99/5.000');
-  await page.getByTestId('idea-submit').click();
-  await expect(page.getByTestId('error-title')).toHaveText('Phải có ít nhất 10 ký tự.');
-  await expect(page.getByTestId('error-body')).toHaveText('Phải có ít nhất 100 ký tự.');
   await page.getByTestId('field-title').fill('BTC sắp phá vỡ kháng cự');
   await page.getByTestId('field-body').fill(`${IDEA_BODY}\n\nXem thêm https://example.com/btc.`);
   await expect(page.getByTestId('idea-direction-neutral')).toHaveAttribute('aria-checked', 'true');

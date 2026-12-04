@@ -1280,6 +1280,7 @@
       "fromChartHint": "Open a chart, choose the timeframe and indicators, then click “Publish idea”.",
       "goChart": "Open Supercharts",
       "titlePlaceholder": "For example: BTC is consolidating below resistance",
+      "bodyLabel": "Text (optional)",
       "bodyPlaceholder": "Your view: context, important price levels, when it would be wrong…",
       "rules": "Ideas are public. Please follow the <1>community rules</1>.",
       "submit": "Publish",

@@ -1280,6 +1280,7 @@
       "fromChartHint": "Mở biểu đồ, chọn khung thời gian và chỉ báo rồi bấm “Đăng ý tưởng”.",
       "goChart": "Mở Siêu biểu đồ",
       "titlePlaceholder": "Ví dụ: BTC tích lũy dưới vùng kháng cự",
+      "bodyLabel": "Nội dung (không bắt buộc)",
       "bodyPlaceholder": "Nhận định của bạn: bối cảnh, vùng giá quan trọng, khi nào nhận định sai…",
       "rules": "Ý tưởng được hiển thị công khai. Vui lòng tuân thủ <1>quy tắc cộng đồng</1>.",
       "submit": "Đăng",

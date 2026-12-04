@@ -2,7 +2,7 @@ import { Transform } from 'class-transformer';
 import { IsDefined, IsIn, IsOptional, ValidateIf } from 'class-validator';
 import { IntParam, OptionalEnum, OptionalIntRange, OptionalSymbolField, OptionalTextField, RequiredEnum, SymbolField } from '../../../common/validators';
 import { CHART_INTERVALS, type ChartInterval } from '../chart-state';
-import { cleanLine, UserText } from '../text';
+import { cleanLine, EmptyableUserText, UserText } from '../text';
 
 export const DIRECTIONS = ['long', 'short', 'neutral'] as const;
 export type DirectionName = (typeof DIRECTIONS)[number];
@@ -36,13 +36,14 @@ export class CreateIdeaDto {
   @SymbolField() symbol!: string;
   @RequiredEnum(CHART_INTERVALS) interval!: ChartInterval;
   @RequiredEnum(DIRECTIONS) direction!: DirectionName;
-  @UserText(10, 120, cleanLine) title!: string;
-  @UserText(100, 5000) body!: string;
+  @UserText(3, 120, cleanLine) title!: string;
+  /** Optional: left out or only spaces is stored as an empty text. */
+  @EmptyableUserText(5000) body?: string;
   @IsDefined() chartState!: unknown;
 }
 
 export class UpdateIdeaDto {
-  @ValidateIf((_, v) => v !== undefined) @UserText(10, 120, cleanLine) title?: string;
+  @ValidateIf((_, v) => v !== undefined) @UserText(3, 120, cleanLine) title?: string;
   @ValidateIf((_, v) => v !== undefined) @RequiredEnum(DIRECTIONS) direction?: DirectionName;
-  @ValidateIf((_, v) => v !== undefined) @UserText(100, 5000) body?: string;
+  @EmptyableUserText(5000) body?: string;
 }

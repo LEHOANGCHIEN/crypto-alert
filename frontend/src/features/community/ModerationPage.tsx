@@ -78,7 +78,7 @@ function QueueItem({ item, now }: { item: ModerationItem; now: number }) {
       <div className="flex flex-col gap-2">
         {item.title && <p className="break-words text-section font-semibold text-text">{item.title}</p>}
         <div className="max-h-60 overflow-y-auto">
-          <UserText testId="queue-body" text={item.body} className="text-body text-text" />
+          {item.body && <UserText testId="queue-body" text={item.body} className="text-body text-text" />}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-body text-text">

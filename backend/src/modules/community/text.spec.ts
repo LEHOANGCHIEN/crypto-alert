@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { flattenValidationErrors } from '../../common/validation';
-import { cleanLine, cleanText, contentHash, editFields, excerpt, UserText } from './text';
+import { cleanLine, cleanText, contentHash, editFields, excerpt, moderatedText, UserText } from './text';
 
 class Dto {
   @UserText(2, 5) body!: string;
@@ -30,6 +30,8 @@ describe('community text', () => {
     const contentHashBefore = contentHash({ title: 'T', body: 'B' });
     expect(contentHash({ title: 'T', body: 'C' })).not.toBe(contentHashBefore);
     expect(contentHash({ body: 'T\nB' })).toBe(contentHashBefore);
+    expect(moderatedText({ title: 'T', body: '' })).toBe('T');
+    expect(moderatedText({ title: 'T', body: 'B' })).toBe('T\nB');
     expect(Object.keys(editFields({ contentHash: contentHashBefore }, { title: 'T', body: 'B' }))).toEqual(['editedAt']);
     expect(editFields({ contentHash: contentHashBefore }, { title: 'T', body: 'C' })).toMatchObject({ contentHash: contentHash({ title: 'T', body: 'C' }), modStatus: 'PENDING', modAttempts: 0, modCategories: [], reviewedAt: null });
   });

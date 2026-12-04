@@ -83,7 +83,7 @@ function IdeaArticle({ idea }: { idea: Idea }) {
       <Link to={`/chart/${idea.symbol}?idea=${idea.id}`} data-testid="idea-open-chart" className="self-start rounded-button bg-accent px-5 py-2.5 text-body font-medium text-bg">
         {t('community.ideas.openChart')}
       </Link>
-      {editing ? <IdeaEditor idea={idea} onClose={() => setEditing(false)} /> : <UserText testId="idea-body" text={idea.body} className="max-w-article text-article leading-article text-text" />}
+      {editing ? <IdeaEditor idea={idea} onClose={() => setEditing(false)} /> : idea.body && <UserText testId="idea-body" text={idea.body} className="max-w-article text-article leading-article text-text" />}
       <div className="border-y border-border py-3">
         <LikeButton type="idea" id={idea.id} liked={idea.likedByMe} count={idea.likeCount} />
       </div>
