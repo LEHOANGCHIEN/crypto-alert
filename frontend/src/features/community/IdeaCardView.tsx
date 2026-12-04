@@ -21,7 +21,7 @@ export function IdeaCardView({ idea, now }: { idea: IdeaCard; now: number }) {
         <IdeaImage idea={idea} lazy className="aspect-video w-full bg-surface-2 object-cover object-right-top" />
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <Link to={url} data-testid="idea-card-title" className="line-clamp-2 break-words text-card-title font-semibold text-text hover:text-accent">
+        <Link to={url} data-testid="idea-card-title" className="line-clamp-2 text-balance break-words text-card-title font-semibold text-text hover:text-accent">
           {idea.title}
         </Link>
         <div className="flex flex-wrap items-center gap-2">

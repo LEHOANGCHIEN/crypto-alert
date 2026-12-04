@@ -1286,7 +1286,10 @@
       "coin": "Coin",
       "coinSearch": "Search coin",
       "coinEmpty": "No coin found",
-      "clear": "Clear filter"
+      "clear": "Clear filter",
+      "allCoins": "All coins",
+      "chooseCoin": "Choose coin",
+      "clearCoin": "Clear coin"
     },
     "minds": {
       "title": "Minds",

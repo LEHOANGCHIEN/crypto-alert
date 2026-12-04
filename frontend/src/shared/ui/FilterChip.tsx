@@ -5,8 +5,11 @@ import { normalize } from '../search/lib/search';
 /** `hint` = secondary text after the label in the menu (and searched too), e.g. the coin name. */
 export type ChipOption = { id: string; label: string; hint?: string };
 
-/** `search`: the menu starts with a search box and lists the best matches only (long option lists). */
-type Common = { id: string; title: string; options: ChipOption[]; search?: { placeholder: string; empty: string } };
+/**
+ * `search`: the menu starts with a search box and lists the best matches only (long option lists).
+ * `valueOnly`: the active chip shows the value without the title; `name` is what the value stands for (screen readers).
+ */
+type Common = { id: string; title: string; options: ChipOption[]; search?: { placeholder: string; empty: string }; valueOnly?: { name: string; removeLabel: string } };
 type Single = Common & { multi?: false; value: string | undefined; onChange: (value: string | undefined) => void };
 type Multi = Common & { multi: true; value: string[]; onChange: (value: string[]) => void };
 
@@ -87,13 +90,14 @@ export function FilterChip(props: Single | Multi) {
           data-testid={`chip-${props.id}-button`}
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-label={active && props.valueOnly ? `${props.valueOnly.name}: ${valueLabel}` : undefined}
           onClick={() => {
             setQuery('');
             setOpen((o) => !o);
           }}
           className="flex h-full items-center gap-2 pl-3 pr-3"
         >
-          <span>{active ? `${props.title}: ${valueLabel}` : props.title}</span>
+          <span>{!active ? props.title : props.valueOnly ? valueLabel : `${props.title}: ${valueLabel}`}</span>
           {!active && (
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 9l6 6 6-6" />
@@ -104,7 +108,7 @@ export function FilterChip(props: Single | Multi) {
           <button
             type="button"
             data-testid={`chip-${props.id}-remove`}
-            aria-label={t('screener.removeFilter', { name: props.title })}
+            aria-label={props.valueOnly?.removeLabel ?? t('screener.removeFilter', { name: props.title })}
             onClick={() => (props.multi ? props.onChange([]) : props.onChange(undefined))}
             className="flex h-full items-center pl-0 pr-3 text-text-muted hover:text-text"
           >

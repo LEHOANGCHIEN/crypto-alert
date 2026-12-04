@@ -426,7 +426,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Migration `phase7e_community` (+ username backfill) + `community` module skeleton, profiles API, profile section in the settings, `/u/:username`
 - [x] Ideas: chart capture + `/ideas/new`, image validation/serving, ideas API, "Mở biểu đồ này"
 - [x] Minds, comments, likes, follows, votes APIs
-- [ ] Frontend `/ideas`, `/ideas/:id`, `/minds`, profile tabs, symbol community tab/section/vote card → **screenshots + stop for owner approval**
+- [x] Frontend `/ideas`, `/ideas/:id`, `/minds`, profile tabs, symbol community tab/section/vote card → **screenshots + stop for owner approval** (approved 2026-12-04 with 4 changes: balanced titles, profile breadcrumb, two different coin labels, one-row tabs on phones; affected screenshots re-taken with the suffix `-v2`)
 - [ ] Home section, header Community menu + drawer + avatar menu + footer, `/me/ideas`, Ctrl+K groups, static pages text
 - [ ] Notifications (types, dedupe, fan-out, bell rendering)
 - [ ] Reports, visibility rules, admin queue `/me/moderation`

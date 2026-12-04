@@ -9,6 +9,7 @@ import { useFormat } from '../../shared/format/useFormat';
 import { FollowButton } from './FollowButton';
 import { IdeaGrid } from './IdeaGrid';
 import { MindList } from './MindList';
+import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { LoadError, Message } from './PageState';
 import { PeopleList } from './PeopleList';
 import { useProfile } from './queries';
@@ -40,6 +41,8 @@ function Profile({ profile }: { profile: PublicProfile }) {
   const mine = useAuth((s) => s.user?.username) === profile.username;
   return (
     <>
+      <div>
+        <Breadcrumb items={[{ label: profile.displayName }]} />
       <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <UserAvatar username={profile.username} displayName={profile.displayName} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -75,6 +78,7 @@ function Profile({ profile }: { profile: PublicProfile }) {
           </Link>
         )}
       </header>
+      </div>
       <nav aria-label={t('community.profile.tabsLabel')} data-testid="profile-tabs" className="overflow-x-auto border-b border-border">
         <ul className="flex min-w-max gap-6">
           {TABS.map((tab) => (

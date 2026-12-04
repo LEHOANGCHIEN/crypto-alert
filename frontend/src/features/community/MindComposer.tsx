@@ -50,6 +50,7 @@ export function MindComposer({ symbol }: { symbol?: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <CoinChip
             id="mind-coin"
+            purpose="choice"
             value={coin}
             onChange={(next) => {
               setChosen(next ?? null);

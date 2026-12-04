@@ -1286,7 +1286,10 @@
       "coin": "Coin",
       "coinSearch": "Tìm coin",
       "coinEmpty": "Không tìm thấy coin",
-      "clear": "Xoá bộ lọc"
+      "clear": "Xoá bộ lọc",
+      "allCoins": "Tất cả coin",
+      "chooseCoin": "Chọn coin",
+      "clearCoin": "Bỏ chọn coin"
     },
     "minds": {
       "title": "Minds",

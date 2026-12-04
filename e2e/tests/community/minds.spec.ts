@@ -13,6 +13,8 @@ test('AC-COMM-07 minds and plain user text', async ({ page, browser }) => {
   // Post: coin and text are required, the counter counts.
   await page.goto('/minds');
   await expect(page.getByTestId('mind-list')).toContainText('ETH trước đó');
+  await expect(page.getByTestId('chip-coin')).toHaveText('Tất cả coin');
+  await expect(page.getByTestId('chip-mind-coin')).toHaveText('Chọn coin');
   await page.getByTestId('submit-mind').click();
   await expect(page.getByTestId('error-mind')).toHaveText('Trường này là bắt buộc.');
   await page.getByTestId('field-mind').fill('x'.repeat(1001));
@@ -56,6 +58,7 @@ test('AC-COMM-07 minds and plain user text', async ({ page, browser }) => {
   await page.getByTestId('chip-coin-button').click();
   await page.getByTestId('chip-coin-option-ETHUSDT').click();
   await expect(page).toHaveURL(/\/minds\?coin=ETHUSDT$/);
+  await expect(page.getByTestId('chip-coin-button')).toHaveText('ETH');
   await expect(page.getByTestId('mind-list')).toContainText('ETH trước đó');
   await expect(mind).toHaveCount(0);
   await page.goto('/symbols/BTCUSDT/community');
