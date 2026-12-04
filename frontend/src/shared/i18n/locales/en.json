@@ -53,13 +53,11 @@
   },
   "language": {
     "label": "Language",
-    "vi": "VI",
-    "en": "EN",
-    "switchTo": "Switch language to {{name}}",
     "name": {
       "vi": "Tiếng Việt",
       "en": "English"
-    }
+    },
+    "toggle": "Language: English. Switch to Tiếng Việt"
   },
   "theme": {
     "toggle": "Toggle dark/light theme",
@@ -598,7 +596,7 @@
     }
   },
   "home": {
-    "title": "Know the market before you decide",
+    "title": "Understand the market before you decide",
     "openChart": "Open Supercharts",
     "summary": "Market summary",
     "movers": "Movers",

@@ -83,6 +83,7 @@
   --radius-button: 6px;
   --radius-card: 8px;
   --radius-site-card: 8px;
+  --radius-flag: 2px;
 
   /* Motion (Phase 7c4): short and purposeful; html[data-reduce-motion='true'] sets every duration to 0 (end of file). */
   --duration-hover: 120ms;
@@ -104,6 +105,13 @@
   --color-hero-glass-border: rgba(255, 255, 255, 0.28);
   --shadow-hero-text: 0 2px 24px rgba(0, 0, 0, 0.55);
   --container-hero: 1000px;
+
+  /* Language flags (lang-toggle): the official flag colours, the same in both themes; outlined with --color-border. */
+  --color-flag-vn-red: #da251d;
+  --color-flag-vn-yellow: #ffff00;
+  --color-flag-uk-blue: #012169;
+  --color-flag-uk-red: #c8102e;
+  --color-flag-uk-white: #ffffff;
 
   --spacing-header: 48px;
   --spacing-site-header: 4.5rem;
