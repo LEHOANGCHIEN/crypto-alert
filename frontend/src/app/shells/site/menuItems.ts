@@ -2,8 +2,8 @@ import { useLocation } from 'react-router-dom';
 import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 
 export type MenuSection = 'products' | 'markets' | 'community' | 'news';
-/** Products: chart · screener · heatmap · alerts · watchlist · notifications. Markets: crypto · movers · derivatives · fear-greed. Community: ideas · minds · rules. News: latest · bitcoin · ethereum. */
-export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed' | 'ideas' | 'minds' | 'rules' | 'latest' | 'bitcoin' | 'ethereum';
+/** Products: chart · screener · heatmap · alerts · watchlist · notifications. Markets: crypto · movers · derivatives · fear-greed. Community: publish · ideas · minds · rules. News: latest · bitcoin · ethereum. */
+export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed' | 'publish' | 'ideas' | 'minds' | 'rules' | 'latest' | 'bitcoin' | 'ethereum';
 export type MenuItem = { id: MenuItemId; section: MenuSection; to: string; active: boolean; icon: string; labelKey: string };
 
 /** `data-testid` of an item: Products keep `nav-<id>`, the others use `nav-<section>-<id>`. */
@@ -20,6 +20,7 @@ const ICON = {
   movers: 'M7 17L17 7M9 7h8v8',
   derivatives: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   'fear-greed': 'M4 18a8 8 0 0 1 16 0M12 18l4-6',
+  publish: 'M12 5v14M5 12h14',
   ideas: 'M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z',
   minds: 'M4 5h16v11H8l-4 4V5zM8 9h8M8 12h5',
   rules: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',
@@ -36,7 +37,7 @@ const MARKET_HASH: Record<'crypto' | 'movers' | 'derivatives' | 'fear-greed', st
   'fear-greed': 'fear-greed',
 };
 
-const COMMUNITY_PATH = { ideas: '/ideas', minds: '/minds', rules: '/community-rules' } as const;
+const COMMUNITY_PATH = { publish: '/ideas/new', ideas: '/ideas', minds: '/minds', rules: '/community-rules' } as const;
 
 /** `/news` with these filters; "latest" is also the item of every other `/news…` address. */
 const NEWS_COIN = { latest: null, bitcoin: 'BTCUSDT', ethereum: 'ETHUSDT' } as const;
@@ -52,6 +53,7 @@ const LABEL_KEY: Record<MenuItemId, string> = {
   movers: 'nav.movers',
   derivatives: 'nav.derivatives',
   'fear-greed': 'nav.fearGreed',
+  publish: 'nav.publishIdea',
   ideas: 'nav.ideas',
   minds: 'nav.minds',
   rules: 'nav.rules',
@@ -85,7 +87,9 @@ export function useMenuItems(): Menus {
   };
   const community = (id: keyof typeof COMMUNITY_PATH): MenuItem => {
     const to = COMMUNITY_PATH[id];
-    return { id, section: 'community', to, active: is(to), icon: ICON[id], labelKey: LABEL_KEY[id] };
+    // `/ideas/new` is "Publish idea", not "Ideas".
+    const active = id === 'ideas' ? is(to) && !is(COMMUNITY_PATH.publish) : is(to);
+    return { id, section: 'community', to, active, icon: ICON[id], labelKey: LABEL_KEY[id] };
   };
   const coin = is('/news') ? new URLSearchParams(search).get('coin')?.toUpperCase() : undefined;
   const currentNews = coin === NEWS_COIN.bitcoin ? 'bitcoin' : coin === NEWS_COIN.ethereum ? 'ethereum' : 'latest';
@@ -103,7 +107,7 @@ export function useMenuItems(): Menus {
       product('notifications', '/notifications', is('/notifications')),
     ],
     markets: [market('crypto'), market('movers'), market('derivatives'), market('fear-greed')],
-    community: [community('ideas'), community('minds'), community('rules')],
+    community: [community('publish'), community('ideas'), community('minds'), community('rules')],
     news: [news('latest'), news('bitcoin'), news('ethereum')],
   };
 }

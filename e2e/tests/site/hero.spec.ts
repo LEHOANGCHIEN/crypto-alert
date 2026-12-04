@@ -53,7 +53,7 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   expect(Math.abs((group.top + group.bottom) / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(8);
 
   // vi headline = exactly two lines.
-  expect(await headlineLines(page)).toEqual(['Nắm thị trường', 'trước khi quyết định']);
+  expect(await headlineLines(page)).toEqual(['Nắm rõ thị trường', 'trước khi quyết định']);
 
   // Buttons ≥ 56 px high with ≥ 20 px text.
   for (const id of ['home-open-chart', 'home-view-markets']) {
@@ -76,7 +76,8 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
 
   // en headline: no line with a single word.
   await setLanguage(page, 'en');
-  await expect(page.getByTestId('home-title')).toHaveText('Know the market before you decide');
+  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before you decide');
+  expect(await headlineLines(page)).toEqual(['Understand the market', 'before you decide']);
   for (const line of await headlineLines(page)) expect(line.split(' ').length, `line "${line}"`).toBeGreaterThan(1);
 
   // The video: attributes, poster and sources (app origin only; WebM first). Reduce motion is on for the whole e2e run:
@@ -120,6 +121,17 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   await expect(page.getByTestId('hero-video')).toHaveAttribute('data-variant', '960');
   await expect(page.getByTestId('hero-video').locator('source').first()).toHaveAttribute('src', '/media/hero-earth-960.webm');
   await expectHeroContentOnTop(page);
+  // en at 390: ≤ 3 lines and the headline fits the screen (vi as well).
+  const viTitle = (await page.getByTestId('home-title').boundingBox())!;
+  expect(viTitle.x).toBeGreaterThanOrEqual(0);
+  expect(viTitle.x + viTitle.width).toBeLessThanOrEqual(390);
+  await setLanguage(page, 'en');
+  await expectNoSiteOverflow(page, 'home 390 en');
+  expect((await headlineLines(page)).length).toBeLessThanOrEqual(3);
+  const enTitle = (await page.getByTestId('home-title').boundingBox())!;
+  expect(enTitle.x).toBeGreaterThanOrEqual(0);
+  expect(enTitle.x + enTitle.width).toBeLessThanOrEqual(390);
+  await setLanguage(page, 'vi');
 
   // A real click (no force) on the primary button opens the chart.
   await page.setViewportSize({ width: 1440, height: 900 });

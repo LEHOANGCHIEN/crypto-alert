@@ -110,7 +110,8 @@ export class IdeasService {
   }
 
   async create(userId: number, dto: CreateIdeaDto, file: Buffer | undefined): Promise<Idea> {
-    const { symbol, interval, title, body } = dto;
+    const { symbol, interval, title } = dto;
+    const body = dto.body ?? '';
     await this.symbols.require(symbol);
     const chartState = parseChartState(dto.chartState, symbol, interval);
     if (!chartState) throw new AppError('VALIDATION_ERROR', [{ field: 'chartState', code: 'INVALID_FORMAT' }]);

@@ -2,12 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { expectPopoverMotion } from '../../helpers/nav';
 import { loginViaUi } from '../../helpers/auth';
+import { expectLangToggle, expectToggleLikeBell } from '../../helpers/lang';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
 const PRODUCTS = ['/chart/BTCUSDT', '/screener', '/heatmap', '/alerts', '/watchlist', '/notifications'];
 const MARKETS = ['/markets/crypto#overview', '/markets/crypto#movers', '/markets/crypto#derivatives', '/markets/crypto#fear-greed'];
-const COMMUNITY = ['/ideas', '/minds', '/community-rules'];
+const COMMUNITY = ['/ideas/new', '/ideas', '/minds', '/community-rules'];
 const NEWS = ['/news', '/news?coin=BTCUSDT', '/news?coin=ETHUSDT'];
 
 const hrefs = (panel: ReturnType<Page['getByTestId']>) => panel.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
@@ -42,7 +43,7 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await expect(page.getByTestId('nav-markets-derivatives-label')).toHaveText('Phái sinh');
   await expect(page.getByTestId('nav-markets-fear-greed-label')).toHaveText('Sợ hãi & Tham lam');
 
-  // Community (7e): exactly three items in one column.
+  // Community (7e, hotfix publish entry): exactly four items in one column, "Publish idea" first.
   await page.getByTestId('nav-community').click();
   const community = page.getByTestId('nav-community-panel');
   await expect(community).toBeVisible();
@@ -71,13 +72,11 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
     })
     .toBe(true);
 
-  // One language toggle: VI → EN, page in English; no theme toggle in the site header.
+  // One language toggle: Vietnam flag → United Kingdom flag, page in English; no theme toggle in the site header.
+  await expectLangToggle(page, 'vi');
   await expect(header.getByTestId('lang-toggle')).toHaveCount(1);
-  await expect(page.getByTestId('lang-toggle')).toHaveText('VI');
-  await expect(page.getByTestId('lang-toggle')).toHaveAttribute('aria-label', 'Đổi ngôn ngữ sang English');
   await page.getByTestId('lang-toggle').click();
-  await expect(page.getByTestId('lang-toggle')).toHaveText('EN');
-  await expect(page.getByTestId('lang-toggle')).toHaveAttribute('aria-label', 'Switch language to Tiếng Việt');
+  await expectLangToggle(page, 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByTestId('search-trigger')).toHaveText('Search (Ctrl+K)');
   await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
@@ -86,10 +85,11 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await expect(page.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
   await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-label', 'Settings');
   await page.getByTestId('lang-toggle').click(); // back to Vietnamese for the logged-in part
-  await expect(page.getByTestId('lang-toggle')).toHaveText('VI');
+  await expectLangToggle(page, 'vi');
 
   // Logged in: the avatar menu has Settings and a Theme item (Light → Dark → System); no Settings icon button, no theme toggle.
   await loginViaUi(page);
+  await expectToggleLikeBell(page);
   await expect(page.getByTestId('nav-settings')).toHaveCount(0);
   await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
   await page.getByTestId('user-menu').click();

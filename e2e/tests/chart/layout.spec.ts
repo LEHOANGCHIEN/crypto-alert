@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { loginToChart } from '../../helpers/auth';
+import { expectLangToggle } from '../../helpers/lang';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -61,6 +62,7 @@ test.describe('dashboard layout', () => {
     await expect(page.getByTestId('logo')).toHaveAttribute('href', '/');
     await expect(page.getByTestId('chart-pair-select')).toHaveText('BTCUSDT');
     await expect(page.getByTestId('lang-toggle')).toBeVisible();
+    await expectLangToggle(page, 'vi'); // the same flag toggle as the site header
     await expect(page.getByTestId('theme-toggle')).toBeVisible();
     await expect(page.locator('header').getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
     await expect(page.locator('header').getByRole('link', { name: 'Đăng ký' })).toBeVisible();

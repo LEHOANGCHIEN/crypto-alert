@@ -47,17 +47,17 @@
     "minds": "Minds",
     "mindsDesc": "Chia sẻ ngắn về từng đồng coin",
     "rules": "Quy tắc cộng đồng",
-    "rulesDesc": "Nội dung được phép và cách kiểm duyệt"
+    "rulesDesc": "Nội dung được phép và cách kiểm duyệt",
+    "publishIdea": "Đăng ý tưởng",
+    "publishIdeaDesc": "Chụp biểu đồ và chia sẻ nhận định"
   },
   "language": {
     "label": "Ngôn ngữ",
-    "vi": "VI",
-    "en": "EN",
-    "switchTo": "Đổi ngôn ngữ sang {{name}}",
     "name": {
       "vi": "Tiếng Việt",
       "en": "English"
-    }
+    },
+    "toggle": "Ngôn ngữ: Tiếng Việt. Chuyển sang English"
   },
   "theme": {
     "toggle": "Đổi giao diện sáng/tối",
@@ -351,7 +351,10 @@
     "publish": {
       "button": "Đăng ý tưởng",
       "failed": "Không chụp được biểu đồ, vui lòng thử lại.",
-      "tooLarge": "Ảnh biểu đồ lớn hơn 1 MB. Hãy thu nhỏ cửa sổ rồi thử lại."
+      "tooLarge": "Ảnh biểu đồ lớn hơn 1 MB. Hãy thu nhỏ cửa sổ rồi thử lại.",
+      "barText": "Bước 2/2 · Chỉnh khung giờ, chỉ báo và vùng nhìn như bạn muốn, rồi bấm",
+      "capture": "Chụp biểu đồ và tiếp tục",
+      "cancel": "Huỷ"
     },
     "idea": {
       "viewing": "Đang xem biểu đồ của ý tưởng",
@@ -593,7 +596,7 @@
     }
   },
   "home": {
-    "title": "Nắm thị trường trước khi quyết định",
+    "title": "Nắm rõ thị trường trước khi quyết định",
     "openChart": "Mở siêu biểu đồ",
     "summary": "Tóm tắt thị trường",
     "movers": "Biến động",
@@ -1276,10 +1279,8 @@
       "imageAlt": "Biểu đồ của ý tưởng: {{title}}",
       "openChart": "Mở biểu đồ này",
       "newTitle": "Đăng ý tưởng",
-      "fromChart": "Ý tưởng được đăng từ Siêu biểu đồ",
-      "fromChartHint": "Mở biểu đồ, chọn khung thời gian và chỉ báo rồi bấm “Đăng ý tưởng”.",
-      "goChart": "Mở Siêu biểu đồ",
       "titlePlaceholder": "Ví dụ: BTC tích lũy dưới vùng kháng cự",
+      "bodyLabel": "Nội dung (không bắt buộc)",
       "bodyPlaceholder": "Nhận định của bạn: bối cảnh, vùng giá quan trọng, khi nào nhận định sai…",
       "rules": "Ý tưởng được hiển thị công khai. Vui lòng tuân thủ <1>quy tắc cộng đồng</1>.",
       "submit": "Đăng",
@@ -1291,7 +1292,12 @@
       "latest": "Ý tưởng mới nhất",
       "viewAll": "Xem tất cả",
       "editTitle": "Sửa ý tưởng",
-      "homeTitle": "Ý tưởng cộng đồng"
+      "homeTitle": "Ý tưởng cộng đồng",
+      "publish": "Đăng ý tưởng",
+      "step": "Bước {{n}}/2",
+      "stepIntro": "Ý tưởng luôn kèm một biểu đồ. Chọn coin và khung giờ, chỉnh biểu đồ như bạn muốn rồi chụp.",
+      "interval": "Khung giờ",
+      "openCapture": "Mở biểu đồ để chụp"
     },
     "like": {
       "add": "Thích",

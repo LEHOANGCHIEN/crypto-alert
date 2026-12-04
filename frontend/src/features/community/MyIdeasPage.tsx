@@ -4,7 +4,6 @@ import type { IdeaCard } from '../../shared/api/types';
 import { useFormat } from '../../shared/format/useFormat';
 import { useNow } from '../../shared/format/useNow';
 import { KEEP_SCROLL } from '../../shared/nav/keepScroll';
-import { useLastSymbol } from '../../shared/nav/lastSymbol';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { Card } from '../../shared/ui/Card';
 import { Pill } from '../../shared/ui/Pill';
@@ -16,6 +15,7 @@ import { uniqueItems } from './lib/feed';
 import { LoadMore } from './LoadMore';
 import { MindList } from './MindList';
 import { LoadError, Message } from './PageState';
+import { PublishIdeaLink } from './PublishIdeaLink';
 import { useIdeas } from './queries';
 import { StatusBadge } from './StatusBanner';
 import { SymbolChip } from './SymbolChip';
@@ -64,7 +64,6 @@ export function MyIdeasPage() {
 function MyIdeas() {
   const { t } = useTranslation();
   const now = useNow();
-  const symbol = useLastSymbol((s) => s.symbol);
   const list = useIdeas({ mine: true });
   const items = uniqueItems(list.data?.pages);
   if (list.isPending) return <div aria-busy="true" className="h-32 skeleton rounded-site-card bg-surface-2" />;
@@ -72,9 +71,7 @@ function MyIdeas() {
   if (items.length === 0) {
     return (
       <Message testId="my-empty" text={t('community.mine.emptyIdeas')}>
-        <Link to={`/chart/${symbol}`} className={linkClass}>
-          {t('community.ideas.goChart')}
-        </Link>
+        <PublishIdeaLink testId="ideas-empty-publish" />
       </Message>
     );
   }

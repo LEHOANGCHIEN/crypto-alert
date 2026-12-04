@@ -64,9 +64,9 @@ describe('ideas (real test DB)', () => {
 
   it('checks every field', async () => {
     const details = async (data: unknown) => (await postIdea(app, alice, data).expect(400)).body.error.details;
-    expect(await details(ideaData({ title: ' long  enough ', body: 'x'.repeat(99) }))).toEqual([{ field: 'body', code: 'TOO_SHORT', params: { min: 100 } }]);
+    expect(await details(ideaData({ title: ' ab ', body: '' }))).toEqual([{ field: 'title', code: 'TOO_SHORT', params: { min: 3 } }]);
     expect(await details(ideaData({ title: 'x'.repeat(121), body: 'x'.repeat(5001) }))).toEqual([{ field: 'title', code: 'TOO_LONG', params: { max: 120 } }, { field: 'body', code: 'TOO_LONG', params: { max: 5000 } }]);
-    expect(await details(ideaData({ title: 'a          b' }))).toEqual([{ field: 'title', code: 'TOO_SHORT', params: { min: 10 } }]);
+    expect(await details(ideaData({ title: ' a  \n\t ' }))).toEqual([{ field: 'title', code: 'TOO_SHORT', params: { min: 3 } }]);
     expect(await details(ideaData({ direction: 'up' }))).toEqual([{ field: 'direction', code: 'INVALID_ENUM' }]);
     expect(await details(ideaData({ interval: '2h' }))).toEqual([{ field: 'interval', code: 'INVALID_ENUM' }]);
     expect(await details(ideaData({ interval: '1h' }))).toEqual([{ field: 'chartState', code: 'INVALID_FORMAT' }]);

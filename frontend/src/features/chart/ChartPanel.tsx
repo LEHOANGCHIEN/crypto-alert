@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorText } from '../../shared/i18n/errorText';
@@ -16,14 +16,16 @@ import { ChartTypeMenu } from './ChartTypeMenu';
 import { ChartLegend } from './ChartLegend';
 import { TimeframeBar } from './TimeframeBar';
 import { IdeaBar } from './IdeaBar';
+import { PublishBar } from './PublishBar';
 import { PublishIdeaButton } from './PublishIdeaButton';
+import { usePublishIdea } from './usePublishIdea';
 import { useIdeaChart } from './useIdeaChart';
 
 /** Center panel: header (symbol, price, 24h change), timeframe bar, candlestick chart with legend. */
 export function ChartPanel() {
   const { t } = useTranslation();
   const { symbol = '' } = useParams();
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { idea, waiting, interval, restore } = useIdeaChart(symbol);
   const [hoveredTime, setHoveredTime] = useState<number | null>(null);
   const chartType = useChartType((s) => s.type);
@@ -32,6 +34,25 @@ export function ChartPanel() {
   const onReady = useCallback((handle: ChartHandle | null) => {
     chartRef.current = handle;
   }, []);
+  const publishing = params.get('publish') === '1';
+  const dropPublish = useCallback(
+    () =>
+      setParams(
+        (p) => {
+          const next = new URLSearchParams(p);
+          next.delete('publish');
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  // `?publish=1` belongs to the pair it was opened with: another pair drops it.
+  const publishSymbol = useRef(symbol);
+  useEffect(() => {
+    if (publishSymbol.current !== symbol && publishing) dropPublish();
+    publishSymbol.current = symbol;
+  }, [symbol, publishing, dropPublish]);
 
   const symbols = useSymbols();
   const tickers = useTickers();
@@ -55,6 +76,14 @@ export function ChartPanel() {
   }, [candles, hoveredTime]);
   const shown = candles?.[shownIndex];
 
+  const chartState = (): ChartState | null => {
+    const visible = chartRef.current?.visibleRange();
+    if (!visible || !candles?.length) return null;
+    // A single visible bar still needs a range.
+    return { v: 1, symbol, interval, chartType, indicators: indicatorSettings, range: { from: visible.from, to: Math.max(visible.to, visible.from + 60) } };
+  };
+  const capture = usePublishIdea(() => chartRef.current?.screenshot() ?? null, chartState);
+
   if (unknown || (klines.error as { code?: string } | null)?.code === 'SYMBOL_NOT_FOUND') {
     return (
       <div data-testid="chart-not-found" className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
@@ -70,12 +99,6 @@ export function ChartPanel() {
   const fail = symbols.error ?? klines.error;
   const range = idea?.interval === interval ? idea.chartState.range : null;
   const tooOld = Boolean(range && candles?.length && range.to * 1000 < candles[0].openTime);
-  const chartState = (): ChartState | null => {
-    const visible = chartRef.current?.visibleRange();
-    if (!visible || !candles?.length) return null;
-    // A single visible bar still needs a range.
-    return { v: 1, symbol, interval, chartType, indicators: indicatorSettings, range: { from: visible.from, to: Math.max(visible.to, visible.from + 60) } };
-  };
 
   return (
     <div
@@ -102,6 +125,7 @@ export function ChartPanel() {
         </ChartActions>
       </div>
       {idea && <IdeaBar idea={idea} tooOld={tooOld} onRestore={restore} />}
+      {publishing && <PublishBar onCapture={() => void capture.publish()} onCancel={dropPublish} disabled={capture.disabled} />}
       <div className="relative min-h-0 flex-1">
         {info && candles && (
           <CandleChart

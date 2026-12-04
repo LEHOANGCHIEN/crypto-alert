@@ -11,6 +11,7 @@ import { IdeaGrid } from './IdeaGrid';
 import { MindList } from './MindList';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { LoadError, Message } from './PageState';
+import { PublishIdeaLink } from './PublishIdeaLink';
 import { PeopleList } from './PeopleList';
 import { useProfile } from './queries';
 import { UserAvatar } from './UserAvatar';
@@ -104,7 +105,18 @@ const useProfileContext = (): PublicProfile => useOutletContext<PublicProfile>()
 
 export function ProfileIdeas() {
   const { t } = useTranslation();
-  return <IdeaGrid query={{ author: useProfileContext().username }} empty={<Message testId="profile-empty" text={t('community.profile.emptyIdeas')} />} />;
+  const { username } = useProfileContext();
+  const mine = useAuth((s) => s.user?.username === username);
+  return (
+    <IdeaGrid
+      query={{ author: username }}
+      empty={
+        <Message testId="profile-empty" text={t('community.profile.emptyIdeas')}>
+          {mine && <PublishIdeaLink testId="ideas-empty-publish" />}
+        </Message>
+      }
+    />
+  );
 }
 export function ProfileMinds() {
   const { t } = useTranslation();

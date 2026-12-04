@@ -39,7 +39,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
   await expect(page.getByTestId('page-home')).toBeVisible();
 
   // Hero (full-screen, AC-SITE-07): translated headline, "Open Supercharts" → /chart/BTCUSDT; no subline, no search field (search stays in the header).
-  await expect(page.getByTestId('home-title')).toHaveText('Nắm thị trường trước khi quyết định');
+  await expect(page.getByTestId('home-title')).toHaveText('Nắm rõ thị trường trước khi quyết định');
   await expect(page.getByTestId('home-search')).toHaveCount(0);
   await expect(page.getByTestId('home-open-chart')).toHaveText('Mở siêu biểu đồ');
   await expect(page.getByTestId('home-open-chart')).toHaveAttribute('href', '/chart/BTCUSDT');
@@ -124,7 +124,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
 
   // English: translated tabs and headline.
   await setLanguage(page, 'en');
-  await expect(page.getByTestId('home-title')).toHaveText('Know the market before you decide');
+  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before you decide');
   await expect(page.getByTestId('movers-tab-gainers')).toHaveText('Gainers');
   await expect(page.getByTestId('movers-tab-losers')).toHaveText('Losers');
   await expect(page.getByTestId('home-open-chart')).toHaveText('Open Supercharts');

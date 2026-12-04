@@ -10,9 +10,9 @@ import { validateText, type Issue } from '../../shared/validation/rules';
 export type IdeaValues = { title: string; body: string; direction: string };
 const BODY_MAX = 5000;
 
-/** Same limits as the server (API.md §3.15): title 10–120, text 100–5000. */
+/** Same limits as the server (API.md §3.15): title 3–120, text optional, at most 5000. */
 export function validateIdea(v: IdeaValues): Partial<Record<keyof IdeaValues, Issue>> {
-  const issues = { title: validateText(v.title, 10, 120), body: validateText(v.body, 100, BODY_MAX) };
+  const issues = { title: validateText(v.title, 3, 120), body: validateText(v.body, 0, BODY_MAX) };
   return Object.fromEntries(Object.entries(issues).filter(([, issue]) => issue));
 }
 
@@ -34,7 +34,7 @@ export function IdeaFields({ form }: { form: ReturnType<typeof useForm<IdeaValue
           />
         </div>
       </div>
-      <TextAreaField name="body" label={t('fields.body')} placeholder={t('community.ideas.bodyPlaceholder')} rows={10} max={BODY_MAX} value={form.values.body} error={issueText(t, form.issueOf('body'))} onChange={(e) => form.setValue('body', e.target.value)} onBlur={() => form.blur('body')} />
+      <TextAreaField name="body" label={t('community.ideas.bodyLabel')} placeholder={t('community.ideas.bodyPlaceholder')} rows={10} max={BODY_MAX} value={form.values.body} error={issueText(t, form.issueOf('body'))} onChange={(e) => form.setValue('body', e.target.value)} onBlur={() => form.blur('body')} />
     </>
   );
 }

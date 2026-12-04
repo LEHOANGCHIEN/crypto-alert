@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
-import { IsDefined, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { sha256 } from '../../common/sha256';
 
 /** Control characters except the line break, and the marks that can reverse the order of the text around them. */
@@ -30,8 +30,17 @@ export const OptionalUserText = (max: number) =>
     Transform(({ value }) => (typeof value === 'string' ? cleanText(value) || undefined : value)),
   );
 
-/** The text the moderation reads; its hash decides whether it has to be read again. */
-export const moderatedText = (item: { title?: string; body: string }): string => (item.title === undefined ? item.body : `${item.title}\n${item.body}`);
+/** Text that may be empty (the body of an idea): left out counts as empty, `null` or another type is refused. */
+export const EmptyableUserText = (max: number) =>
+  applyDecorators(
+    ValidateIf((_, v) => v !== undefined),
+    IsString(),
+    MaxLength(max, { context: { code: 'TOO_LONG', params: { max } } }),
+    Transform(({ value }) => (typeof value === 'string' ? cleanText(value) : value)),
+  );
+
+/** The text the moderation reads; its hash decides whether it has to be read again. An idea without a body is its title alone. */
+export const moderatedText = (item: { title?: string; body: string }): string => (item.title === undefined ? item.body : item.body === '' ? item.title : `${item.title}\n${item.body}`);
 export const contentHash = (item: { title?: string; body: string }): string => sha256(moderatedText(item));
 
 /** An edit: only a changed text is moderated again. A hidden item stays hidden until an admin decides. */

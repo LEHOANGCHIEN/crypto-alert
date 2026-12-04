@@ -4,11 +4,12 @@ import { useAuth } from '../../../shared/auth/auth.store';
 import type { Locale } from '../../../shared/i18n';
 import { useTheme } from '../../../shared/theme/ThemeProvider';
 import { usePreferenceActions } from '../../usePreferenceActions';
+import { LanguageFlag } from './LanguageFlag';
 import { UserMenu } from './UserMenu';
 import { Bell } from '../../../features/notifications';
 
 /**
- * Right side of both headers: ONE language toggle (shows the current code, switches to the other language), bell + user
+ * Right side of both headers: ONE language toggle (shows the flag of the current language, switches to the other one), bell + user
  * menu (logged in) or Settings icon + Login/Register (guest). The theme toggle exists only in the chart header
  * (`variant="chart"`); the site header changes the theme in Settings / the avatar menu (AC-UI-11).
  */
@@ -29,12 +30,12 @@ export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
         type="button"
         data-testid="lang-toggle"
         data-lang={current}
-        aria-label={t('language.switchTo', { name: t(`language.name.${next}`) })}
-        title={t('language.switchTo', { name: t(`language.name.${next}`) })}
+        aria-label={t('language.toggle')}
+        title={t('language.toggle')}
         onClick={() => changeLocale(next)}
-        className={`${sizeClass} shrink-0 rounded-button px-2 text-body font-semibold text-text hover:bg-surface-2 lg:px-3`}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button bg-surface-2 text-text hover:bg-surface-3"
       >
-        {t(`language.${current}`)}
+        <LanguageFlag locale={current} />
       </button>
       {chart && (
         <button
