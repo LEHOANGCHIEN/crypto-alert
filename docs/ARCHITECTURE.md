@@ -383,6 +383,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `SERVE_FRONTEND` | `false` | `true` in prod and e2e |
 | `FRONTEND_DIST_PATH` | `../frontend/dist` | |
 | `LOG_LEVEL` | `info` | |
+| `COMMUNITY_SAMPLES` | `off` | `off` \| `load` \| `remove`: sample community content (reviews/community-samples.decision.md), applied once in the background after `listen`, never blocks or fails the start (errors logged with a code only). `load` is idempotent (nothing happens when the sample users exist); `remove` deletes the sample users and everything CASCADE attaches to them. Production: set `load` for one deploy, then back to `off` |
 | `VITE_API_BASE_URL` (FE) | `/api/v1` | |
 
 ## 11. UI guidelines
