@@ -60,6 +60,7 @@ Examples:
 | `ALERT_NOT_FOUND` | 404 | Alert does not exist **or belongs to another user** |
 | `NOTIFICATION_NOT_FOUND` | 404 | Same rule as above |
 | `NEWS_NOT_FOUND` | 404 | `GET /news/:id` for an article that does not exist (or was deleted by the 180-day retention) — Phase 7d |
+| `NEWS_NOT_TRANSLATABLE` | 409 | `POST /news/:id/translate` on an article without full text, with `NEWS_FULLTEXT=off`, with AI off or with the `llm:news-translate` budget 0 — v0.7.5.3 |
 | `IDEA_NOT_FOUND` / `MIND_NOT_FOUND` / `COMMENT_NOT_FOUND` | 404 | Does not exist, is deleted, is not visible to this viewer (hidden/removed), or — for edit and delete — belongs to another user (Phase 7e) |
 | `USER_NOT_FOUND` | 404 | Unknown username (Phase 7e) |
 | `USERNAME_TAKEN` | 409 | `PATCH /users/me` with a username of another user (Phase 7e) |
@@ -79,6 +80,8 @@ Examples:
 | `INTERNAL_ERROR` | 500 | Unexpected; details logged server-side only |
 | `MARKET_DATA_UNAVAILABLE` | 503 | Provider unreachable / no current price for the symbol; for `kline:subscribe`: global cap of 200 upstream kline streams reached |
 | `SOURCE_UNAVAILABLE` | 503 | An external data source (CoinGecko, Binance Futures, alternative.me) has no cached data yet |
+| `AI_UNAVAILABLE` | 503 | `POST /news/:id/translate`: the provider failed or its answer was unusable (nothing stored) — v0.7.5.3 |
+| `AI_BUDGET_EXHAUSTED` | 503 | `POST /news/:id/translate`: today's `llm:news-translate` budget cannot pay for every request of this article (nothing spent) — v0.7.5.3 |
 | `SUBSCRIPTION_LIMIT_REACHED` | — (socket ack only) | `kline:subscribe` when this socket already holds 2 kline subscriptions |
 
 Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `/login?error=<CODE>`**, never a JSON envelope. Codes: `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED` and the existing `RATE_LIMITED`. They have no HTTP status; the frontend translates them with `errors.<CODE>` (§5) and removes the query parameter.
@@ -240,7 +243,7 @@ type NewsItem = { id: number; source: string /* feed id, e.g. "coindesk" */; sou
 type NewsListItem = NewsItem & { sourceSummary: string /* plain text, ≤ 600 chars, "" when the feed has none */ };
 type NewsList = { items: NewsListItem[]; nextCursor: string|null; searchMode: 'none'|'keyword'|'semantic' };
 type NewsContentStatus = 'pending'|'ok'|'unavailable'|'failed';
-type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsContentStatus; contentHtml: string|null /* sanitized on the server; set only when contentStatus is 'ok' */; keyPoints: { vi: string[]; en: string[] } /* 3–5 each, [] when the AI summary was made from the source summary only */; related: NewsItem[] /* ≤ 5 */ };
+type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsContentStatus; contentHtml: string|null /* sanitized on the server; set only when contentStatus is 'ok' */; contentHtmlVi: string|null /* v0.7.5.3: stored Vietnamese translation, sanitized like contentHtml; only when it was made from exactly the current contentHtml */; translatable: boolean /* v0.7.5.3: contentStatus 'ok' AND NEWS_FULLTEXT on AND AI on AND the llm:news-translate budget > 0 */; keyPoints: { vi: string[]; en: string[] } /* 3–5 each, [] when the AI summary was made from the source summary only */; related: NewsItem[] /* ≤ 5 */ };
 
 // Community (Phase 7e, §3.15). Every text is plain text and is rendered as text.
 type Author = { username: string; displayName: string };
@@ -500,13 +503,14 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 
 ### 3.14 News — `/api/v1/news` (public, Phase 7d)
 
-Reads the DB only: no handler fetches a feed or an article page, and no handler calls the LLM except the semantic search below.
+Reads the DB only: no handler fetches a feed or an article page, and no handler calls the LLM except the semantic search and the translation (`POST /news/:id/translate`) below.
 
 | Method & path | Query | Success | Errors |
 |---|---|---|---|
 | `GET /news` | `cursor?` (opaque, from `nextCursor`), `limit` int 1–50 (default 20), `coin?` (pair symbol), `sentiment?` = `positive` \| `neutral` \| `negative`, `source?` (id of `GET /news/sources`), `q?` (2–200 chars, trimmed) | **200** `NewsList`, newest first (semantic search: most similar first) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `RATE_LIMITED` (search of a logged-in user only) |
 | `GET /news/sources` | — | **200** `{ id: string, name: string }[]` in the fixed feed order | — |
 | `GET /news/:id` | — | **200** `NewsArticle` | `NEWS_NOT_FOUND` |
+| `POST /news/:id/translate` (user; v0.7.5.3) | — | **200** `{ contentHtmlVi: string }` | `UNAUTHENTICATED`, `NEWS_NOT_FOUND`, `NEWS_NOT_TRANSLATABLE`, `RATE_LIMITED`, `AI_BUDGET_EXHAUSTED`, `AI_UNAVAILABLE` |
 
 | Topic | Rule |
 |---|---|
@@ -519,6 +523,9 @@ Reads the DB only: no handler fetches a feed or an article page, and no handler 
 | `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR`. Semantic pages use a position in the ranked result. A list keeps the `searchMode` of its first page; if AI goes off between two semantic pages, the next page is empty with `nextCursor: null` |
 | `contentStatus`, `contentHtml` | The full text is stored by the jobs `news-ingest` / `news-content` (DATA-SOURCES.md §3e), already sanitized. `pending` = not tried yet, `failed` = one network failure, tried once more, `unavailable` = final. With `NEWS_FULLTEXT=off` a stored text is not served: `contentHtml` is `null` and `ok` becomes `unavailable` |
 | `related` | ≤ 5 nearest articles by the **stored** embeddings, without the article itself and without copies (same normalised title); `[]` until the article is embedded |
+
+| Translation (v0.7.5.3, reviews/news-translate.decision.md) | `POST /news/:id/translate` is the second exception to "no handler calls the LLM": an explicit click of a logged-in user (verified email not needed). A valid stored translation is returned at once: no provider call, no budget, no rate-limit count. Otherwise the sanitized `contentHtml` is split into its top-level blocks, grouped into ≤ 4 requests of ≤ 6,000 characters (a longer article: the rest stays English after "Phần còn lại chưa được dịch."; a single block longer than 6,000 characters stays English in its place); the budget of all requests is reserved before the first is sent; an answer whose tag sequence or `href`/`src` values differ from its part fails the request (`AI_UNAVAILABLE`, no retry, nothing stored); the joined result is sanitized with the rules of `contentHtml` and stored with the SHA-256 of the text it was made from. Concurrent requests for the same article and text share one translation (in-process map + advisory lock across instances) |
+| Translation rate limit | Own bucket `news-translate`: 10 requests per hour per user that need a translation (`RATE_LIMITED` + `Retry-After`); returning a stored translation, or joining one that is running, is not counted |
 
 ### 3.15 Community — ideas, minds, comments, likes, follows, reports (Phase 7e)
 

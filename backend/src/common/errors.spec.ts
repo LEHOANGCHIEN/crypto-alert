@@ -27,11 +27,12 @@ describe('error mapping', () => {
   it('unknown exceptions become INTERNAL_ERROR', () => {
     expect(toErrorCode(new Error('boom'))).toEqual({ code: 'INTERNAL_ERROR', status: 500 });
   });
-  it('has all 34 documented codes', () => {
-    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(34);
+  it('has all 37 documented codes', () => {
+    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(37);
     for (const code of ['IDEA_NOT_FOUND', 'MIND_NOT_FOUND', 'COMMENT_NOT_FOUND', 'USER_NOT_FOUND'] as const) expect(ERROR_HTTP_STATUS[code]).toBe(404);
     expect(ERROR_HTTP_STATUS).toMatchObject({ USERNAME_TAKEN: 409, EMAIL_NOT_VERIFIED: 403, CANNOT_FOLLOW_SELF: 400, IMAGE_INVALID: 400, FORBIDDEN: 403 });
     expect(ERROR_HTTP_STATUS.NEWS_NOT_FOUND).toBe(404);
+    expect(ERROR_HTTP_STATUS).toMatchObject({ NEWS_NOT_TRANSLATABLE: 409, AI_UNAVAILABLE: 503, AI_BUDGET_EXHAUSTED: 503 });
     expect(ERROR_HTTP_STATUS.EMAIL_TOKEN_INVALID).toBe(400);
     expect(ERROR_HTTP_STATUS.EMAIL_ALREADY_VERIFIED).toBe(409);
     expect(ERROR_HTTP_STATUS.EMAIL_UNAVAILABLE).toBe(503);
