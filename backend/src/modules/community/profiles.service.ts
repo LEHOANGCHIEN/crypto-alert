@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
+import { decodeKeyset, encodeKeyset, toPage, type Page } from './cursor';
+import type { PageQueryDto } from './dto/ideas.dto';
 import { PUBLIC, type Viewer } from './visibility';
 
 /** The only fields of another person that ever leave the server: never email, id or role. */
@@ -11,7 +13,9 @@ export type Author = { username: string; displayName: string };
 export type ProfileCard = Author & { bio: string | null };
 export type PublicProfile = ProfileCard & { joinedAt: string; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean };
 
-/** API.md §3.15, `GET /users/:username`. */
+const PEOPLE_PAGE = 20;
+
+/** API.md §3.15, `GET /users/:username` and the two lists of people. */
 @Injectable()
 export class ProfilesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,5 +39,20 @@ export class ProfilesService {
     ]);
     const { createdAt, ...card } = user;
     return { ...card, joinedAt: createdAt.toISOString().slice(0, 7), followers, following, ideas, minds, followedByMe: mine > 0 };
+  }
+
+  /** Who follows this person, or whom they follow; newest follow first. */
+  async people(username: string, side: 'followers' | 'following', q: PageQueryDto): Promise<Page<ProfileCard>> {
+    const id = await this.idOf(username);
+    const limit = q.limit ?? PEOPLE_PAGE;
+    const [mine, theirs, person] = side === 'followers' ? (['followeeId', 'followerId', 'follower'] as const) : (['followerId', 'followeeId', 'followee'] as const);
+    const cursor = q.cursor ? decodeKeyset(q.cursor) : null;
+    const rows = await this.prisma.follow.findMany({
+      where: { [mine]: id, ...(cursor && { OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, [theirs]: { lt: cursor.id } }] }) },
+      orderBy: [{ createdAt: 'desc' }, { [theirs]: 'desc' }],
+      take: limit + 1,
+      select: { createdAt: true, followerId: true, followeeId: true, follower: { select: profileCardSelect }, followee: { select: profileCardSelect } },
+    });
+    return toPage(rows, limit, (r) => r[person], (r) => encodeKeyset({ at: r.createdAt, id: r[theirs] }));
   }
 }

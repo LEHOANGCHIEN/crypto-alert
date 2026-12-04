@@ -21,6 +21,13 @@ export const PUBLIC_SQL = (alias: string) => Prisma.raw(`${alias}.status = 'PUBL
 /** The author's own list (`mine=true`, /me/ideas). */
 export const own = (authorId: number) => ({ authorId, status: { not: 'DELETED' as const } });
 
+/** Rows this viewer may read, as a filter: the same rule as `canSee`. */
+export function visibleTo(viewer: Viewer) {
+  const notDeleted = { status: { not: 'DELETED' as const } };
+  if (viewer?.role === 'admin') return notDeleted;
+  return viewer ? { OR: [PUBLIC, { authorId: viewer.id, ...notDeleted }] } : PUBLIC;
+}
+
 type Guarded = { authorId: number; status: 'PUBLISHED' | 'HIDDEN' | 'REMOVED' | 'DELETED' };
 
 export function canSee(item: Guarded, viewer: Viewer): boolean {

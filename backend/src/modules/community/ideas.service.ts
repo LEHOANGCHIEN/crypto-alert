@@ -12,6 +12,7 @@ import type { CreateIdeaDto, DirectionName, IdeasQueryDto, UpdateIdeaDto } from 
 import { directionName, feedWhere, PAGE_SIZE, statusName, type PostStatusName } from './feed';
 import { readImageInfo } from './image-info';
 import { authorSelect, ProfilesService, type Author } from './profiles.service';
+import { changeStatus, lockOwn } from './targets';
 import { contentHash, editFields } from './text';
 import { canEdit, canSee, PUBLIC, PUBLIC_SQL, type Viewer } from './visibility';
 
@@ -116,7 +117,8 @@ export class IdeasService {
   async update(id: number, viewer: NonNullable<Viewer>, dto: UpdateIdeaDto): Promise<Idea> {
     if (dto.title === undefined && dto.body === undefined && dto.direction === undefined) throw new AppError('VALIDATION_ERROR', [{ field: 'title', code: 'REQUIRED' }]);
     await this.prisma.$transaction(async (tx) => {
-      const row = await this.ownRow(tx, id, viewer);
+      await lockOwn(tx, 'idea', id, viewer);
+      const row = await tx.idea.findUniqueOrThrow({ where: { id }, select: { title: true, body: true, direction: true, contentHash: true } });
       const next = { title: dto.title ?? row.title, body: dto.body ?? row.body, direction: (dto.direction?.toUpperCase() as Uppercase<DirectionName> | undefined) ?? row.direction };
       if (next.title === row.title && next.body === row.body && next.direction === row.direction) return;
       await tx.idea.update({ where: { id }, data: { ...next, ...editFields(row, next) } });
@@ -127,17 +129,8 @@ export class IdeasService {
   /** The row stays (its comments and reports point to it) but nobody sees it any more; the picture is really deleted. */
   async remove(id: number, viewer: NonNullable<Viewer>): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await this.ownRow(tx, id, viewer);
-      await tx.idea.update({ where: { id }, data: { status: 'DELETED' } });
+      await changeStatus(tx, 'idea', await lockOwn(tx, 'idea', id, viewer), 'DELETED');
       await tx.ideaImage.deleteMany({ where: { ideaId: id } });
     });
-  }
-
-  /** Locked, so an edit and a moderation verdict never overwrite each other. Somebody else's idea answers like a missing one. */
-  private async ownRow(tx: Prisma.TransactionClient, id: number, viewer: NonNullable<Viewer>) {
-    await tx.$queryRaw`SELECT 1 FROM ideas WHERE id = ${id} FOR UPDATE`;
-    const row = await tx.idea.findUnique({ where: { id }, select: { authorId: true, status: true, title: true, body: true, direction: true, contentHash: true } });
-    if (!row || !canEdit(row, viewer)) throw new AppError('IDEA_NOT_FOUND');
-    return row;
   }
 }

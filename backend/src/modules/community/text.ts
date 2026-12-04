@@ -10,14 +10,14 @@ const UNWANTED = /[^\P{Cc}\n]|[\u202a-\u202e\u2066-\u2069]/gu;
 export const cleanText = (raw: string): string => raw.replace(/\p{Cs}/gu, '\ufffd').replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(UNWANTED, '').trim();
 export const cleanLine = (raw: string): string => cleanText(raw).replace(/\s+/g, ' ');
 
-/** Required user text: REQUIRED → INVALID_TYPE → TOO_SHORT → TOO_LONG, judged after cleaning. */
+/** Required user text, judged after cleaning. The first failing rule (top-down) is the reported one. */
 export const UserText = (min: number, max: number, clean: (raw: string) => string = cleanText) =>
   applyDecorators(
-    MaxLength(max, { context: { code: 'TOO_LONG', params: { max } } }),
-    MinLength(min, { context: { code: 'TOO_SHORT', params: { min } } }),
-    IsString(),
-    IsNotEmpty(),
     IsDefined(),
+    IsNotEmpty(),
+    IsString(),
+    MinLength(min, { context: { code: 'TOO_SHORT', params: { min } } }),
+    MaxLength(max, { context: { code: 'TOO_LONG', params: { max } } }),
     Transform(({ value }) => (typeof value === 'string' ? clean(value) : value)),
   );
 

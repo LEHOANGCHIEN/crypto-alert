@@ -1,6 +1,7 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OptionalJwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PageQueryDto } from './dto/ideas.dto';
 import { ProfilesService } from './profiles.service';
 import type { Viewer } from './visibility';
 
@@ -13,5 +14,15 @@ export class ProfilesController {
   @UseGuards(OptionalJwtAuthGuard)
   get(@Param('username') username: string, @CurrentUser() viewer: Viewer) {
     return this.profiles.get(username, viewer);
+  }
+
+  @Get('followers')
+  followers(@Param('username') username: string, @Query() q: PageQueryDto) {
+    return this.profiles.people(username, 'followers', q);
+  }
+
+  @Get('following')
+  following(@Param('username') username: string, @Query() q: PageQueryDto) {
+    return this.profiles.people(username, 'following', q);
   }
 }
