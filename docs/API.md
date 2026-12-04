@@ -246,7 +246,7 @@ type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsConten
 type Author = { username: string; displayName: string };
 type ProfileCard = Author & { bio: string|null };
 type PublicProfile = ProfileCard & { joinedAt: string /* "2026-12", month precision */; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean }; // NEVER email, id or role
-type PostStatus = 'published'|'hidden'|'removed'; // others than the author and admins only ever receive 'published'
+type PostStatus = 'published'|'hidden'|'removed'; // others than the author and admins only ever receive 'published', with one exception: a hidden or removed top-level comment that has replies is returned to everyone with its real status ('hidden'|'removed') and author/body null (see Comment)
 type IdeaDirection = 'long'|'short'|'neutral';
 type ChartState = {
   v: 1; symbol: string; interval: KlineInterval; chartType: 'candles'|'bars'|'line'|'area';
@@ -256,7 +256,7 @@ type ChartState = {
 type IdeaCard = { id: number; symbol: string; interval: KlineInterval; direction: IdeaDirection; title: string; author: Author; likeCount: number; commentCount: number; status: PostStatus; createdAt: string; editedAt: string|null };
 type Idea = IdeaCard & { body: string; chartState: ChartState; likedByMe: boolean; canEdit: boolean };
 type Mind = { id: number; symbol: string; body: string; author: Author; likeCount: number; commentCount: number; likedByMe: boolean; canEdit: boolean; status: PostStatus; createdAt: string; editedAt: string|null };
-type Comment = { id: number; parentId: number|null; author: Author|null; body: string|null /* author and body are null when this viewer may not read it: deleted, hidden or removed, kept in place for its replies */; status: PostStatus|'deleted'; canEdit: boolean; createdAt: string; editedAt: string|null };
+type Comment = { id: number; parentId: number|null; author: Author|null; body: string|null /* author and body are null when this viewer may not read it: deleted, hidden or removed, kept in place for its replies */; status: PostStatus|'deleted' /* such a placeholder keeps its real status for every viewer: 'hidden'|'removed'|'deleted' (the UI shows "Bình luận không còn hiển thị") */; canEdit: boolean; createdAt: string; editedAt: string|null };
 type CommentThread = Comment & { replies: Comment[] /* oldest first, all of them */ };
 type Page<T> = { items: T[]; nextCursor: string|null };
 type Votes = { day: string /* "2026-12-04", UTC */; bull: number; bear: number; myVote: 'bull'|'bear'|null };
