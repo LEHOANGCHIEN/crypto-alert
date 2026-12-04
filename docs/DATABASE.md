@@ -285,7 +285,7 @@ Seed: no news rows.
 |---|---|---|
 | status | post_status (`PUBLISHED`,`HIDDEN`,`REMOVED`,`DELETED`) | Who may see it: API.md §3.15. Default `PUBLISHED` |
 | hidden_by | hidden_by (`AI`,`REPORTS`,`ADMIN`) | NULL unless hidden |
-| content_hash | char(64) | SHA-256 of the whole moderated text (idea: title + `\n` + body) |
+| content_hash | char(64) | SHA-256 of the whole moderated text (idea: title + `\n` + body; the title alone when the body is empty) |
 | mod_status | mod_status (`PENDING`,`ALLOW`,`REVIEW`,`BLOCK`,`SKIPPED`) | AI verdict; `SKIPPED` after 3 unusable answers |
 | mod_input_hash | char(64) | `content_hash` the verdict was made from; different = moderate again |
 | mod_categories · mod_attempts · mod_at | text[] · smallint · timestamptz(3) | AI categories, failed attempts for this text, time of the verdict |
@@ -294,7 +294,7 @@ Seed: no news rows.
 
 | Table | Columns (besides the moderation columns) | Constraints |
 |---|---|---|
-| ideas | author_id, symbol, interval, direction (`LONG`,`SHORT`,`NEUTRAL`), title varchar(120), body text, chart_state jsonb (API.md `ChartState`), like_count, comment_count | CHECK body ≤ 5000 chars, counters ≥ 0 |
+| ideas | author_id, symbol, interval, direction (`LONG`,`SHORT`,`NEUTRAL`), title varchar(120), body text (`''` when the author wrote none), chart_state jsonb (API.md `ChartState`), like_count, comment_count | CHECK body ≤ 5000 chars, counters ≥ 0 |
 | idea_images | idea_id PK, mime, width, height, bytes bytea, sha256 | 1–1 with ideas; CHECK mime PNG/WebP, ≤ 1,048,576 bytes. Read only by the image route, never in a list |
 | minds | author_id, symbol, body text, like_count, comment_count | CHECK body ≤ 1000 chars, counters ≥ 0 |
 | comments | author_id, idea_id / mind_id, parent_id, body text | CHECK exactly one target, body ≤ 2000 chars; the service guarantees that a parent is a top-level comment of the same target |

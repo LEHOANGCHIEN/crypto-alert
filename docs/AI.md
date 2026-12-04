@@ -121,7 +121,7 @@ When in doubt between "allow" and "review", choose "allow" for ordinary market t
 
 Return every id exactly once and nothing else.
 ```
-Input: `[{ "id": 1, "text": "…" }]` (≤ 10 items; `id` counts from 1 inside the request; `text` = title + `\n` + body of an idea, or the body of a mind or comment, cut to 2,000 characters). Nothing else is sent: no names, emails or database ids. Output schema (every field required):
+Input: `[{ "id": 1, "text": "…" }]` (≤ 10 items; `id` counts from 1 inside the request; `text` = title + `\n` + body of an idea (the title alone when the body is empty), or the body of a mind or comment, cut to 2,000 characters). Nothing else is sent: no names, emails or database ids. Output schema (every field required):
 ```json
 { "type": "object", "properties": { "items": { "type": "array", "items": { "type": "object", "properties": {
   "id": { "type": "integer" }, "verdict": { "type": "string", "enum": ["allow", "review", "block"] },

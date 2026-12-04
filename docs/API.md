@@ -529,7 +529,7 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 | `GET /ideas` | public | `sort?` = `latest` (default) \| `popular` \| `following`; `symbol?`, `author?` (username), `mine?` = `true` | **200** `Page<IdeaCard>` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `USER_NOT_FOUND`, `UNAUTHENTICATED` (`following` and `mine` for guests) |
 | `GET /ideas/:id` | public | — | **200** `Idea` | `IDEA_NOT_FOUND` |
 | `GET /ideas/:id/image` | public | — | **200** the image bytes (no envelope) | `IDEA_NOT_FOUND` |
-| `POST /ideas` | verified | `multipart/form-data`: file `image` + text `data` = JSON `{ symbol, interval, direction, title, body, chartState }` | **201** `Idea` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `IMAGE_INVALID`, `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
+| `POST /ideas` | verified | `multipart/form-data`: file `image` + text `data` = JSON `{ symbol, interval, direction, title, body?, chartState }` | **201** `Idea` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `IMAGE_INVALID`, `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
 | `PATCH /ideas/:id` | author | `{ title?, direction?, body? }` (≥ 1) | **200** `Idea` | `VALIDATION_ERROR`, `IDEA_NOT_FOUND` |
 | `DELETE /ideas/:id` | author | — | **200** `null` | `IDEA_NOT_FOUND` |
 | `GET /minds` | public | `sort?` = `latest` \| `following`; `symbol?`, `author?`, `mine?` | **200** `Page<Mind>` | as `GET /ideas` |
@@ -550,7 +550,7 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 
 | Topic | Rule |
 |---|---|
-| Text | Plain text only. Trimmed, line breaks `\n`, other control characters removed. Title 10–120 (one line), idea body 100–5000, mind 1–1000, comment 1–2000 characters |
+| Text | Plain text only. Trimmed, line breaks `\n`, other control characters removed. Title 3–120 (one line), idea body optional 0–5000 (left out or only spaces = `""`), mind 1–1000, comment 1–2000 characters |
 | Visibility | `PUBLISHED`: everyone. `HIDDEN` (AI block, 3 reports, admin hold) and `REMOVED` (admin): only the author and admins, everyone else gets the `*_NOT_FOUND` code — also for the image, comments, likes and reports of that item. `DELETED`: nobody. Lists, counts, search and profiles contain `PUBLISHED` only; `mine=true` lists the caller's own published, hidden and removed items |
 | Comments | One reply level: replying to a reply attaches to its top-level comment. A deleted top-level comment stays in place (`author` and `body` null) while it has visible replies, else it disappears; a hidden one behaves the same for everybody but its author and admins. `commentCount` counts published comments only |
 | Editing | Sets `editedAt`; a changed text is moderated again. The snapshot, symbol, interval and chart state never change. Editing does not make a hidden item visible again |
