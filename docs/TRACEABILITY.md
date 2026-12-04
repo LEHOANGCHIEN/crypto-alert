@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 168 ACs · passing 165 · failing 0 · pending 3 (AC-NEWS-07; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7e log line in PROGRESS.md
+**Summary:** 168 ACs · passing 166 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7e log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -159,7 +159,7 @@
 | AC-NEWS-04 | 7d | news/ingest.spec.ts | AC-NEWS-04 ingest rules | passing | own feeds through `/test/news/feed`; `/health` names the failing feed and recovers; feed HTML never becomes an element |
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | passing | sections hidden without articles; overview 3, tab paging, home 6, menu + drawer hrefs. Unit: menuItems.test.tsx |
 | AC-NEWS-06 | 7d | news/fulltext.spec.ts | AC-NEWS-06 article full text is fetched once, sanitized and shown | passing | text from the feed, from a page, refused page = fallback; hostile HTML; noindex; second run = 0 page requests, 0 LLM calls. Jest: article-html, article-extract, web-article (internal addresses), news-enrich; integration: news-content.int-spec.ts |
-| AC-NEWS-07 | 7.5.3 | news/translate.spec.ts | AC-NEWS-07 article translated on demand once | pending | |
+| AC-NEWS-07 | 7.5.3 | news/translate.spec.ts | AC-NEWS-07 article translated on demand once | passing | v0.7.5.3 (reviews/news-translate.decision.md): guest → /login → back; "Đang dịch…" (POST held), translation in place with `lang=vi`, payload = the article HTML only; `?original=1` toggle without reload; reload, guest in another browser, second user POST = 0 calls; two parallel POSTs = 1 call; fail-next `html` / `link` → toast, nothing stored; budget 0 → no button + 409; EN UI unchanged. Jest: `article-chunks.spec.ts` (blocks, 6,000 / 4-chunk cut + note, oversized block, tag / href / src check), `news-translate.service.spec.ts` (single flight, budget pre-check, sanitize after translating, error mapping, rate limit, prompt = AI.md), `ai.service.spec.ts` (`generateAll`); integration: `news-translate.int-spec.ts` (migration, two instances = 1 call via advisory lock, stale hash, budget, rate limit + Retry-After, resanitize) |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | passing | 10 requests + 48 texts; 10 page views = 0 calls; one changed summary = 1 request + 1 text for that article only |
 | AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent · **7e:** the test sets the budget of the task (its default 0 switches it off) |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | passing | AI off, 3 unusable answers → given up (4th run sends nothing), budget 1 → 5 articles + `budget_exhausted` |
