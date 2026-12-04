@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 155 ACs · passing 153 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 167 ACs · passing 165 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7e log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -160,6 +160,18 @@
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | passing | sections hidden without articles; overview 3, tab paging, home 6, menu + drawer hrefs. Unit: menuItems.test.tsx |
 | AC-NEWS-06 | 7d | news/fulltext.spec.ts | AC-NEWS-06 article full text is fetched once, sanitized and shown | passing | text from the feed, from a page, refused page = fallback; hostile HTML; noindex; second run = 0 page requests, 0 LLM calls. Jest: article-html, article-extract, web-article (internal addresses), news-enrich; integration: news-content.int-spec.ts |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | passing | 10 requests + 48 texts; 10 page views = 0 calls; one changed summary = 1 request + 1 text for that article only |
-| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |
+| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent · **7e:** the test sets the budget of the task (its default 0 switches it off) |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | passing | AI off, 3 unusable answers → given up (4th run sends nothing), budget 1 → 5 articles + `budget_exhausted` |
 | AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | passing | 4 bad answer modes; after a logged-in session every payload is exactly public text (feed, coin description) or the search text alone |
+| AC-COMM-01 | 7e | community/profiles.spec.ts | AC-COMM-01 usernames, public profile and profile settings | passing | username rules: `username.spec.ts`; backfill SQL on Vietnamese, emoji, symbol, 50-character, reserved and duplicate names: `username-backfill.int-spec.ts`; registration races and field errors: `profiles.int-spec.ts` |
+| AC-COMM-02 | 7e | community/ideas.spec.ts | AC-COMM-02 publish an idea from the chart | passing | image sniffing (PNG, VP8, VP8L, VP8X, SVG, truncated): `image-info.spec.ts`; chart state: `chart-state.spec.ts`; permissions, cursors, limits: `ideas.int-spec.ts` |
+| AC-COMM-03 | 7e | community/open-chart.spec.ts | AC-COMM-03 open the chart of an idea without touching own settings | passing | view-only settings: `idea-view.test.ts` |
+| AC-COMM-04 | 7e | community/feed.spec.ts | AC-COMM-04 ideas feed, tabs, filter and sections | passing |  |
+| AC-COMM-05 | 7e | community/comments.spec.ts | AC-COMM-05 comments with one reply level | passing | counters, one reply level, hidden and deleted comments, permissions: `community.int-spec.ts` |
+| AC-COMM-06 | 7e | community/reactions.spec.ts | AC-COMM-06 likes and follows | passing | likes sent at the same moment, lists of people, limits: `community.int-spec.ts` |
+| AC-COMM-07 | 7e | community/minds.spec.ts | AC-COMM-07 minds and plain user text | passing | link splitter: `links.test.ts`; text cleaning: `text.spec.ts` |
+| AC-COMM-08 | 7e | community/votes.spec.ts | AC-COMM-08 daily bull and bear votes | passing | a new UTC day starts empty (injected clock): `community.int-spec.ts` |
+| AC-COMM-09 | 7e | community/notifications.spec.ts | AC-COMM-09 community notifications | passing |  |
+| AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | passing |  |
+| AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | passing |  |
+| AC-AI-05 | 7e | ai/moderation.spec.ts | AC-AI-05 AI moderation once per content | passing |  |

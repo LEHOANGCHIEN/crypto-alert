@@ -17,7 +17,7 @@
     "chartDesc": "Full-screen candlestick chart with MA, RSI, MACD",
     "overviewDesc": "Price, change and stats of one pair",
     "alertsDesc": "Create and manage price alerts",
-    "notificationsDesc": "Alerts that have triggered",
+    "notificationsDesc": "Triggered alerts and community activity",
     "markets": "Markets",
     "crypto": "Crypto overview",
     "cryptoDesc": "Market cap, dominance, derivatives and sentiment",
@@ -40,7 +40,14 @@
     "newsBitcoin": "Bitcoin news",
     "newsBitcoinDesc": "News that mentions Bitcoin",
     "newsEthereum": "Ethereum news",
-    "newsEthereumDesc": "News that mentions Ethereum"
+    "newsEthereumDesc": "News that mentions Ethereum",
+    "community": "Community",
+    "ideas": "Ideas",
+    "ideasDesc": "Market views with a chart",
+    "minds": "Minds",
+    "mindsDesc": "Short posts about a coin",
+    "rules": "Community rules",
+    "rulesDesc": "What is allowed and how content is moderated"
   },
   "language": {
     "label": "Language",
@@ -117,7 +124,15 @@
     "UNKNOWN": "Something went wrong, please try again.",
     "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
     "EMAIL_ALREADY_VERIFIED": "This email is already verified.",
-    "EMAIL_UNAVAILABLE": "Sending email is not enabled right now."
+    "EMAIL_UNAVAILABLE": "Sending email is not enabled right now.",
+    "IDEA_NOT_FOUND": "This idea was not found.",
+    "MIND_NOT_FOUND": "This post was not found.",
+    "COMMENT_NOT_FOUND": "This comment was not found.",
+    "USER_NOT_FOUND": "This user was not found.",
+    "USERNAME_TAKEN": "This username is already taken.",
+    "EMAIL_NOT_VERIFIED": "Verify your email before you post, comment or report.",
+    "CANNOT_FOLLOW_SELF": "You cannot follow yourself.",
+    "IMAGE_INVALID": "The chart image is not valid (PNG or WebP, at most 1 MB)."
   },
   "validation": {
     "REQUIRED": "This field is required.",
@@ -132,7 +147,9 @@
     "INVALID_SYMBOL_FORMAT": "Invalid trading pair symbol.",
     "INVALID_TIMEZONE": "Invalid timezone.",
     "UNKNOWN_FIELD": "This field is not allowed.",
-    "PASSWORD_MISMATCH": "The confirmation does not match the password."
+    "PASSWORD_MISMATCH": "The confirmation does not match the password.",
+    "INVALID_FORMAT": "Invalid format.",
+    "RESERVED": "This name is reserved, please choose another one."
   },
   "fields": {
     "email": "Email",
@@ -144,7 +161,13 @@
     "locale": "Language",
     "theme": "Theme",
     "timezone": "Timezone",
-    "targetPrice": "Target price"
+    "targetPrice": "Target price",
+    "username": "Username",
+    "bio": "Bio",
+    "title": "Title",
+    "body": "Text",
+    "direction": "Price direction",
+    "note": "Note"
   },
   "common": {
     "loading": "Loading…"
@@ -154,7 +177,10 @@
     "account": "Account",
     "logout": "Log out",
     "settings": "Settings",
-    "theme": "Theme"
+    "theme": "Theme",
+    "profile": "My profile",
+    "ideas": "My ideas",
+    "moderation": "Moderation"
   },
   "auth": {
     "login": {
@@ -321,7 +347,17 @@
     },
     "screenshot": "Save chart image",
     "maximize": "Maximize chart",
-    "restore": "Restore chart size"
+    "restore": "Restore chart size",
+    "publish": {
+      "button": "Publish idea",
+      "failed": "The chart could not be captured, please try again.",
+      "tooLarge": "The chart image is larger than 1 MB. Make the window smaller and try again."
+    },
+    "idea": {
+      "viewing": "Viewing the chart of the idea",
+      "tooOld": "The time range of this idea is no longer in the data, the chart shows the latest candles.",
+      "restore": "Back to my settings"
+    }
   },
   "connection": {
     "reconnecting": "Reconnecting…"
@@ -399,7 +435,24 @@
     "triggeredPrice": "Triggered price",
     "summary_one": "You have {{count}} unread notification",
     "summary_other": "You have {{count}} unread notifications",
-    "viewAll": "View all notifications"
+    "viewAll": "View all notifications",
+    "COMMUNITY_COMMENT": "{{actor}} commented on the idea “{{title}}”",
+    "COMMUNITY_COMMENT_symbol": "{{actor}} commented on your {{symbol}} post",
+    "COMMUNITY_REPLY": "{{actor}} replied to your comment on the idea “{{title}}”",
+    "COMMUNITY_REPLY_symbol": "{{actor}} replied to your comment on a {{symbol}} post",
+    "COMMUNITY_LIKE": "{{actor}} liked the idea “{{title}}”",
+    "COMMUNITY_LIKE_symbol": "{{actor}} liked your {{symbol}} post",
+    "COMMUNITY_FOLLOW": "{{actor}} followed you",
+    "COMMUNITY_NEW_IDEA": "{{actor}} published the idea “{{title}}”",
+    "COMMUNITY_NEW_IDEA_symbol": "{{actor}} published an idea about {{symbol}}",
+    "COMMUNITY_MODERATION": {
+      "hidden": "Your idea “{{title}}” is hidden until it is reviewed",
+      "hidden_symbol": "Your {{symbol}} post is hidden until it is reviewed",
+      "hidden_comment": "One of your comments about {{symbol}} is hidden until it is reviewed",
+      "removed": "Your idea “{{title}}” was removed by an admin",
+      "removed_symbol": "Your {{symbol}} post was removed by an admin",
+      "removed_comment": "One of your comments about {{symbol}} was removed by an admin"
+    }
   },
   "layout": {
     "resize": {
@@ -494,7 +547,9 @@
     },
     "emptyUnread": "No unread notifications.",
     "viewChart": "View chart →",
-    "detail": "{{condition}} {{target}} USDT · price when triggered {{triggered}}"
+    "detail": "{{condition}} {{target}} USDT · price when triggered {{triggered}}",
+    "viewPost": "View post →",
+    "viewProfile": "View profile →"
   },
   "coin": {
     "spot": "{{pair}} · Binance Spot",
@@ -557,7 +612,9 @@
     "pages": "Pages",
     "recent": "Recently opened",
     "empty": "No matching results.",
-    "hint": "Type a coin or page name to search. Pairs you opened recently will appear here."
+    "hint": "Type a coin or page name to search. Pairs you opened recently will appear here.",
+    "ideas": "Ideas",
+    "users": "People"
   },
   "static": {
     "about": {
@@ -588,11 +645,14 @@
     },
     "community-rules": {
       "title": "Community rules",
-      "p1": "The community area (ideas, comments) is planned and is not part of the current version. These rules will apply when it opens.",
-      "p2": "Respect others: no personal attacks, discrimination or harassment.",
-      "p3": "No advertising, referral links, scams or spam.",
-      "p4": "Do not post personal information about yourself or others.",
-      "p5": "Trading ideas are shared for discussion only and are not investment advice; no guaranteed returns."
+      "p1": "The community is the place to share ideas with a chart, minds and comments about crypto. Market opinions, price predictions, bullish or bearish views and criticism of a project are allowed, even when they turn out to be wrong.",
+      "p2": "Respect others: no personal attacks, threats, harassment or discrimination.",
+      "p3": "No advertising, referral links, spam or scams: guaranteed returns, fake giveaways, requests for money, passwords or wallet recovery phrases.",
+      "p4": "Do not post personal information about yourself or others, or sexual, violent or illegal content.",
+      "p5": "Trading ideas are shared for discussion only and are not investment advice.",
+      "p6": "Reports: if you see content that breaks the rules, use “Report” in the menu of the post or comment. When 3 different people report it, it is hidden automatically until an admin looks at it.",
+      "p7": "AI moderation: after you post or edit, Google Gemini reads the text to find violations. Clear violations are hidden and you get a notification; uncertain cases stay visible and wait for an admin.",
+      "p8": "Admins have the final say: they restore or remove content. Hidden and removed content can only be seen by you and the admins, under “My ideas”. You can always edit or delete your own posts."
     },
     "terms": {
       "title": "Terms of use",
@@ -606,10 +666,12 @@
       "title": "Privacy policy",
       "p1": "When you register, the application stores your email, display name and a password hash (argon2id); the password itself is never stored.",
       "p2": "It also stores your preferences (language, theme, time zone), your watchlist, your price alerts and your notifications. This data is visible only to you.",
-      "p3": "The application uses no tracking analytics, shows no advertising and does not sell or share your data with third parties.",
-      "p4": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
-      "p5": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
-      "p6": "To delete your account and data, get in touch through the Contact page."
+      "p3": "Public profile: everyone can see your display name, username, bio, the month you joined, your followers and the people you follow. Your email is never shown. Ideas, minds and comments you post are public; likes and votes are shown only as totals, except that an author is notified when you like their post.",
+      "p4": "The application uses no tracking analytics, shows no advertising and does not sell your data. Data is sent to third parties only in the cases described below.",
+      "p5": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
+      "p6": "The text of ideas, minds and comments is sent to Google Gemini for moderation. Only the text is sent, without the chart picture, username, display name or email.",
+      "p7": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
+      "p8": "To delete your account and data, get in touch through the Contact page."
     },
     "cookies": {
       "title": "Cookie policy",
@@ -927,7 +989,8 @@
       "seasonals": "Seasonals",
       "pairs": "Pairs",
       "derivatives": "Derivatives",
-      "news": "News"
+      "news": "News",
+      "community": "Community"
     },
     "chartMode": {
       "label": "Chart type",
@@ -1068,7 +1131,8 @@
       "display": "Display",
       "region": "Language and region",
       "chart": "Chart",
-      "account": "Account"
+      "account": "Account",
+      "profile": "Public profile"
     },
     "fontSize": {
       "title": "Font size",
@@ -1110,7 +1174,14 @@
       "title": "Default timeframe",
       "hint": "Used when a chart opens without a timeframe in the address."
     },
-    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account."
+    "savedNote": "Changes are saved right away. When you are logged in they are saved to your account.",
+    "profile": {
+      "hint": "Everyone can see this information. Your email is never shown.",
+      "usernameHint": "3–20 characters: lowercase letters without accents, digits and underscores.",
+      "save": "Save profile",
+      "saved": "Public profile saved.",
+      "view": "View profile"
+    }
   },
   "watchlistPage": {
     "title": "Watchlist",
@@ -1166,5 +1237,202 @@
     "homeTitle": "Latest news",
     "latestTitle": "Latest news",
     "viewAll": "View all news"
+  },
+  "community": {
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "profile": {
+      "breadcrumb": "Profile",
+      "joined": "Joined {{month}}",
+      "tabsLabel": "Profile content",
+      "followers": "Followers",
+      "following": "Following",
+      "ideas": "Ideas",
+      "minds": "Minds",
+      "edit": "Edit profile",
+      "emptyIdeas": "No ideas yet.",
+      "emptyMinds": "No minds yet.",
+      "emptyFollowers": "No followers yet.",
+      "emptyFollowing": "Not following anyone yet."
+    },
+    "verify": {
+      "resend": "Resend verification email"
+    },
+    "status": {
+      "published": "Published",
+      "hidden": "Hidden",
+      "removed": "Removed",
+      "hiddenBanner": "Hidden until it is reviewed. Only you and the administrators can see this content.",
+      "removedBanner": "Removed by an administrator. Only you and the administrators can see this content."
+    },
+    "edited": "edited",
+    "direction": {
+      "long": "Long",
+      "short": "Short",
+      "neutral": "Neutral"
+    },
+    "ideas": {
+      "title": "Ideas",
+      "imageAlt": "Chart of the idea: {{title}}",
+      "openChart": "Open this chart",
+      "newTitle": "Publish an idea",
+      "fromChart": "Ideas are published from Supercharts",
+      "fromChartHint": "Open a chart, choose the timeframe and indicators, then click “Publish idea”.",
+      "goChart": "Open Supercharts",
+      "titlePlaceholder": "For example: BTC is consolidating below resistance",
+      "bodyPlaceholder": "Your view: context, important price levels, when it would be wrong…",
+      "rules": "Ideas are public. Please follow the <1>community rules</1>.",
+      "submit": "Publish",
+      "published": "Idea published.",
+      "subtitle": "Market views with charts from the community",
+      "empty": "No ideas yet.",
+      "emptyFiltered": "No ideas match the filter.",
+      "emptyFollowing": "The people you follow have not published an idea yet.",
+      "latest": "Latest ideas",
+      "viewAll": "View all",
+      "editTitle": "Edit idea",
+      "homeTitle": "Community ideas"
+    },
+    "like": {
+      "add": "Like",
+      "remove": "Remove like"
+    },
+    "follow": {
+      "add": "Follow",
+      "active": "Following",
+      "remove": "Unfollow {{name}}"
+    },
+    "menu": {
+      "label": "More options",
+      "edit": "Edit",
+      "delete": "Delete",
+      "report": "Report",
+      "restore": "Restore",
+      "remove": "Remove"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Changes saved.",
+    "deleted": "Deleted.",
+    "confirm": {
+      "idea": "Delete this idea? Its chart image and comments will no longer be shown.",
+      "mind": "Delete this post? Its comments will no longer be shown.",
+      "comment": "Delete this comment?"
+    },
+    "feed": {
+      "label": "Sort by",
+      "latest": "Latest",
+      "popular": "Popular",
+      "following": "Following",
+      "coin": "Coin",
+      "coinSearch": "Search coin",
+      "coinEmpty": "No coin found",
+      "clear": "Clear filter",
+      "allCoins": "All coins",
+      "chooseCoin": "Choose coin",
+      "clearCoin": "Clear coin"
+    },
+    "minds": {
+      "title": "Minds",
+      "subtitle": "Short thoughts about each coin",
+      "single": "Post",
+      "empty": "No minds yet.",
+      "emptyFiltered": "No minds match the filter.",
+      "emptyFollowing": "The people you follow have not posted a mind yet.",
+      "placeholder": "What do you think about the market?",
+      "field": "Text of the mind",
+      "coinRequired": "Choose a coin.",
+      "submit": "Post",
+      "published": "Posted.",
+      "login": "Log in to share your thoughts."
+    },
+    "comments": {
+      "title": "Comments",
+      "count": "Comments ({{count}})",
+      "placeholder": "Write a comment…",
+      "field": "Comment",
+      "submit": "Send",
+      "reply": "Reply",
+      "replyTo": "Reply to {{name}}",
+      "login": "Log in to comment",
+      "empty": "No comments yet.",
+      "deleted": "This comment was deleted",
+      "unavailable": "This comment is no longer shown"
+    },
+    "symbol": {
+      "tabsLabel": "Community content"
+    },
+    "votes": {
+      "title": "Community sentiment",
+      "question": "How do you feel about {{coin}} today?",
+      "bull": "Bullish",
+      "bear": "Bearish",
+      "empty": "No votes today yet",
+      "login": "Log in to vote",
+      "split": "Bullish {{bull}}, bearish {{bear}}"
+    },
+    "mine": {
+      "title": "My ideas",
+      "subtitle": "Everything you posted, including hidden and removed posts",
+      "tabsLabel": "Kind of post",
+      "emptyIdeas": "You have not published an idea yet.",
+      "emptyMinds": "You have not posted a mind yet.",
+      "writeMind": "Write a mind"
+    },
+    "report": {
+      "title": "Report a violation",
+      "intro": "Choose a reason. The author does not learn who reported it.",
+      "reasonLabel": "Reason",
+      "reasons": {
+        "spam": "Spam, advertising",
+        "scam": "Scam",
+        "abuse": "Insults, harassment",
+        "sexual": "Sexual content",
+        "other": "Another reason"
+      },
+      "note": "Note for the admins (optional)",
+      "submit": "Send report",
+      "sent": "Report sent. Thank you."
+    },
+    "moderation": {
+      "title": "Moderation",
+      "subtitle": "Content that is hidden, reported or flagged by the AI",
+      "empty": "Nothing is waiting for a decision.",
+      "types": {
+        "idea": "Idea",
+        "mind": "Minds",
+        "comment": "Comment"
+      },
+      "hiddenBy": {
+        "ai": "Hidden by the AI",
+        "reports": "Hidden after several reports",
+        "admin": "Hidden by an admin"
+      },
+      "aiVerdict": {
+        "review": "AI: needs a look",
+        "block": "AI: violation"
+      },
+      "categories": {
+        "spam": "Spam",
+        "scam": "Scam",
+        "hate": "Hate",
+        "harassment": "Harassment",
+        "sexual": "Sexual",
+        "violence": "Violence",
+        "personal_data": "Personal data",
+        "illegal": "Illegal",
+        "other": "Other"
+      },
+      "reports_one": "{{count}} report",
+      "reports_other": "{{count}} reports",
+      "reason": "{{reason}}: {{count}}",
+      "notes": "Notes of the reporters",
+      "open": "Open post",
+      "openComment": "Open comment",
+      "keep": "Keep",
+      "restored": "Everybody can see the content now.",
+      "removed": "The content was removed.",
+      "confirmRemove": "Remove this content? Only its author and admins will still see it."
+    }
   }
 }

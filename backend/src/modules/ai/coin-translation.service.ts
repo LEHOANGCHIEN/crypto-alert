@@ -42,13 +42,13 @@ export class CoinTranslationService {
   }
 
   async hasWork(): Promise<boolean> {
-    return this.ai.isEnabled() && (await this.due(1)).length > 0;
+    return this.ai.isEnabled('llm:coin-translate') && (await this.due(1)).length > 0;
   }
 
   /** Job `ai-coin-translate` and the backfill command. One request per coin; an outage or a used-up budget ends the run. */
   async run(limit = TRANSLATIONS_PER_RUN): Promise<TranslationRun> {
     const result: TranslationRun = { translated: 0, failed: 0, stoppedBy: null };
-    if (!this.ai.isEnabled()) return result;
+    if (!this.ai.isEnabled('llm:coin-translate')) return result;
     for (const coin of await this.due(limit)) {
       try {
         const answer = await this.ai.generate(coinTranslateRequest(coin.description), CoinTranslation);

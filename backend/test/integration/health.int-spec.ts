@@ -43,6 +43,6 @@ describe('health, reset, envelope (real test DB)', () => {
 
   it('DB constraints from the init migration are active', async () => {
     const prisma = app.get(PrismaService);
-    await expect(prisma.$executeRawUnsafe(`INSERT INTO users (email, password_hash, display_name, updated_at) VALUES ('UPPER@X.COM','h','Name', now())`)).rejects.toThrow();
+    await expect(prisma.$executeRawUnsafe(`INSERT INTO users (email, password_hash, username, display_name, updated_at) VALUES ('UPPER@X.COM','h','upper_name','Name', now())`)).rejects.toThrow(/users_email_lowercase/);
   });
 });

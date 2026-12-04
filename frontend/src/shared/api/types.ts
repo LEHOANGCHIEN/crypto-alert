@@ -4,11 +4,12 @@ export type ErrorCode =
   | 'WRONG_CURRENT_PASSWORD' | 'FORBIDDEN' | 'NOT_FOUND' | 'SYMBOL_NOT_FOUND' | 'ALERT_NOT_FOUND'
   | 'NOTIFICATION_NOT_FOUND' | 'NEWS_NOT_FOUND' | 'EMAIL_TAKEN' | 'WATCHLIST_LIMIT_REACHED' | 'ALERT_LIMIT_REACHED'
   | 'ALERT_CONDITION_ALREADY_MET' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'MARKET_DATA_UNAVAILABLE' | 'SOURCE_UNAVAILABLE'
-  | 'SUBSCRIPTION_LIMIT_REACHED' | 'EMAIL_TOKEN_INVALID' | 'EMAIL_ALREADY_VERIFIED' | 'EMAIL_UNAVAILABLE';
+  | 'SUBSCRIPTION_LIMIT_REACHED' | 'EMAIL_TOKEN_INVALID' | 'EMAIL_ALREADY_VERIFIED' | 'EMAIL_UNAVAILABLE'
+  | 'IDEA_NOT_FOUND' | 'MIND_NOT_FOUND' | 'COMMENT_NOT_FOUND' | 'USER_NOT_FOUND' | 'USERNAME_TAKEN' | 'EMAIL_NOT_VERIFIED' | 'CANNOT_FOLLOW_SELF' | 'IMAGE_INVALID';
 
 export type FieldErrorCode =
   | 'REQUIRED' | 'INVALID_TYPE' | 'INVALID_EMAIL' | 'TOO_SHORT' | 'TOO_LONG' | 'PASSWORD_WEAK' | 'OUT_OF_RANGE'
-  | 'TOO_MANY_DECIMALS' | 'INVALID_ENUM' | 'INVALID_SYMBOL_FORMAT' | 'INVALID_TIMEZONE' | 'UNKNOWN_FIELD';
+  | 'TOO_MANY_DECIMALS' | 'INVALID_ENUM' | 'INVALID_SYMBOL_FORMAT' | 'INVALID_TIMEZONE' | 'UNKNOWN_FIELD' | 'INVALID_FORMAT' | 'RESERVED';
 
 export type FieldError = { field: string; code: FieldErrorCode; params?: { min?: number; max?: number } };
 
@@ -37,7 +38,10 @@ export type UserSettings = {
 export type UserMe = {
   id: number;
   email: string;
+  /** `^[a-z0-9_]{3,20}$`, unique (Phase 7e). */
+  username: string;
   displayName: string;
+  bio: string | null;
   role: Role;
   createdAt: string;
   settings: UserSettings;
@@ -96,7 +100,7 @@ export type WatchlistItem = { symbol: string; createdAt: string };
 
 export type AlertCondition = 'ABOVE' | 'BELOW';
 export type AlertStatus = 'ACTIVE' | 'TRIGGERED';
-export type NotificationType = 'ALERT_TRIGGERED';
+export type CommunityNotificationType = 'COMMUNITY_COMMENT' | 'COMMUNITY_REPLY' | 'COMMUNITY_LIKE' | 'COMMUNITY_FOLLOW' | 'COMMUNITY_NEW_IDEA' | 'COMMUNITY_MODERATION';
 
 export type Alert = {
   id: number;
@@ -117,13 +121,18 @@ export type AlertTriggeredPayload = {
   triggeredPrice: number;
 };
 
-export type Notification = {
-  id: number;
-  type: NotificationType;
-  payload: AlertTriggeredPayload;
-  readAt: string | null;
-  createdAt: string;
+export type CommunityPayload = {
+  actor?: Author;
+  /** Absent for COMMUNITY_FOLLOW. `title` is absent for minds, and once the idea is not public any more. */
+  target?: { type: 'idea' | 'mind'; id: number; title?: string; symbol: string; commentId?: number };
+  excerpt?: string;
+  status?: 'hidden' | 'removed';
 };
+
+type StoredNotification<T, P> = { id: number; type: T; payload: P; readAt: string | null; createdAt: string };
+export type AlertNotification = StoredNotification<'ALERT_TRIGGERED', AlertTriggeredPayload>;
+export type CommunityNotification = StoredNotification<CommunityNotificationType, CommunityPayload>;
+export type Notification = AlertNotification | CommunityNotification;
 
 export type NotificationList = { items: Notification[]; unreadCount: number };
 
@@ -207,3 +216,49 @@ export type NewsArticle = NewsListItem & {
   related: NewsItem[];
 };
 export type NewsSource = { id: string; name: string };
+
+// ---- Phase 7e: community (docs/API.md §3.15). Every text is plain text and is rendered as text. ----
+export type Author = { username: string; displayName: string };
+export type ProfileCard = Author & { bio: string | null };
+/** `joinedAt` = "2026-12" (month precision). Never contains an email, an id or a role. */
+export type PublicProfile = ProfileCard & { joinedAt: string; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean };
+/** Others than the author and admins only ever receive `published`. */
+export type PostStatus = 'published' | 'hidden' | 'removed';
+export type IdeaDirection = 'long' | 'short' | 'neutral';
+export type ChartState = {
+  v: 1; symbol: string; interval: KlineInterval; chartType: 'candles' | 'bars' | 'line' | 'area';
+  indicators: { ma: { period: number; enabled: boolean }[]; rsi: boolean; macd: boolean; volume: boolean };
+  /** Unix seconds of the visible range. */
+  range: { from: number; to: number };
+};
+export type IdeaCard = { id: number; symbol: string; interval: KlineInterval; direction: IdeaDirection; title: string; author: Author; likeCount: number; commentCount: number; status: PostStatus; createdAt: string; editedAt: string | null };
+export type Idea = IdeaCard & { body: string; chartState: ChartState; likedByMe: boolean; canEdit: boolean };
+export type Page<T> = { items: T[]; nextCursor: string | null };
+export type Mind = { id: number; symbol: string; body: string; author: Author; likeCount: number; commentCount: number; likedByMe: boolean; canEdit: boolean; status: PostStatus; createdAt: string; editedAt: string | null };
+/** `author` and `body` are null when this viewer may not read it (deleted, hidden or removed, kept in place for its replies). */
+export type Comment = { id: number; parentId: number | null; author: Author | null; body: string | null; status: PostStatus | 'deleted'; canEdit: boolean; createdAt: string; editedAt: string | null };
+export type CommentThread = Comment & { replies: Comment[] };
+export type VoteSide = 'bull' | 'bear';
+export type TargetType = 'idea' | 'mind' | 'comment';
+export type ReportReason = 'spam' | 'scam' | 'abuse' | 'sexual' | 'other';
+export type ModerationCategory = 'spam' | 'scam' | 'hate' | 'harassment' | 'sexual' | 'violence' | 'personal_data' | 'illegal' | 'other';
+/** `GET /admin/moderation` */
+export type ModerationItem = {
+  targetType: TargetType;
+  id: number;
+  status: PostStatus;
+  hiddenBy: 'ai' | 'reports' | 'admin' | null;
+  author: Author;
+  title: string | null;
+  body: string;
+  /** The page of a comment. */
+  parent: { type: 'idea' | 'mind'; id: number } | null;
+  modStatus: 'pending' | 'allow' | 'review' | 'block' | 'skipped';
+  categories: ModerationCategory[];
+  /** Only reports without a decision. */
+  reports: { count: number; reasons: { reason: ReportReason; count: number }[]; notes: string[] };
+  createdAt: string;
+};
+/** `GET /community/search` */
+export type CommunitySearch = { ideas: IdeaCard[]; users: ProfileCard[] };
+export type Votes = { day: string; bull: number; bear: number; myVote: VoteSide | null };

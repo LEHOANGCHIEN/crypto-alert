@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CoinTranslationService } from '../ai/coin-translation.service';
+import { ModerationService } from '../community/moderation.service';
 import { NewsEmbedService } from '../news/news-embed.service';
 import { NewsEnrichService } from '../news/news-enrich.service';
 import type { Job } from './job';
@@ -65,5 +66,25 @@ export class AiCoinTranslateJob implements Job {
   }
   async run() {
     await this.translations.run();
+  }
+}
+
+/** Verdicts about ideas, minds and comments: ≤ 30 per run, each text once (docs/AI.md §5b). */
+@Injectable()
+export class AiModerateJob implements Job {
+  readonly name = 'ai-moderate';
+  readonly intervalMs = 2 * MINUTE_MS;
+  readonly source = null;
+  constructor(
+    private readonly moderation: ModerationService,
+    jobs: JobsService,
+  ) {
+    jobs.register(this);
+  }
+  isStale() {
+    return this.moderation.hasWork();
+  }
+  async run() {
+    await this.moderation.run();
   }
 }

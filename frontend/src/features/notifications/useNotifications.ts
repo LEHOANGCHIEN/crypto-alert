@@ -9,6 +9,7 @@ import { errorText } from '../../shared/i18n/errorText';
 import { useSymbols } from '../../shared/market/queries';
 import { toast } from '../../shared/ui/toast';
 import { withAllRead, withRead } from './lib/cache';
+import { communityText } from './lib/community';
 
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
 /** API maximum (API.md §3.6): the bell panel and the /notifications page (AC-NOTIF-06) share this list. */
@@ -54,7 +55,7 @@ export function useMarkAllRead() {
 
 const DEFAULT_PRECISION = 2;
 
-/** Formats prices of a notification with the pair precision in the current locale. */
+/** Sentence, prices (with the pair precision) and time of a notification in the current locale. */
 export function useNotificationFormat() {
   const { t } = useTranslation();
   const fmt = useFormat();
@@ -62,7 +63,7 @@ export function useNotificationFormat() {
   const precision = useMemo(() => new Map((symbols.data ?? []).map((s) => [s.symbol, s.pricePrecision])), [symbols.data]);
   const price = useCallback((symbol: string, v: number) => fmt.price(v, precision.get(symbol) ?? DEFAULT_PRECISION), [fmt, precision]);
   /** "BTCUSDT rose above 70,000.00 (now 70,012.50)" (API.md §5: notifications.ALERT_TRIGGERED.ABOVE/BELOW). */
-  const text = useCallback(
+  const alertText = useCallback(
     (p: AlertTriggeredPayload) =>
       t(`notifications.ALERT_TRIGGERED.${p.condition}`, {
         symbol: p.symbol,
@@ -71,5 +72,6 @@ export function useNotificationFormat() {
       }),
     [t, price],
   );
+  const text = useCallback((n: Notification) => (n.type === 'ALERT_TRIGGERED' ? alertText(n.payload) : communityText(t, n)), [t, alertText]);
   return { price, text, dateTime: fmt.dateTime };
 }

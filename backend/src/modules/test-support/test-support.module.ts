@@ -10,6 +10,7 @@ import { RealtimeModule } from '../realtime/realtime.module';
 import { AiControlController } from './ai-control.controller';
 import { NewsControlController } from './news-control.controller';
 import { TestSupportController } from './test-support.controller';
+import { UserControlController } from './user-control.controller';
 
-@Module({ imports: [RateLimitModule, RealtimeModule, AlertsModule, DerivativesModule, AuthModule, EmailModule, AiModule, NewsModule], controllers: [TestSupportController, AiControlController, NewsControlController] })
+@Module({ imports: [RateLimitModule, RealtimeModule, AlertsModule, DerivativesModule, AuthModule, EmailModule, AiModule, NewsModule], controllers: [TestSupportController, AiControlController, NewsControlController, UserControlController] })
 export class TestSupportModule {}

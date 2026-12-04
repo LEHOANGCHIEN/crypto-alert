@@ -37,6 +37,10 @@ async function main(): Promise<number> {
       console.error('AI is off (LLM_PROVIDER / GEMINI_API_KEY): nothing to do');
       return 1;
     }
+    if (!ai.isEnabled('llm:coin-translate')) {
+      console.error('AI_BUDGET_COIN_TRANSLATE is 0: the translation is switched off');
+      return 1;
+    }
     const r = await new CoinTranslationService(prisma, ai).run(limit);
     console.log(`translated ${r.translated} · failed ${r.failed} · stopped by ${r.stoppedBy ?? '-'}`);
     return 0;

@@ -25,6 +25,8 @@ test('AC-UI-03 site footer shows texts and every link opens an existing page', a
   await expect(footer.locator('img[src*="nasa" i]')).toHaveCount(0);
   await expect(page.getByTestId('footer-copyright')).toContainText(`© ${new Date().getFullYear()}`);
   await expect(page.getByTestId('footer-col-products')).toBeVisible();
+  // 7e: the community column also links to the two feeds.
+  for (const [id, href] of [['community-ideas', '/ideas'], ['community-minds', '/minds'], ['community-rules', '/community-rules']]) await expect(page.getByTestId('footer-col-community').getByTestId(`footer-link-${id}`)).toHaveAttribute('href', href);
   await expect(page.getByTestId('footer-close')).toHaveCount(0); // no close button any more
 
   await setLanguage(page, 'en');

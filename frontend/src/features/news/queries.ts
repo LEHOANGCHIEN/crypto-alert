@@ -1,12 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ApiError, request } from '../../shared/api/http';
+import { request } from '../../shared/api/http';
+import { retryUnlessAnswered as retry } from '../../shared/api/queryClient';
 import type { NewsArticle, NewsList, NewsSource } from '../../shared/api/types';
 import { useAuth } from '../../shared/auth/auth.store';
 import { toParams, type NewsFilters } from './lib/filters';
 
 const STALE_MS = 60_000;
-/** A 4xx is an answer (unknown article or coin, too many searches), not a transient failure. */
-const retry = (failures: number, e: unknown): boolean => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && failures < 1;
 
 /**
  * Pages of `GET /news`. Only a search sends the access token (logged-in users search by meaning), so it waits until the login

@@ -15,7 +15,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
           </Link>
         </li>
         {items.map((item, i) => (
-          <li key={item.label} className="flex items-center gap-2">
+          <li key={item.label} className="flex min-w-0 items-center gap-2">
             <span aria-hidden="true" className="text-text-faint">
               ›
             </span>
@@ -24,7 +24,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="text-text">
+              <span aria-current="page" className="min-w-0 break-words text-text">
                 {item.label}
               </span>
             )}

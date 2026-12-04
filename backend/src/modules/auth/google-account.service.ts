@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { freeUsername, isUniqueViolation, USERNAME_ATTEMPTS } from '../users/username';
 import { displayNameFor } from './identity/display-name';
 import type { ExternalIdentity } from './identity/identity-provider.interface';
 
@@ -12,13 +12,14 @@ import type { ExternalIdentity } from './identity/identity-provider.interface';
 export class GoogleAccountService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** A unique-violation race (two callbacks for the same new person) is retried once: the second run then finds the committed rows. */
+  /** A unique-violation race (two callbacks for the same new person, or two people with the same name) is retried: the next run finds the committed rows. */
   async resolve(identity: ExternalIdentity): Promise<{ userId: number }> {
-    try {
-      return await this.run(identity);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return this.run(identity);
-      throw e;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.run(identity);
+      } catch (e) {
+        if (!isUniqueViolation(e) || attempt >= USERNAME_ATTEMPTS) throw e;
+      }
     }
   }
 
@@ -53,8 +54,9 @@ export class GoogleAccountService {
       }
 
       // 3. New person: account without password (+ default settings, locale vi), then the identity — separate statements on purpose.
+      const displayName = displayNameFor(identity.name, email);
       const user = await tx.user.create({
-        data: { email, passwordHash: null, emailVerifiedAt: new Date(), displayName: displayNameFor(identity.name, email), settings: { create: { locale: 'vi' } } },
+        data: { email, passwordHash: null, emailVerifiedAt: new Date(), username: await freeUsername(tx, displayName), displayName, settings: { create: { locale: 'vi' } } },
         select: { id: true },
       });
       await tx.userIdentity.create({ data: { userId: user.id, provider: 'GOOGLE', subject: identity.sub, email } });

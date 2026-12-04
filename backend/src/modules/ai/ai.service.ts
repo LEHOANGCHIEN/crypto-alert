@@ -10,8 +10,8 @@ import { LLM_PROVIDER, type EmbedKind, type GenerateRequest, type LlmProvider } 
 import { MinIntervalQueue } from './min-interval-queue';
 import { MockLlmProvider } from './mock-llm.provider';
 
-/** Rows of `source_call_counters`: the first two count requests, the last two count embedded texts (docs/AI.md §3). */
-export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:embed', 'llm:search'] as const;
+/** Rows of `source_call_counters`: the first three count requests, the last two count embedded texts (docs/AI.md §3). */
+export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:moderate', 'llm:embed', 'llm:search'] as const;
 export type AiBudgetKey = (typeof AI_BUDGET_KEYS)[number];
 
 export const AI_OFF = 'AI_OFF';
@@ -62,6 +62,7 @@ export class AiService implements OnModuleInit {
     this.budgets = {
       'llm:news-enrich': config.get('AI_BUDGET_NEWS_ENRICH', { infer: true }),
       'llm:coin-translate': config.get('AI_BUDGET_COIN_TRANSLATE', { infer: true }),
+      'llm:moderate': config.get('AI_BUDGET_MODERATE', { infer: true }),
       'llm:embed': config.get('AI_BUDGET_EMBED', { infer: true }),
       'llm:search': config.get('AI_BUDGET_SEARCH', { infer: true }),
     };
@@ -74,8 +75,9 @@ export class AiService implements OnModuleInit {
     this.resets.register(async () => this.reset());
   }
 
-  isEnabled(): boolean {
-    return this.provider.isEnabled();
+  /** Is AI on and, with a key, is that task switched on? A daily budget of 0 disables its task (docs/AI.md §3). */
+  isEnabled(key?: AiBudgetKey): boolean {
+    return this.provider.isEnabled() && (key === undefined || this.limit(key) > 0);
   }
 
   /** Stored next to every generated text. */
@@ -114,7 +116,7 @@ export class AiService implements OnModuleInit {
     }
     let status: AiStatus['status'] = 'ok';
     if (!this.isEnabled()) status = 'unconfigured';
-    else if (AI_BUDGET_KEYS.some((k, i) => calls[i] >= this.limit(k))) status = 'budget_exhausted';
+    else if (AI_BUDGET_KEYS.some((k, i) => this.isEnabled(k) && calls[i] >= this.limit(k))) status = 'budget_exhausted';
     else if (this.lastErrorCode !== null) status = 'unavailable';
     return {
       provider: this.provider.name,
@@ -144,7 +146,7 @@ export class AiService implements OnModuleInit {
   }
 
   private async call<T>(task: string, key: AiBudgetKey, units: number, queue: MinIntervalQueue, run: () => Promise<T>): Promise<T> {
-    if (!this.isEnabled()) throw new SourceError(AI_OFF);
+    if (!this.isEnabled(key)) throw new SourceError(AI_OFF);
     if (!(await this.counters.tryIncrement(key, utcDay(), this.limit(key), units))) throw new SourceError(AI_BUDGET_EXHAUSTED);
     let result = 'ok';
     try {

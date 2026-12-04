@@ -76,6 +76,9 @@ export function formatDate(epochMs: number, locale: FormatLocale, timeZone: stri
   return `${p.day}/${p.month}/${p.year}`;
 }
 
+/** "2026-12" → "12/2026" (both languages): a month without a day or timezone. */
+export const formatMonth = (yearMonth: string): string => yearMonth.split('-').reverse().join('/');
+
 /** epoch ms → "21/11/2026 14:05" (vi) / "11/21/2026, 2:05 PM" (en) in the given IANA timezone. */
 export function formatDateTime(epochMs: number, locale: FormatLocale, timeZone: string): string {
   if (locale === 'en') {

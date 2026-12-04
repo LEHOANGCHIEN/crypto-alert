@@ -16,7 +16,7 @@ export class UsersController {
 
   @Patch('me')
   updateProfile(@CurrentUser() u: AuthUser, @Body() dto: UpdateProfileDto) {
-    return this.users.updateProfile(u.id, dto.displayName);
+    return this.users.updateProfile(u.id, dto);
   }
 
   @Patch('me/settings')

@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
 import type { Env } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toUserMe, userPublicSelect } from '../users/user-select';
+import { freeUsername, isUniqueViolation, isUsernameTaken, USERNAME_ATTEMPTS } from '../users/username';
 import type { ChangePasswordDto, LoginDto, RegisterDto, SetPasswordDto } from './dto/auth.dto';
 import { EmailAccountService } from './email-account.service';
 import { PasswordService } from './password.service';
@@ -30,24 +30,31 @@ export class AuthService {
   async register(dto: RegisterDto) {
     if (await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true } })) throw new AppError('EMAIL_TAKEN');
     const passwordHash = await this.passwords.hash(dto.password);
-    let user;
-    try {
-      user = await this.prisma.user.create({
-        data: {
-          email: dto.email,
-          passwordHash,
-          displayName: dto.displayName,
-          settings: { create: { locale: dto.locale, theme: dto.theme, timezone: dto.timezone } },
-        },
-        select: userPublicSelect,
-      });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AppError('EMAIL_TAKEN');
-      throw e;
-    }
+    const user = await this.createUser(dto, passwordHash);
     await this.emailAccount.sendVerificationOnRegister({ id: user.id, email: user.email, displayName: user.displayName }, dto.locale ?? 'vi');
     const refresh = await this.refreshTokens.issue(user.id);
     return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user, true) }, refreshToken: refresh.raw };
+  }
+
+  private async createUser(dto: RegisterDto, passwordHash: string) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.user.create({
+          data: {
+            email: dto.email,
+            passwordHash,
+            username: await freeUsername(this.prisma, dto.displayName),
+            displayName: dto.displayName,
+            settings: { create: { locale: dto.locale, theme: dto.theme, timezone: dto.timezone } },
+          },
+          select: userPublicSelect,
+        });
+      } catch (e) {
+        if (isUsernameTaken(e) && attempt < USERNAME_ATTEMPTS) continue;
+        if (isUniqueViolation(e) && !isUsernameTaken(e)) throw new AppError('EMAIL_TAKEN');
+        throw e;
+      }
+    }
   }
 
   async login(dto: LoginDto) {

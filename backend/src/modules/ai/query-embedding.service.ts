@@ -16,7 +16,7 @@ export class QueryEmbeddingService {
   ) {}
 
   isEnabled(): boolean {
-    return this.ai.isEnabled();
+    return this.ai.isEnabled('llm:search');
   }
 
   /** Throws `SourceError` (off, budget used up, provider error). Identical texts that arrive together share one provider call. */

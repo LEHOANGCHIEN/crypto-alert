@@ -5,7 +5,7 @@ import { SectionHeader } from '../../shared/ui/SectionHeader';
 import { NewsItemRow } from './NewsItemRow';
 import { NewsSkeleton } from './NewsList';
 import { useNewsList } from './queries';
-import { useNow } from './useNow';
+import { useNow } from '../../shared/format/useNow';
 
 type Props = { testId: string; title: string; limit: number; /** Only articles about this pair. */ coin?: string; /** Page with the whole list. */ to: string; className?: string };
 

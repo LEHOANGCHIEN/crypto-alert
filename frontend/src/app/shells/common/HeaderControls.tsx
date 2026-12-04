@@ -20,6 +20,7 @@ export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
   const current: Locale = i18n.language === 'en' ? 'en' : 'vi';
   const next: Locale = current === 'en' ? 'vi' : 'en';
   const chart = variant === 'chart';
+  const wide = chart ? 'lg:px-4' : '@[56rem]:px-4';
   const sizeClass = chart ? 'h-8' : 'h-9 lg:h-nav-button';
 
   return (
@@ -66,10 +67,10 @@ export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
             </Link>
           )}
           <nav className="flex gap-1 lg:gap-2">
-            <Link to="/login" className={`${sizeClass} flex items-center whitespace-nowrap rounded-button px-2 text-body text-text hover:bg-surface-2 lg:px-4 lg:text-menu-label`}>
+            <Link to="/login" className={`${sizeClass} flex items-center whitespace-nowrap rounded-button px-2 text-body text-text hover:bg-surface-2 ${wide} lg:text-menu-label`}>
               {t('nav.login')}
             </Link>
-            <Link to="/register" className={`${sizeClass} hidden items-center whitespace-nowrap rounded-button bg-accent px-2 text-body font-medium text-bg @[19.5rem]:flex lg:flex lg:px-4 lg:text-menu-label`}>
+            <Link to="/register" className={`${sizeClass} hidden items-center whitespace-nowrap rounded-button bg-accent px-2 text-body font-medium text-bg @[19.5rem]:flex lg:flex ${wide} lg:text-menu-label`}>
               {t('nav.register')}
             </Link>
           </nav>

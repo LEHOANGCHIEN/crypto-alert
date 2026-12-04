@@ -6,7 +6,7 @@ import { Card } from '../../shared/ui/Card';
 import { hasFilters, type NewsFilters } from './lib/filters';
 import { NewsItemRow } from './NewsItemRow';
 import { useNewsList } from './queries';
-import { useNow } from './useNow';
+import { useNow } from '../../shared/format/useNow';
 
 export const NEWS_PAGE_SIZE = 20;
 

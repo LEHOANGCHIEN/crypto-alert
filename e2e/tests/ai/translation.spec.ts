@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { aiCalls, setProfileDescription } from '../../helpers/ai';
+import { aiCalls, setAiBudget, setProfileDescription } from '../../helpers/ai';
 import { setLanguage } from '../../helpers/lang';
 import { api, runJob } from '../../helpers/markets';
 import { resetApp } from '../../helpers/reset';
@@ -17,9 +17,10 @@ test('AC-AI-02 coin description translated once', async ({ page, request }) => {
   await expect(description).toContainText('Ethereum is a global, open-source platform');
   await expect(label).toHaveText('Mô tả gốc bằng tiếng Anh');
 
-  // After the job: the stored translation with the automatic-translation label; the page itself calls nothing.
+  // After the job (switched off by default, so the test gives it a budget): the stored translation with the automatic-translation label; the page itself calls nothing.
+  await setAiBudget(request, 'llm:coin-translate', 60);
   await runJob(request, 'ai-coin-translate');
-  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, embed: 0 });
+  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, embed: 0 });
   for (let i = 0; i < 10; i++) {
     await page.reload();
     await expect(description).toContainText('[vi] Ethereum is a global, open-source platform');

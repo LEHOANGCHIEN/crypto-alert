@@ -7,7 +7,9 @@ export const settingsSelect = { locale: true, theme: true, timezone: true, fontS
 export const userPublicSelect = {
   id: true,
   email: true,
+  username: true,
   displayName: true,
+  bio: true,
   role: true,
   createdAt: true,
   emailVerifiedAt: true,
@@ -25,7 +27,9 @@ export function toUserMe(u: Row, hasPassword: boolean) {
   return {
     id: u.id,
     email: u.email,
+    username: u.username,
     displayName: u.displayName,
+    bio: u.bio,
     role: u.role,
     createdAt: u.createdAt,
     settings: u.settings ?? { locale: 'vi' as const, theme: 'dark' as const, timezone: 'Asia/Ho_Chi_Minh', fontSize: 'md' as const, reduceMotion: false, numberFormat: null, defaultInterval: '1h' },

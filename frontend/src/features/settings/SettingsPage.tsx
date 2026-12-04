@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { usePreferenceActions } from '../../app/usePreferenceActions';
 import type { DefaultInterval, FontSize, Locale, NumberFormat, Theme } from '../../shared/api/types';
+import { useAuth } from '../../shared/auth/auth.store';
 import { useFormat } from '../../shared/format/useFormat';
 import { DEFAULT_INTERVALS, effectiveNumberFormat, FONT_SIZES, THEMES } from '../../shared/settings/settings';
 import { useSettings } from '../../shared/settings/settings.store';
@@ -12,6 +13,7 @@ import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { Card } from '../../shared/ui/Card';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { Switch } from '../../shared/ui/Switch';
+import { ProfileSettings } from './ProfileSettings';
 
 const selectClass = 'h-9 w-full max-w-72 rounded-input border border-border bg-surface-2 px-3 text-body text-text';
 
@@ -39,13 +41,17 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-/** `/settings` (public, F20): every control applies and saves immediately — guests to the browser, users to the account (AC-SET-01…05). */
+/**
+ * `/settings` (public, F20): every control applies and saves immediately — guests to the browser, users to the account (AC-SET-01…05).
+ * Logged-in users also edit their public profile here, with a save button (AC-COMM-01).
+ */
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const { preference } = useTheme();
   const { change } = usePreferenceActions();
   const { fontSize, reduceMotion, numberFormat, defaultInterval, timezone } = useSettings();
+  const user = useAuth((s) => s.user);
   const locale: Locale = i18n.language === 'en' ? 'en' : 'vi';
   const effectiveFormat = effectiveNumberFormat(numberFormat, locale);
 
@@ -53,6 +59,7 @@ export function SettingsPage() {
     { id: 'display', label: t('settings.nav.display') },
     { id: 'region', label: t('settings.nav.region') },
     { id: 'chart', label: t('settings.nav.chart') },
+    ...(user ? [{ id: 'profile', label: t('settings.nav.profile') }] : []),
   ];
 
   return (
@@ -142,6 +149,12 @@ export function SettingsPage() {
           </Section>
 
           <p data-testid="settings-saved-note" className="text-meta text-text-faint">{t('settings.savedNote')}</p>
+
+          {user && (
+            <Section id="profile" title={t('settings.nav.profile')}>
+              <ProfileSettings key={user.id} user={user} />
+            </Section>
+          )}
         </div>
       </div>
     </div>

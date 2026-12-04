@@ -24,6 +24,13 @@ body {
 }
 
 /* Main column + fixed side column (home overview, /markets/crypto); width from the --spacing-side-column token. */
+/* Page titles never leave a single word on their last line. */
+@layer base {
+  h1 {
+    text-wrap: balance;
+  }
+}
+
 @utility grid-cols-main-side {
   grid-template-columns: minmax(0, 1fr) var(--spacing-side-column);
 }

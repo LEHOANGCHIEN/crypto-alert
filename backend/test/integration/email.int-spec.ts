@@ -134,7 +134,7 @@ describe('account email (mock provider, real test DB)', () => {
     });
 
     it('forgot-password answers identically for an existing, a Google-only and an unknown address, and sends only for known ones', async () => {
-      await prisma.user.create({ data: { email: 'google.only@example.com', passwordHash: null, displayName: 'Google Only', settings: { create: { locale: 'en' } } } });
+      await prisma.user.create({ data: { email: 'google.only@example.com', passwordHash: null, username: 'google_only', displayName: 'Google Only', settings: { create: { locale: 'en' } } } });
       const known = await forgot('Demo@Example.com').expect(200);
       const unknown = await forgot('nobody@example.com').expect(200);
       const googleOnly = await forgot('google.only@example.com').expect(200);
@@ -398,9 +398,9 @@ describe('account email (mock provider, real test DB)', () => {
       const from = sql.indexOf('UPDATE "users"');
       const update = sql.slice(from, sql.indexOf(';', from));
       expect(update).toBeDefined();
-      const g = await prisma.user.create({ data: { email: 'g@example.com', passwordHash: null, displayName: 'G User' } });
+      const g = await prisma.user.create({ data: { email: 'g@example.com', passwordHash: null, username: 'g_user', displayName: 'G User' } });
       await prisma.userIdentity.create({ data: { userId: g.id, provider: 'GOOGLE', subject: 'g-backfill', email: 'g@example.com' } });
-      const p = await prisma.user.create({ data: { email: 'p@example.com', passwordHash: 'x', displayName: 'P User' } });
+      const p = await prisma.user.create({ data: { email: 'p@example.com', passwordHash: 'x', username: 'p_user', displayName: 'P User' } });
       await prisma.user.update({ where: { email: DEMO.email }, data: { emailVerifiedAt: null } });
       await prisma.$executeRawUnsafe(update);
       expect((await prisma.user.findUniqueOrThrow({ where: { id: g.id } })).emailVerifiedAt).not.toBeNull();

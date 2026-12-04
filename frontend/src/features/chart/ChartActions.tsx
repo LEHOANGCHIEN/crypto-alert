@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../../shared/format/useFormat';
 import { useMaximized } from '../../shared/layout/maximize.store';
@@ -7,8 +7,8 @@ import { downloadCanvas, screenshotName } from './screenshot';
 const ICON = 'h-4 w-4';
 const BTN = 'flex h-7 w-7 items-center justify-center rounded-chip text-text-muted hover:bg-surface-3 hover:text-text';
 
-/** Toolbar buttons: save a PNG of the chart (`takeScreenshot`) and maximize/restore the chart panel (Esc restores). */
-export function ChartActions({ symbol, interval, screenshot }: { symbol: string; interval: string; screenshot: () => HTMLCanvasElement | null }) {
+/** Toolbar buttons: save a PNG of the chart (`takeScreenshot`), `children` (publish), maximize/restore the chart panel (Esc restores). */
+export function ChartActions({ symbol, interval, screenshot, children }: { symbol: string; interval: string; screenshot: () => HTMLCanvasElement | null; children?: ReactNode }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const maximized = useMaximized((s) => s.maximized);
@@ -38,6 +38,7 @@ export function ChartActions({ symbol, interval, screenshot }: { symbol: string;
           <circle cx="8" cy="8.7" r="2.2" />
         </svg>
       </button>
+      {children}
       <button
         type="button"
         data-testid="chart-maximize"

@@ -1,3 +1,4 @@
+import { LatestIdeas } from '../../community';
 import { LatestNews } from '../../news';
 import { useSymbolContext } from '../context';
 import { KeyStatsCard } from '../KeyStatsCard';
@@ -26,6 +27,7 @@ export function SymbolOverviewTab() {
       <TechnicalsSummary symbol={symbol} />
       <DerivativesCards symbol={symbol} />
       <SeasonalsTable symbol={symbol} extended={false} />
+      <LatestIdeas symbol={symbol} />
       <LatestNews testId="symbol-news" title={t('news.latestTitle')} limit={3} coin={symbol} to={`/symbols/${symbol}/news`} />
       <FaqSection info={info} ticker={ticker} overview={overview} description={pickDescription(profile.data, i18n.language)} />
     </div>

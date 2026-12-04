@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
 import { settingsSelect, toUserMe, userPublicSelect } from './user-select';
-import type { UpdateSettingsDto } from './dto/users.dto';
+import type { UpdateProfileDto, UpdateSettingsDto } from './dto/users.dto';
+import { isUsernameTaken } from './username';
 
 @Injectable()
 export class UsersService {
@@ -19,10 +20,17 @@ export class UsersService {
     return toUserMe(user, await this.hasPassword(id));
   }
 
-  async updateProfile(id: number, displayName: string) {
+  async updateProfile(id: number, dto: UpdateProfileDto) {
+    // Undefined fields stay as they are (Prisma skips them); only `bio` may be null.
+    if (dto.displayName === undefined && dto.username === undefined && dto.bio === undefined) throw new AppError('VALIDATION_ERROR', [{ field: 'displayName', code: 'REQUIRED' }]);
     await this.me(id);
-    const user = await this.prisma.user.update({ where: { id }, data: { displayName }, select: userPublicSelect });
-    return toUserMe(user, await this.hasPassword(id));
+    try {
+      const user = await this.prisma.user.update({ where: { id }, data: { displayName: dto.displayName, username: dto.username, bio: dto.bio }, select: userPublicSelect });
+      return toUserMe(user, await this.hasPassword(id));
+    } catch (e) {
+      if (isUsernameTaken(e)) throw new AppError('USERNAME_TAKEN');
+      throw e;
+    }
   }
 
   async updateSettings(id: number, dto: UpdateSettingsDto) {

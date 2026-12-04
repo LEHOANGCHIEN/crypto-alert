@@ -20,13 +20,13 @@ export class NewsEmbedService {
   ) {}
 
   async hasWork(): Promise<boolean> {
-    return this.ai.isEnabled() && (await this.vectors.due(1)).length > 0;
+    return this.ai.isEnabled('llm:embed') && (await this.vectors.due(1)).length > 0;
   }
 
   /** Job `ai-embed`. The budget counts texts, so a batch is never larger than what is left today. Any failure ends the run. */
   async run(): Promise<EmbedRun> {
     const result: EmbedRun = { embedded: 0, stoppedBy: null };
-    if (!this.ai.isEnabled()) return result;
+    if (!this.ai.isEnabled('llm:embed')) return result;
     const due = await this.vectors.due(EMBED_PER_RUN);
     while (due.length > 0) {
       const batch = due.splice(0, Math.min(EMBED_BATCH, await this.ai.remaining('llm:embed')));

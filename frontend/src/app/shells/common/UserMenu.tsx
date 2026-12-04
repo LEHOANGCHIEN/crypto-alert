@@ -9,7 +9,7 @@ import { usePreferenceActions } from '../../usePreferenceActions';
 /** Theme item of the avatar menu cycles Light → Dark → System (AC-UI-11, AC-THEME-02). */
 const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' };
 
-/** Avatar button + dropdown (account, settings, theme, logout). */
+/** Avatar button + dropdown (profile, own ideas, account, settings, theme, logout). */
 export function UserMenu({ variant = 'site' }: { variant?: 'site' | 'chart' }) {
   const { t } = useTranslation();
   const user = useAuth((s) => s.user);
@@ -41,7 +41,7 @@ export function UserMenu({ variant = 'site' }: { variant?: 'site' | 'chart' }) {
 
   return (
     <div ref={ref} className="relative flex items-center gap-2">
-      <span data-testid="user-display-name" className="hidden text-body text-text lg:inline">
+      <span data-testid="user-display-name" className={`hidden whitespace-nowrap text-body text-text ${variant === 'chart' ? 'lg:inline' : '@[64rem]:inline'}`}>
         {user.displayName}
       </span>
       <button
@@ -58,6 +58,17 @@ export function UserMenu({ variant = 'site' }: { variant?: 'site' | 'chart' }) {
       {open && (
         <div role="menu" className="absolute right-0 top-full z-40 mt-1 flex w-56 flex-col popover p-1">
           <span className="truncate px-3 py-2 text-meta font-medium text-text-faint">{user.displayName}</span>
+          <Link role="menuitem" to={`/u/${user.username}`} data-testid="menu-profile" onClick={() => setOpen(false)} className={itemClass}>
+            {t('menu.profile')}
+          </Link>
+          <Link role="menuitem" to="/me/ideas" data-testid="menu-ideas" onClick={() => setOpen(false)} className={itemClass}>
+            {t('menu.ideas')}
+          </Link>
+          {user.role === 'admin' && (
+            <Link role="menuitem" to="/me/moderation" data-testid="menu-moderation" onClick={() => setOpen(false)} className={itemClass}>
+              {t('menu.moderation')}
+            </Link>
+          )}
           <Link role="menuitem" to="/account" data-testid="menu-account" onClick={() => setOpen(false)} className={itemClass}>
             {t('menu.account')}
           </Link>

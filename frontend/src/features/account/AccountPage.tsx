@@ -28,7 +28,7 @@ function ProfileForm() {
     if (!form.beginSubmit()) return;
     setBusy(true);
     try {
-      await updateProfile(form.values.displayName.trim());
+      await updateProfile({ displayName: form.values.displayName.trim() });
       toast.success(t('account.profile.saved'));
     } catch (err) {
       if (!form.applyServerErrors(err instanceof ApiError ? err.details : undefined)) toast.error(errorText(t, err));
