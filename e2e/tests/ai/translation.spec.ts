@@ -20,7 +20,7 @@ test('AC-AI-02 coin description translated once', async ({ page, request }) => {
   // After the job (switched off by default, so the test gives it a budget): the stored translation with the automatic-translation label; the page itself calls nothing.
   await setAiBudget(request, 'llm:coin-translate', 60);
   await runJob(request, 'ai-coin-translate');
-  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, embed: 0 });
+  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, 'news-translate': 0, embed: 0 });
   for (let i = 0; i < 10; i++) {
     await page.reload();
     await expect(description).toContainText('[vi] Ethereum is a global, open-source platform');

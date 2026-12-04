@@ -43,11 +43,11 @@ describe('AI base (real test DB, mock LLM)', () => {
 
   it('/health sources.llm: ok → budget_exhausted → unconfigured, and the overall status stays ok', async () => {
     const llm = async () => (await http().get('/api/v1/health').expect(200)).body.data;
-    expect((await llm()).sources.llm).toEqual({ provider: 'mock', status: 'ok', callsToday: 0, dailyBudget: 1000, lastErrorCode: null, lastSuccessAt: null });
+    expect((await llm()).sources.llm).toEqual({ provider: 'mock', status: 'ok', callsToday: 0, dailyBudget: 1060, lastErrorCode: null, lastSuccessAt: null });
     await http().post('/api/v1/test/ai/budget').send({ key: 'llm:search', limit: 1 }).expect(201);
     await app.get(AiService).embed(['one query'], 'query');
     const h = await llm();
-    expect(h.sources.llm).toMatchObject({ status: 'budget_exhausted', callsToday: 1, dailyBudget: 801 });
+    expect(h.sources.llm).toMatchObject({ status: 'budget_exhausted', callsToday: 1, dailyBudget: 861 });
     expect(h.status).toBe('ok');
     await http().post('/api/v1/test/ai/enabled').send({ enabled: false }).expect(201);
     expect((await llm()).sources.llm.status).toBe('unconfigured');
@@ -56,7 +56,7 @@ describe('AI base (real test DB, mock LLM)', () => {
   it('GET /test/ai/calls shows counts and payloads; bad control bodies are refused', async () => {
     await app.get(AiService).embed(['first text', 'second text'], 'document');
     const res = await http().get('/api/v1/test/ai/calls').expect(200);
-    expect(res.body.data).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, moderate: 0, embed: 2 }, payloads: [{ task: 'embed', input: 'first text\n\nsecond text' }] });
+    expect(res.body.data).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 2 }, payloads: [{ task: 'embed', input: 'first text\n\nsecond text' }] });
     await http().post('/api/v1/test/ai/fail-next').send({ task: 'nope', count: 1 }).expect(400);
     await http().post('/api/v1/test/ai/fail-next').send({ task: 'embed', count: 0 }).expect(400);
     await http().post('/api/v1/test/ai/budget').send({ key: 'email', limit: 1 }).expect(400);

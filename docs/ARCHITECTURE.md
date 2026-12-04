@@ -372,6 +372,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `AI_BUDGET_MODERATE` | `100` | Generation requests per UTC day for the moderation of community content (7e) |
 | `AI_BUDGET_EMBED` | `500` | Article texts embedded per UTC day |
 | `AI_BUDGET_SEARCH` | `200` | Search texts embedded per UTC day |
+| `AI_BUDGET_NEWS_TRANSLATE` | `60` | Generation requests per UTC day for article translations on demand (`POST /news/:id/translate`, one request per chunk of ≤ 6,000 characters; 0 = no translate button) — v0.7.5.3 |
 | `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
 | `AI_EMBED_MIN_INTERVAL_MS` | `1000` | Minimum time between two embedding requests; tests/CI: `0` |
 | `NEWS_PROVIDER` | `rss` | `rss` \| `mock`; `mock` in tests/CI; refused when `NODE_ENV=production` |
