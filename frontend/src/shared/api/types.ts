@@ -100,7 +100,7 @@ export type WatchlistItem = { symbol: string; createdAt: string };
 
 export type AlertCondition = 'ABOVE' | 'BELOW';
 export type AlertStatus = 'ACTIVE' | 'TRIGGERED';
-export type NotificationType = 'ALERT_TRIGGERED';
+export type CommunityNotificationType = 'COMMUNITY_COMMENT' | 'COMMUNITY_REPLY' | 'COMMUNITY_LIKE' | 'COMMUNITY_FOLLOW' | 'COMMUNITY_NEW_IDEA' | 'COMMUNITY_MODERATION';
 
 export type Alert = {
   id: number;
@@ -121,13 +121,18 @@ export type AlertTriggeredPayload = {
   triggeredPrice: number;
 };
 
-export type Notification = {
-  id: number;
-  type: NotificationType;
-  payload: AlertTriggeredPayload;
-  readAt: string | null;
-  createdAt: string;
+export type CommunityPayload = {
+  actor?: Author;
+  /** Absent for COMMUNITY_FOLLOW. `title` is absent for minds, and once the idea is not public any more. */
+  target?: { type: 'idea' | 'mind'; id: number; title?: string; symbol: string; commentId?: number };
+  excerpt?: string;
+  status?: 'hidden' | 'removed';
 };
+
+type StoredNotification<T, P> = { id: number; type: T; payload: P; readAt: string | null; createdAt: string };
+export type AlertNotification = StoredNotification<'ALERT_TRIGGERED', AlertTriggeredPayload>;
+export type CommunityNotification = StoredNotification<CommunityNotificationType, CommunityPayload>;
+export type Notification = AlertNotification | CommunityNotification;
 
 export type NotificationList = { items: Notification[]; unreadCount: number };
 

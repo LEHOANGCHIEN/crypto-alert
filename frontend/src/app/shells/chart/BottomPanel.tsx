@@ -9,7 +9,7 @@ import { clampBottom, defaultBottom, maxBottom } from '../../../shared/layout/la
 import { useLayout } from '../../../shared/layout/layout.store';
 import { useSymbols, useTickers } from '../../../shared/market/queries';
 import { distancePercent, useAlerts, useDeleteAlert } from '../../../features/alerts';
-import { useMarkRead, useNotificationFormat, useNotifications } from '../../../features/notifications';
+import { notificationSymbol, useMarkRead, useNotificationFormat, useNotifications } from '../../../features/notifications';
 
 type Tab = 'active' | 'triggered' | 'notifications';
 const TABS: Tab[] = ['active', 'triggered', 'notifications'];
@@ -32,10 +32,10 @@ export function BottomPanel({ symbol, centerHeight }: { symbol: string; centerHe
 
   const alerts = useAlerts();
   const notifications = useNotifications();
-  const matches = (s: string) => !currentOnly || s === symbol;
+  const matches = (s: string | undefined) => !currentOnly || s === symbol;
   const active = (alerts.data ?? []).filter((a) => a.status === 'ACTIVE' && matches(a.symbol));
   const triggered = (alerts.data ?? []).filter((a) => a.status === 'TRIGGERED' && matches(a.symbol));
-  const notes = (notifications.data?.items ?? []).filter((n) => matches(n.payload.symbol));
+  const notes = (notifications.data?.items ?? []).filter((n) => matches(notificationSymbol(n)));
 
   const max = maxBottom(centerHeight);
   const height = clampBottom(stored.height, centerHeight);
@@ -230,7 +230,7 @@ function NotificationRows({ items }: { items: Notification[] }) {
             >
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${unread ? 'bg-accent' : 'bg-transparent'}`} />
               {unread && <span className="sr-only">{t('notifications.unread')}</span>}
-              <span className={`min-w-0 flex-1 text-body ${unread ? 'font-semibold text-text' : 'text-text-muted'}`}>{text(n.payload)}</span>
+              <span className={`min-w-0 flex-1 text-body ${unread ? 'font-semibold text-text' : 'text-text-muted'}`}>{text(n)}</span>
               <span className="shrink-0 font-mono text-row tabular-nums text-text-muted">{dateTime(Date.parse(n.createdAt))}</span>
             </button>
           </li>

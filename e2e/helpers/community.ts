@@ -54,6 +54,14 @@ export class ApiUser {
     return new ApiUser(http, person, token);
   }
 
+  /** A second session of somebody who already has an account (like another device). */
+  static async login(person: Person): Promise<ApiUser> {
+    const http = await playwrightRequest.newContext({ baseURL: BASE_URL });
+    const res = await http.post('/api/v1/auth/login', { data: { email: person.email, password: PASSWORD } });
+    expect(res.ok(), `login ${person.email}`).toBe(true);
+    return new ApiUser(http, person, ((await res.json()) as { data: { accessToken: string } }).data.accessToken);
+  }
+
   async send(method: string, path: string, body?: object | { multipart: Record<string, string | { name: string; mimeType: string; buffer: Buffer }> }): Promise<APIResponse> {
     const go = () =>
       this.http.fetch(`/api/v1${path}`, {

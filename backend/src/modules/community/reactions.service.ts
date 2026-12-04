@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SymbolRegistry } from '../market/symbol-registry';
 import { CLOCK } from '../sources/call-budget.service';
 import { CommunityLimits } from './community-limits';
+import { CommunityNotifier } from './community-notifier.service';
 import { ProfilesService } from './profiles.service';
 import { requireVisible, type PostType } from './targets';
 import type { Viewer } from './visibility';
@@ -19,20 +20,23 @@ export class ReactionsService {
     private readonly profiles: ProfilesService,
     private readonly symbols: SymbolRegistry,
     private readonly limits: CommunityLimits,
+    private readonly notifier: CommunityNotifier,
     @Inject(CLOCK) private readonly now: () => Date,
   ) {}
 
   /** The counter moves by the number of rows that were really written, so two requests at once still make one like. */
   async setLike(type: PostType, id: number, user: User, liked: boolean): Promise<{ liked: boolean; likeCount: number }> {
-    await requireVisible(this.prisma, type, id, user);
+    const post = await requireVisible(this.prisma, type, id, user);
     await this.limits.take('community-react', user.id);
     const like = { userId: user.id, ...(type === 'idea' ? { ideaId: id } : { mindId: id }) };
-    return this.prisma.$transaction(async (tx) => {
+    const [result, written] = await this.prisma.$transaction(async (tx) => {
       const changed = liked ? (await tx.like.createMany({ data: [like], skipDuplicates: true })).count : -(await tx.like.deleteMany({ where: like })).count;
       const args = { where: { id }, data: { likeCount: { increment: changed } }, select: { likeCount: true } };
       const { likeCount } = type === 'idea' ? await tx.idea.update(args) : await tx.mind.update(args);
-      return { liked, likeCount };
+      return [{ liked, likeCount }, changed > 0 ? await this.notifier.likeIn(tx, post, user.id) : []] as const;
     });
+    await this.notifier.send(written);
+    return result;
   }
 
   async setFollow(username: string, user: User, following: boolean): Promise<{ following: boolean; followers: number }> {
@@ -40,8 +44,13 @@ export class ReactionsService {
     if (followeeId === user.id) throw new AppError('CANNOT_FOLLOW_SELF');
     await this.limits.take('community-react', user.id);
     const follow = { followerId: user.id, followeeId };
-    if (following) await this.prisma.follow.createMany({ data: [follow], skipDuplicates: true });
-    else await this.prisma.follow.deleteMany({ where: follow });
+    if (following) {
+      const written = await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.follow.createMany({ data: [follow], skipDuplicates: true });
+        return count > 0 ? this.notifier.followIn(tx, followeeId, user.id) : [];
+      });
+      await this.notifier.send(written);
+    } else await this.prisma.follow.deleteMany({ where: follow });
     return { following, followers: await this.prisma.follow.count({ where: { followeeId } }) };
   }
 

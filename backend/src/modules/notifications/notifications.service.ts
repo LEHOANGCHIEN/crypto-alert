@@ -1,12 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ROOMS, SERVER_EVENTS } from '../realtime/events';
 import { RealtimeService } from '../realtime/realtime.service';
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from './channels/notification-channel.interface';
-import { notificationSelect, type NotificationRecord } from './notification.types';
+import { notificationSelect, type NewNotification, type NotificationRecord, type WrittenNotification } from './notification.types';
 
 export const DEFAULT_NOTIFICATION_LIMIT = 50;
+const SEND_AT_ONCE = 5;
 
 /** Stored notifications (API.md §3.6) and dispatch to every registered channel (ARCHITECTURE §5). */
 @Injectable()
@@ -26,6 +28,18 @@ export class NotificationsService {
         c.send(userId, notification).catch((e: unknown) => this.logger.error(`channel ${c.name} failed for notification ${notification.id}: ${(e as Error).message}`)),
       ),
     );
+  }
+
+  /** Stores community notifications, inside the transaction of what they tell about. Returns the rows really written: only those are sent. */
+  async write(tx: Prisma.TransactionClient, rows: NewNotification[]): Promise<WrittenNotification[]> {
+    if (rows.length === 0) return [];
+    const written = await tx.notification.createManyAndReturn({ data: rows, skipDuplicates: true, select: { ...notificationSelect, userId: true } });
+    return written.map(({ userId, ...notification }) => ({ userId, notification: notification as unknown as NotificationRecord }));
+  }
+
+  /** After the commit. A few people at a time: each needs a query for the unread count. */
+  async send(written: WrittenNotification[]): Promise<void> {
+    for (let i = 0; i < written.length; i += SEND_AT_ONCE) await Promise.all(written.slice(i, i + SEND_AT_ONCE).map((w) => this.dispatch(w.userId, w.notification)));
   }
 
   unreadCount(userId: number): Promise<number> {

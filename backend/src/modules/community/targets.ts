@@ -65,9 +65,21 @@ export async function addToCommentCount(tx: Db, post: { postType: PostType; post
   else await tx.mind.update(args);
 }
 
+/**
+ * Text that is not public any more also leaves the notifications of everybody but its author: the sentence stays, without title and quote.
+ */
+async function forgetText(tx: Db, type: TargetType, target: Target): Promise<void> {
+  const [about, payload] =
+    type === 'comment' ? [{ target: { commentId: target.id } }, Prisma.sql`payload - 'excerpt'`] : [{ target: { type, id: target.id } }, Prisma.sql`(payload - 'excerpt') #- '{target,title}'`];
+  await tx.$executeRaw`
+    UPDATE notifications SET payload = ${payload}
+    WHERE type <> 'ALERT_TRIGGERED' AND user_id <> ${target.authorId} AND payload @> ${JSON.stringify(about)}::jsonb`;
+}
+
 /** The only way a status changes after publishing: a comment that stops or starts being published also changes the counter of its page. */
 export async function changeStatus(tx: Db, type: TargetType, target: Target, status: Status, data: Parameters<typeof updateTarget>[3] = {}): Promise<void> {
   await updateTarget(tx, type, target.id, { ...data, status });
+  if (target.status === 'PUBLISHED' && status !== 'PUBLISHED') await forgetText(tx, type, target);
   const published = Number(status === 'PUBLISHED') - Number(target.status === 'PUBLISHED');
   if (type === 'comment' && published !== 0) await addToCommentCount(tx, target, published as 1 | -1);
 }

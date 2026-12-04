@@ -8,6 +8,7 @@ import { SymbolRegistry } from '../market/symbol-registry';
 import { CLOCK } from '../sources/call-budget.service';
 import { parseChartState, type ChartInterval, type ChartState } from './chart-state';
 import { CommunityLimits } from './community-limits';
+import { CommunityNotifier } from './community-notifier.service';
 import { before, decodeKeyset, decodePopular, encodeKeyset, encodePopular, toPage, type Page } from './cursor';
 import type { CreateIdeaDto, DirectionName, IdeasQueryDto, UpdateIdeaDto } from './dto/ideas.dto';
 import { directionName, feedWhere, PAGE_SIZE, SEARCH_LIMIT, statusName, type PostStatusName } from './feed';
@@ -42,6 +43,7 @@ export class IdeasService {
     private readonly profiles: ProfilesService,
     private readonly symbols: SymbolRegistry,
     private readonly limits: CommunityLimits,
+    private readonly notifier: CommunityNotifier,
     @Inject(CLOCK) private readonly now: () => Date,
   ) {}
 
@@ -123,6 +125,7 @@ export class IdeasService {
       }, // prettier-ignore
       select: { id: true },
     });
+    this.notifier.ideaPublished(id);
     return this.get(id, { id: userId, role: 'user' });
   }
 

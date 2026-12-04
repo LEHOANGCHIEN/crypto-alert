@@ -17,7 +17,7 @@
     "chartDesc": "Biểu đồ nến toàn màn hình với MA, RSI, MACD",
     "overviewDesc": "Giá, biến động và thống kê của một cặp",
     "alertsDesc": "Tạo và quản lý cảnh báo giá",
-    "notificationsDesc": "Các cảnh báo đã kích hoạt",
+    "notificationsDesc": "Cảnh báo đã kích hoạt và hoạt động cộng đồng",
     "markets": "Thị trường",
     "crypto": "Tổng quan crypto",
     "cryptoDesc": "Vốn hóa, tỷ lệ chiếm lĩnh, phái sinh và tâm lý thị trường",
@@ -433,7 +433,24 @@
     "triggeredPrice": "Giá kích hoạt",
     "summary_one": "Bạn có {{count}} thông báo chưa đọc",
     "summary_other": "Bạn có {{count}} thông báo chưa đọc",
-    "viewAll": "Xem tất cả thông báo"
+    "viewAll": "Xem tất cả thông báo",
+    "COMMUNITY_COMMENT": "{{actor}} đã bình luận về ý tưởng “{{title}}”",
+    "COMMUNITY_COMMENT_symbol": "{{actor}} đã bình luận về bài viết {{symbol}} của bạn",
+    "COMMUNITY_REPLY": "{{actor}} đã trả lời bình luận của bạn trong ý tưởng “{{title}}”",
+    "COMMUNITY_REPLY_symbol": "{{actor}} đã trả lời bình luận của bạn trong bài viết về {{symbol}}",
+    "COMMUNITY_LIKE": "{{actor}} đã thích ý tưởng “{{title}}”",
+    "COMMUNITY_LIKE_symbol": "{{actor}} đã thích bài viết {{symbol}} của bạn",
+    "COMMUNITY_FOLLOW": "{{actor}} đã theo dõi bạn",
+    "COMMUNITY_NEW_IDEA": "{{actor}} vừa đăng ý tưởng “{{title}}”",
+    "COMMUNITY_NEW_IDEA_symbol": "{{actor}} vừa đăng một ý tưởng về {{symbol}}",
+    "COMMUNITY_MODERATION": {
+      "hidden": "Ý tưởng “{{title}}” của bạn đang ẩn chờ kiểm duyệt",
+      "hidden_symbol": "Bài viết {{symbol}} của bạn đang ẩn chờ kiểm duyệt",
+      "hidden_comment": "Một bình luận của bạn về {{symbol}} đang ẩn chờ kiểm duyệt",
+      "removed": "Ý tưởng “{{title}}” của bạn đã bị gỡ bởi quản trị viên",
+      "removed_symbol": "Bài viết {{symbol}} của bạn đã bị gỡ bởi quản trị viên",
+      "removed_comment": "Một bình luận của bạn về {{symbol}} đã bị gỡ bởi quản trị viên"
+    }
   },
   "layout": {
     "resize": {
@@ -528,7 +545,9 @@
     },
     "emptyUnread": "Không có thông báo chưa đọc.",
     "viewChart": "Xem biểu đồ →",
-    "detail": "{{condition}} {{target}} USDT · giá lúc kích hoạt {{triggered}}"
+    "detail": "{{condition}} {{target}} USDT · giá lúc kích hoạt {{triggered}}",
+    "viewPost": "Xem bài viết →",
+    "viewProfile": "Xem hồ sơ →"
   },
   "coin": {
     "spot": "{{pair}} · Binance Spot",

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { communityPath } from './lib/community';
+import { Excerpt } from './NotificationsPanel';
 import { useMarkAllRead, useMarkRead, useNotificationFormat, useNotifications } from './useNotifications';
 
 type Filter = 'all' | 'unread';
@@ -62,7 +64,6 @@ export function NotificationsList() {
         <ul data-testid="notifications-page-list" className="overflow-hidden rounded-card border border-border bg-surface">
           {items.map((n) => {
             const unread = n.readAt === null;
-            const p = n.payload;
             return (
               <li
                 key={n.id}
@@ -82,20 +83,38 @@ export function NotificationsList() {
                     className="text-left"
                   >
                     {unread && <span className="sr-only">{t('notifications.unread')}</span>}
-                    <span data-testid="notification-text" className={`text-section ${unread ? 'font-semibold text-text' : 'text-text-muted'}`}>
-                      {text(p)}
+                    <span data-testid="notification-text" className={`break-words text-section ${unread ? 'font-semibold text-text' : 'text-text-muted'}`}>
+                      {text(n)}
                     </span>
                   </button>
-                  <span data-testid="notification-detail" className="font-mono text-body tabular-nums text-text-muted">
-                    {t('notificationsPage.detail', {
-                      condition: t(`alerts.condition.${p.condition}`),
-                      target: price(p.symbol, p.targetPrice),
-                      triggered: price(p.symbol, p.triggeredPrice),
-                    })}
-                  </span>
-                  <Link to={`/chart/${p.symbol}`} data-testid="notification-chart-link" className="w-fit text-body font-medium text-accent">
-                    {t('notificationsPage.viewChart')}
-                  </Link>
+                  {n.type === 'ALERT_TRIGGERED' ? (
+                    <>
+                      <span data-testid="notification-detail" className="font-mono text-body tabular-nums text-text-muted">
+                        {t('notificationsPage.detail', {
+                          condition: t(`alerts.condition.${n.payload.condition}`),
+                          target: price(n.payload.symbol, n.payload.targetPrice),
+                          triggered: price(n.payload.symbol, n.payload.triggeredPrice),
+                        })}
+                      </span>
+                      <Link to={`/chart/${n.payload.symbol}`} data-testid="notification-chart-link" className="w-fit text-body font-medium text-accent">
+                        {t('notificationsPage.viewChart')}
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Excerpt text={n.payload.excerpt} className="text-body" />
+                      <Link
+                        to={communityPath(n)}
+                        data-testid="notification-link"
+                        onClick={() => {
+                          if (unread) markRead.mutate(n.id);
+                        }}
+                        className="w-fit text-body font-medium text-accent"
+                      >
+                        {t(n.payload.target ? 'notificationsPage.viewPost' : 'notificationsPage.viewProfile')}
+                      </Link>
+                    </>
+                  )}
                 </div>
                 <span data-testid="notification-time" className="shrink-0 font-mono text-row tabular-nums text-text-muted">
                   {dateTime(Date.parse(n.createdAt))}

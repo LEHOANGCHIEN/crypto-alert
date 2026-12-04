@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommunityLimits } from './community-limits';
+import { CommunityNotifier } from './community-notifier.service';
 import { after, decodeKeyset, encodeKeyset, toPage, type Page } from './cursor';
 import type { CreateCommentDto } from './dto/community.dto';
 import type { PageQueryDto } from './dto/ideas.dto';
@@ -44,6 +45,7 @@ export class CommentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly limits: CommunityLimits,
+    private readonly notifier: CommunityNotifier,
   ) {}
 
   /** Top-level comments oldest first, each with all its replies. A deleted or hidden one is listed only while somebody can still read a reply. */
@@ -63,21 +65,23 @@ export class CommentsService {
 
   async create(type: PostType, id: number, viewer: NonNullable<Viewer>, dto: CreateCommentDto): Promise<Comment> {
     const post = await requireVisible(this.prisma, type, id, viewer);
-    const parentId = dto.parentId == null ? null : await this.topLevelId(type, id, dto.parentId, viewer);
+    const parent = dto.parentId == null ? null : await this.topLevel(type, id, dto.parentId, viewer);
     await this.limits.take('community-comment', viewer.id);
-    const row = await this.prisma.$transaction(async (tx) => {
-      const comment = await tx.comment.create({ data: { authorId: viewer.id, ...on(type, id), parentId, body: dto.body, contentHash: contentHash(dto) }, select: commentSelect });
+    const [row, written] = await this.prisma.$transaction(async (tx) => {
+      const comment = await tx.comment.create({ data: { authorId: viewer.id, ...on(type, id), parentId: parent?.id ?? null, body: dto.body, contentHash: contentHash(dto) }, select: commentSelect });
       await addToCommentCount(tx, post, 1);
-      return comment;
+      return [comment, await this.notifier.commentIn(tx, post, comment, viewer.id, parent?.authorId ?? null)] as const;
     });
+    await this.notifier.send(written);
     return toComment(viewer)(row);
   }
 
   /** The comment that is answered must be readable and on the same page; an answer to an answer belongs to the top-level comment. */
-  private async topLevelId(type: PostType, id: number, parentId: number, viewer: Viewer): Promise<number> {
-    const parent = await this.prisma.comment.findFirst({ where: { id: parentId, ...on(type, id) }, select: { id: true, parentId: true, authorId: true, status: true } });
+  private async topLevel(type: PostType, id: number, parentId: number, viewer: Viewer): Promise<{ id: number; authorId: number }> {
+    const select = { id: true, authorId: true, status: true } as const;
+    const parent = await this.prisma.comment.findFirst({ where: { id: parentId, ...on(type, id) }, select: { ...select, parent: { select } } });
     if (!parent || !canSee(parent, viewer)) throw new AppError('COMMENT_NOT_FOUND');
-    return parent.parentId ?? parent.id;
+    return parent.parent ?? parent;
   }
 
   async update(id: number, viewer: NonNullable<Viewer>, body: string): Promise<Comment> {
