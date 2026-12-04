@@ -35,6 +35,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     const error: { code: ErrorCode; details?: unknown } = { code };
     if (details && details.length > 0) error.details = details;
+    if (exception instanceof AppError && exception.retryAfter !== undefined) res.setHeader('Retry-After', String(exception.retryAfter));
     res.status(status).json({ success: false, error });
   }
 }

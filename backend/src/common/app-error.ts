@@ -7,6 +7,8 @@ export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly details?: FieldError[],
+    /** Seconds until the caller may try again; sent as the `Retry-After` header (RATE_LIMITED). */
+    readonly retryAfter?: number,
   ) {
     super(code);
     this.status = ERROR_HTTP_STATUS[code];
