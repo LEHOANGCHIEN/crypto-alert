@@ -59,13 +59,13 @@ export class NewsEnrichService {
   }
 
   async hasWork(): Promise<boolean> {
-    return this.ai.isEnabled() && (await this.due(1)).length > 0;
+    return this.ai.isEnabled('llm:news-enrich') && (await this.due(1)).length > 0;
   }
 
   /** Job `ai-news-enrich`. An outage or a used-up budget ends the run and costs no article an attempt. */
   async run(): Promise<EnrichRun> {
     const result: EnrichRun = { enriched: 0, failed: 0, requests: 0, stoppedBy: null };
-    if (!this.ai.isEnabled()) return result;
+    if (!this.ai.isEnabled('llm:news-enrich')) return result;
     const batches = enrichBatches(await this.due(ENRICH_PER_RUN));
     if (batches.length === 0) return result;
     const coins = coinIndex((await this.catalog.byBinanceSymbol()).values());

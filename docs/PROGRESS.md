@@ -422,7 +422,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 **Owner actions needed:** decision §12 (before the merge: `SHOW server_encoding;` = `UTF8` and a backup; after it: make the owner's account admin)
 
 - [x] Doc edits §8 + this decision (`docs: open phase 7e community`)
-- [ ] Budget-0 rule + `AI_BUDGET_COIN_TRANSLATE` default 0 (+ unit tests, AC-AI-02 adjusted as §0)
+- [x] Budget-0 rule + `AI_BUDGET_COIN_TRANSLATE` default 0 (+ unit tests, AC-AI-02 adjusted as §0)
 - [ ] Migration `phase7e_community` (+ username backfill) + `community` module skeleton, profiles API, profile section in the settings, `/u/:username`
 - [ ] Ideas: chart capture + `/ideas/new`, image validation/serving, ideas API, "Mở biểu đồ này"
 - [ ] Minds, comments, likes, follows, votes APIs

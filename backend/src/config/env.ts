@@ -40,7 +40,8 @@ export const envSchema = z
     GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
     GEMINI_EMBED_MODEL: z.string().min(1).default('gemini-embedding-001'),
     AI_BUDGET_NEWS_ENRICH: z.coerce.number().int().min(0).default(200),
-    AI_BUDGET_COIN_TRANSLATE: z.coerce.number().int().min(0).default(60),
+    AI_BUDGET_COIN_TRANSLATE: z.coerce.number().int().min(0).default(0), // 0 = this task is switched off
+    AI_BUDGET_MODERATE: z.coerce.number().int().min(0).default(100),
     AI_BUDGET_EMBED: z.coerce.number().int().min(0).default(500),
     AI_BUDGET_SEARCH: z.coerce.number().int().min(0).default(200),
     AI_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(4500),

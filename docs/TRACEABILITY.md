@@ -160,7 +160,7 @@
 | AC-NEWS-05 | 7d | news/placements.spec.ts | AC-NEWS-05 news on the symbol page, home and menus | passing | sections hidden without articles; overview 3, tab paging, home 6, menu + drawer hrefs. Unit: menuItems.test.tsx |
 | AC-NEWS-06 | 7d | news/fulltext.spec.ts | AC-NEWS-06 article full text is fetched once, sanitized and shown | passing | text from the feed, from a page, refused page = fallback; hostile HTML; noindex; second run = 0 page requests, 0 LLM calls. Jest: article-html, article-extract, web-article (internal addresses), news-enrich; integration: news-content.int-spec.ts |
 | AC-AI-01 | 7d | ai/ai.spec.ts | AC-AI-01 every AI output is produced once | passing | 10 requests + 48 texts; 10 page views = 0 calls; one changed summary = 1 request + 1 text for that article only |
-| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent |
+| AC-AI-02 | 7d | ai/translation.spec.ts | AC-AI-02 coin description translated once | passing | one call per English text; CoinGecko text never sent · **7e:** the test sets the budget of the task (its default 0 switches it off) |
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | passing | AI off, 3 unusable answers → given up (4th run sends nothing), budget 1 → 5 articles + `budget_exhausted` |
 | AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | passing | 4 bad answer modes; after a logged-in session every payload is exactly public text (feed, coin description) or the search text alone |
 | AC-COMM-01 | 7e | community/profiles.spec.ts | AC-COMM-01 usernames, public profile and profile settings | pending | |

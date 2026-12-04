@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 
-export type AiTask = 'news-enrich' | 'coin-translate' | 'embed';
+export type AiTask = 'news-enrich' | 'coin-translate' | 'moderate' | 'embed';
 export type AiCalls = { counts: Record<AiTask, number>; payloads: { task: AiTask; input: string }[] };
 
 async function post(request: APIRequestContext, path: string, data: object): Promise<void> {
@@ -18,5 +18,5 @@ export async function aiCalls(request: APIRequestContext): Promise<AiCalls> {
 export const setAiEnabled = (request: APIRequestContext, enabled: boolean) => post(request, 'ai/enabled', { enabled });
 export const failNextAi = (request: APIRequestContext, task: AiTask, count: number, mode?: 'invalid-json' | 'error' | 'rate-limit' | 'unknown-coin' | 'too-long' | 'html') =>
   post(request, 'ai/fail-next', { task, count, ...(mode ? { mode } : {}) });
-export const setAiBudget = (request: APIRequestContext, key: 'llm:news-enrich' | 'llm:coin-translate' | 'llm:embed' | 'llm:search', limit: number) => post(request, 'ai/budget', { key, limit });
+export const setAiBudget = (request: APIRequestContext, key: 'llm:news-enrich' | 'llm:coin-translate' | 'llm:moderate' | 'llm:embed' | 'llm:search', limit: number) => post(request, 'ai/budget', { key, limit });
 export const setProfileDescription = (request: APIRequestContext, coingeckoId: string, description: string | null) => post(request, 'catalog/profile-description', { coingeckoId, description });

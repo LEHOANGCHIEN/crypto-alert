@@ -44,6 +44,16 @@ function enrich(a: Article, mode: MockFailMode | null): Record<string, unknown> 
   };
 }
 
+/** `[[block]]` → block/spam, `[[review]]` → review/other, else allow; any failure mode gives an unusable verdict. */
+function moderate(item: { id: number; text: string }, mode: MockFailMode | null): Record<string, unknown> {
+  if (mode !== null) return { id: item.id, verdict: 'maybe', categories: [] };
+  if (item.text.includes('[[block]]')) return { id: item.id, verdict: 'block', categories: ['spam'] };
+  if (item.text.includes('[[review]]')) return { id: item.id, verdict: 'review', categories: ['other'] };
+  return { id: item.id, verdict: 'allow', categories: [] };
+}
+
+const noCalls = (): Record<MockCallKind, number> => ({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, embed: 0 });
+
 /** FNV-1a: a fixed position in the 768 dimensions for every word. */
 function slot(word: string): number {
   let h = 0x811c9dc5;
@@ -67,7 +77,7 @@ export function mockEmbedding(text: string): number[] {
 export class MockLlmProvider implements LlmProvider {
   readonly name = 'mock' as const;
   private enabled = true;
-  private counts: Record<MockCallKind, number> = { 'news-enrich': 0, 'coin-translate': 0, embed: 0 };
+  private counts = noCalls();
   private sent: { task: MockCallKind; input: string }[] = [];
   private failures = new Map<MockCallKind, { left: number; mode: MockFailMode }>();
 
@@ -80,9 +90,18 @@ export class MockLlmProvider implements LlmProvider {
     const mode = this.nextFailure(req.task);
     this.throwIfOutage(mode);
     if (mode === 'invalid-json') return parseLlmJson<T>('{"items": [');
-    const input: unknown = JSON.parse(req.input);
-    const answer = req.task === 'news-enrich' ? { items: (input as Article[]).map((a) => enrich(a, mode)) } : this.translate(input as { text: string }, mode);
-    return parseLlmJson<T>(JSON.stringify(answer));
+    return parseLlmJson<T>(JSON.stringify(this.answer(req.task, JSON.parse(req.input), mode)));
+  }
+
+  private answer(task: AiTask, input: unknown, mode: MockFailMode | null): unknown {
+    switch (task) {
+      case 'news-enrich':
+        return { items: (input as Article[]).map((a) => enrich(a, mode)) };
+      case 'moderate':
+        return { items: (input as { id: number; text: string }[]).map((i) => moderate(i, mode)) };
+      case 'coin-translate':
+        return this.translate(input as { text: string }, mode);
+    }
   }
 
   async embed(texts: string[], _kind: EmbedKind): Promise<number[][]> {
@@ -109,7 +128,7 @@ export class MockLlmProvider implements LlmProvider {
   /** `POST /test/reset`: on, nothing recorded, no queued failure. */
   reset(): void {
     this.enabled = true;
-    this.counts = { 'news-enrich': 0, 'coin-translate': 0, embed: 0 };
+    this.counts = noCalls();
     this.sent = [];
     this.failures.clear();
   }

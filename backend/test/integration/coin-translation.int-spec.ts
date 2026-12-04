@@ -22,6 +22,7 @@ describe('coin description translation (real test DB, mock LLM)', () => {
   });
   beforeEach(async () => {
     await post('reset');
+    await post('ai/budget', { key: 'llm:coin-translate', limit: 60 }); // the default 0 switches the task off
   });
   afterAll(async () => {
     await app.close();
@@ -77,7 +78,7 @@ describe('coin description translation (real test DB, mock LLM)', () => {
     expect((await row())!.text).not.toMatch(/[<>]/);
   });
 
-  it('AI off or budget used up: nothing is called or stored', async () => {
+  it('AI off or budget 0: nothing is called or stored and there is no work', async () => {
     await post('ai/enabled', { enabled: false });
     await translate();
     expect(await app.get(CoinTranslationService).hasWork()).toBe(false);
@@ -86,6 +87,7 @@ describe('coin description translation (real test DB, mock LLM)', () => {
     await translate();
     expect((await calls()).counts['coin-translate']).toBe(0);
     expect(await row()).toBeNull();
-    expect(await app.get(CoinTranslationService).hasWork()).toBe(true);
+    expect(await app.get(CoinTranslationService).hasWork()).toBe(false);
+    expect((await http().get('/api/v1/health').expect(200)).body.data.sources.llm.status).toBe('ok');
   });
 });

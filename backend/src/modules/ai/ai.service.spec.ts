@@ -10,7 +10,7 @@ import type { GenerateRequest, LlmProvider } from './llm-provider.interface';
 import { MockLlmProvider } from './mock-llm.provider';
 
 const config = (over: Record<string, string> = {}) => {
-  const env = validateEnv({ DATABASE_URL: 'postgresql://x', JWT_ACCESS_SECRET: 'a'.repeat(32), AI_MIN_INTERVAL_MS: '0', AI_EMBED_MIN_INTERVAL_MS: '0', ...over });
+  const env = validateEnv({ DATABASE_URL: 'postgresql://x', JWT_ACCESS_SECRET: 'a'.repeat(32), AI_MIN_INTERVAL_MS: '0', AI_EMBED_MIN_INTERVAL_MS: '0', AI_BUDGET_COIN_TRANSLATE: '60', ...over });
   return { get: (k: keyof typeof env) => env[k] } as never;
 };
 const memoryCounters = () => {
@@ -43,7 +43,7 @@ describe('AiService', () => {
     await expect(ai.embed(['one', 'two', 'three'], 'document')).resolves.toHaveLength(3);
     await ai.embed(['query'], 'query');
     expect(Object.fromEntries(counters.rows)).toEqual({ 'llm:coin-translate': 1, 'llm:embed': 3, 'llm:search': 1 });
-    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 960, lastErrorCode: null });
+    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 1060, lastErrorCode: null });
     expect((await ai.status()).lastSuccessAt).not.toBeNull();
   });
 
@@ -57,8 +57,27 @@ describe('AiService', () => {
     expect((await ai.status()).status).toBe('ok');
     await ai.generate(REQ, SHAPE);
     await expect(ai.generate(REQ, SHAPE)).rejects.toMatchObject({ code: 'BUDGET_EXHAUSTED' });
-    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, embed: 3 });
+    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, embed: 3 });
     expect((await ai.status()).status).toBe('budget_exhausted');
+  });
+
+  it('a budget of 0 switches only its own task off: nothing is called or counted and the status stays ok', async () => {
+    const mock = new MockLlmProvider();
+    const { ai, counters } = setup(mock, { AI_BUDGET_COIN_TRANSLATE: '0', AI_BUDGET_SEARCH: '0' });
+    expect(ai.isEnabled()).toBe(true);
+    expect(ai.isEnabled('llm:coin-translate')).toBe(false);
+    expect(ai.isEnabled('llm:moderate')).toBe(true);
+    await expect(ai.generate(REQ, SHAPE)).rejects.toMatchObject({ code: 'AI_OFF' });
+    await expect(ai.embed(['x'], 'query')).rejects.toMatchObject({ code: 'AI_OFF' });
+    expect(counters.rows.size).toBe(0);
+    expect(mock.calls().payloads).toEqual([]);
+    expect((await ai.status()).status).toBe('ok');
+    ai.overrideBudget('llm:coin-translate', 1);
+    expect(ai.isEnabled('llm:coin-translate')).toBe(true);
+    await ai.generate(REQ, SHAPE);
+    expect((await ai.status()).status).toBe('budget_exhausted');
+    ai.reset();
+    expect(ai.isEnabled('llm:coin-translate')).toBe(false);
   });
 
   it('off: nothing is counted or called', async () => {

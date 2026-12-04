@@ -11,7 +11,7 @@ describe('MockLlmProvider', () => {
     const m = new MockLlmProvider();
     await expect(m.generateJson(enrich([ARTICLE]))).resolves.toEqual({ items: [card] });
     await expect(m.generateJson(enrich([ARTICLE]))).resolves.toEqual({ items: [card] });
-    expect(m.calls().counts).toEqual({ 'news-enrich': 2, 'coin-translate': 0, embed: 0 });
+    expect(m.calls().counts).toEqual({ 'news-enrich': 2, 'coin-translate': 0, moderate: 0, embed: 0 });
   });
 
   it('an article with its text gets a longer summary and key points', async () => {
@@ -46,7 +46,7 @@ describe('MockLlmProvider', () => {
     m.setEnabled(false);
     m.reset();
     expect(m.isEnabled()).toBe(true);
-    expect(m.calls()).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, embed: 0 }, payloads: [] });
+    expect(m.calls()).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, moderate: 0, embed: 0 }, payloads: [] });
   });
 
   it('the unsafe modes answer with an unknown coin, an over-long summary and HTML', async () => {
