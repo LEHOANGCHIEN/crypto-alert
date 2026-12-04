@@ -8,23 +8,21 @@ import { useAuth } from '../../shared/auth/auth.store';
 import { useIdeaDraft, type IdeaDraft } from '../../shared/community/idea-draft.store';
 import { COMMUNITY } from '../../shared/community/queries';
 import { errorText } from '../../shared/i18n/errorText';
-import { useLastSymbol } from '../../shared/nav/lastSymbol';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { toast } from '../../shared/ui/toast';
 import { useForm } from '../../shared/ui/useForm';
 import { IdeaFields, validateIdea, type IdeaValues } from './IdeaFields';
-import { Message } from './PageState';
+import { IdeaStepOne } from './IdeaStepOne';
 import { SymbolChip } from './SymbolChip';
 import { VerifyNotice } from './VerifyNotice';
 
-/** `/ideas/new` (AC-COMM-02): the chart that was captured on Supercharts plus a title, a direction and a text. */
+/** `/ideas/new` (AC-COMM-02): without a captured chart step 1 (coin + timeframe); with one the form: title, direction, text. */
 export function NewIdeaPage() {
   const { t } = useTranslation();
   // The draft as it was when the page opened: it is discarded at the moment of publishing, while this page is still on screen.
   const [draft] = useState(() => useIdeaDraft.getState().draft);
-  const symbol = useLastSymbol((s) => s.symbol);
   return (
     <div data-testid="page-idea-new" className="mx-auto w-full max-w-4xl px-0 sm:px-4">
       <Breadcrumb items={[{ label: t('community.ideas.title'), to: '/ideas' }, { label: t('community.ideas.newTitle') }]} />
@@ -32,12 +30,7 @@ export function NewIdeaPage() {
       {draft ? (
         <NewIdeaForm draft={draft} />
       ) : (
-        <Message testId="idea-from-chart" text={t('community.ideas.fromChart')}>
-          <p className="max-w-md text-body text-text-muted">{t('community.ideas.fromChartHint')}</p>
-          <Link to={`/chart/${symbol}`} data-testid="idea-go-chart" className="rounded-button bg-accent px-4 py-2 text-body font-medium text-bg">
-            {t('community.ideas.goChart')}
-          </Link>
-        </Message>
+        <IdeaStepOne />
       )}
     </div>
   );

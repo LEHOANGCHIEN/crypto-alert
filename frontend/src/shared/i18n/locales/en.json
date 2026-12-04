@@ -47,7 +47,9 @@
     "minds": "Minds",
     "mindsDesc": "Short posts about a coin",
     "rules": "Community rules",
-    "rulesDesc": "What is allowed and how content is moderated"
+    "rulesDesc": "What is allowed and how content is moderated",
+    "publishIdea": "Publish idea",
+    "publishIdeaDesc": "Capture a chart and share your view"
   },
   "language": {
     "label": "Language",
@@ -351,7 +353,10 @@
     "publish": {
       "button": "Publish idea",
       "failed": "The chart could not be captured, please try again.",
-      "tooLarge": "The chart image is larger than 1 MB. Make the window smaller and try again."
+      "tooLarge": "The chart image is larger than 1 MB. Make the window smaller and try again.",
+      "barText": "Step 2/2 · Adjust the timeframe, indicators and visible range as you like, then press",
+      "capture": "Capture chart and continue",
+      "cancel": "Cancel"
     },
     "idea": {
       "viewing": "Viewing the chart of the idea",
@@ -1276,9 +1281,6 @@
       "imageAlt": "Chart of the idea: {{title}}",
       "openChart": "Open this chart",
       "newTitle": "Publish an idea",
-      "fromChart": "Ideas are published from Supercharts",
-      "fromChartHint": "Open a chart, choose the timeframe and indicators, then click “Publish idea”.",
-      "goChart": "Open Supercharts",
       "titlePlaceholder": "For example: BTC is consolidating below resistance",
       "bodyLabel": "Text (optional)",
       "bodyPlaceholder": "Your view: context, important price levels, when it would be wrong…",
@@ -1292,7 +1294,12 @@
       "latest": "Latest ideas",
       "viewAll": "View all",
       "editTitle": "Edit idea",
-      "homeTitle": "Community ideas"
+      "homeTitle": "Community ideas",
+      "publish": "Publish idea",
+      "step": "Step {{n}}/2",
+      "stepIntro": "An idea always comes with a chart. Choose a coin and a timeframe, set the chart up the way you want, then capture it.",
+      "interval": "Timeframe",
+      "openCapture": "Open the chart to capture"
     },
     "like": {
       "add": "Like",

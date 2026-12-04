@@ -6,6 +6,7 @@ import { IdeaGrid } from './IdeaGrid';
 import { MindComposer } from './MindComposer';
 import { MindList } from './MindList';
 import { Message } from './PageState';
+import { PublishIdeaLink } from './PublishIdeaLink';
 
 /** Tab "Community" of a pair: its ideas and its minds (`?view=minds`). */
 export function SymbolCommunity({ symbol }: { symbol: string }) {
@@ -22,7 +23,17 @@ export function SymbolCommunity({ symbol }: { symbol: string }) {
         ))}
       </div>
       {view === 'ideas' ? (
-        <IdeaGrid query={{ symbol }} empty={<Message testId="ideas-empty" text={t('community.ideas.empty')} />} />
+        <>
+          <PublishIdeaLink symbol={symbol} className="self-start" />
+          <IdeaGrid
+            query={{ symbol }}
+            empty={
+              <Message testId="ideas-empty" text={t('community.ideas.empty')}>
+                <PublishIdeaLink symbol={symbol} testId="ideas-empty-publish" />
+              </Message>
+            }
+          />
+        </>
       ) : (
         <>
           <MindComposer key={symbol} symbol={symbol} />
