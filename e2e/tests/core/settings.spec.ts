@@ -162,6 +162,13 @@ test('AC-SET-02 font size scales the text and never overflows', async ({ page })
       for (const path of ['/', '/markets/crypto', '/settings']) {
         await page.goto(path);
         await expectNoSiteOverflow(page, `${size} ${path} ${vp.width}`);
+        // The language toggle is never hidden and its flag never shrinks below 20 × 14 px.
+        const flag = page.getByTestId('lang-toggle').locator('[data-testid^="flag-"]');
+        await expect(flag).toBeVisible();
+        const box = (await flag.boundingBox())!;
+        expect(box.width, `${size} ${path} ${vp.width} flag`).toBeGreaterThanOrEqual(20);
+        expect(box.height, `${size} ${path} ${vp.width} flag`).toBeGreaterThanOrEqual(14);
+        expect(box.x + box.width, `${size} ${path} ${vp.width} flag`).toBeLessThanOrEqual(vp.width);
       }
     }
     await page.setViewportSize({ width: 1440, height: 900 });

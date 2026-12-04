@@ -33,7 +33,7 @@ export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
         aria-label={t('language.toggle')}
         title={t('language.toggle')}
         onClick={() => changeLocale(next)}
-        className={`${sizeClass} flex shrink-0 items-center justify-center rounded-button px-1 hover:bg-surface-2 sm:px-2 lg:px-3`}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button bg-surface-2 text-text hover:bg-surface-3"
       >
         <LanguageFlag locale={current} />
       </button>

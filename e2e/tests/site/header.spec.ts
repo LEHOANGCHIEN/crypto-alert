@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { resetApp } from '../../helpers/reset';
 import { expectPopoverMotion } from '../../helpers/nav';
 import { loginViaUi } from '../../helpers/auth';
-import { expectLangToggle } from '../../helpers/lang';
+import { expectLangToggle, expectToggleLikeBell } from '../../helpers/lang';
 
 test.beforeEach(async ({ request }) => resetApp(request));
 
@@ -89,6 +89,7 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
 
   // Logged in: the avatar menu has Settings and a Theme item (Light → Dark → System); no Settings icon button, no theme toggle.
   await loginViaUi(page);
+  await expectToggleLikeBell(page);
   await expect(page.getByTestId('nav-settings')).toHaveCount(0);
   await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
   await page.getByTestId('user-menu').click();

@@ -28,7 +28,7 @@ export function IdeaStepOne() {
       <p data-testid="idea-step" className="text-meta font-semibold uppercase tracking-wide text-text-muted">
         {t('community.ideas.step', { n: 1 })}
       </p>
-      <p className="max-w-prose text-body text-text">{t('community.ideas.stepIntro')}</p>
+      <p data-testid="idea-step-intro" className="max-w-prose text-pretty text-body text-text">{t('community.ideas.stepIntro')}</p>
       <div className="flex flex-col gap-1">
         <span className="text-meta font-medium text-text-muted">{t('community.feed.coin')}</span>
         <div>
