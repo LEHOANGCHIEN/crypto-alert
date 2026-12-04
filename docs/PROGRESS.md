@@ -436,6 +436,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 
 **Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §11
 **Log:**
+- 2026-12-04 · Opus 5.5 + High · Phase 7e IN PROGRESS: items up to "Home section…" done and pushed (last code commit a4c68f6); next = Notifications, then reports + admin queue, `ai-moderate`, local seed, full regression. 161/167 ACs passing. Design gate approved with 4 changes, all applied (7e568b2); affected screenshots re-taken as `*-v2.png` in `~/Projects/crypto-alert-pending/community-preview/`. Both local databases checked: server_encoding UTF8 (needed by the username backfill); Railway must be checked before the merge. Tests run for this item: lint, typecheck, 262 Vitest, integration `community` + `news`, Playwright `site`, `core`, `community`, `markets/overview` (67 passed); the full `npm run check` was not run. CI of a4c68f6 was still pending when this line was written. Assertions old → new in this item: AC-UI-09/AC-UI-11 + Community menu (3 items), AC-SITE-01 + 6 idea cards, AC-UI-03 + 2 footer links, `menuItems.test` 13 → 16 hrefs. Not asked for: the site header uses narrower paddings and hides the display name when it is narrow, because the fourth menu made it overflow at 1024 px. Open: the avatar menu has no "Kiểm duyệt" entry yet (comes with `/me/moderation`).
 
 ---
 
