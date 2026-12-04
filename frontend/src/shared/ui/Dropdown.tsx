@@ -7,7 +7,7 @@ export type DropdownItem = { id: string; label: string; to?: string; selected?: 
  * Button + menu (links or actions): Esc closes and returns focus, arrow keys move, outside click closes.
  * `children` is the button content (the current value); the chevron is added here.
  */
-export function Dropdown({ testId, label, items, children, className = '', align = 'left' }: { testId: string; label: string; items: DropdownItem[]; children: ReactNode; className?: string; align?: 'left' | 'right' }) {
+export function Dropdown({ testId, label, items, children, className = '', align = 'left', chevron = true }: { testId: string; label: string; items: DropdownItem[]; children: ReactNode; className?: string; align?: 'left' | 'right'; chevron?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,9 +47,11 @@ export function Dropdown({ testId, label, items, children, className = '', align
         className="flex items-center gap-2 rounded-button text-left hover:text-accent"
       >
         {children}
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        {chevron && (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        )}
       </button>
       {open && (
         <div role="menu" data-testid={`${testId}-menu`} className={`absolute top-full z-30 mt-2 min-w-48 popover p-1 ${align === 'right' ? 'right-0' : 'left-0'}`}>

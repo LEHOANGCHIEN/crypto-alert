@@ -1,4 +1,4 @@
-import { expect, request as playwrightRequest, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
+import { expect, request as playwrightRequest, type APIRequestContext, type APIResponse, type Browser, type Locator, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { pngImage } from '../../backend/test/helpers/images';
 
@@ -105,3 +105,22 @@ export function ideaForm({ title, body = IDEA_BODY, symbol = 'BTCUSDT', directio
 }
 /** Publishes through the API (5 per hour and person, like everybody). */
 export const publishIdea = (user: ApiUser, input: IdeaInput) => user.ok<{ id: number; title: string }>('POST', '/ideas', ideaForm(input));
+
+/** A page with a session of its own (another visitor). Close its context at the end. */
+export async function newVisitor(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ baseURL: BASE_URL, reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+  return context.newPage();
+}
+
+/** Opens the "⋯" menu of an item and picks an entry. */
+export async function pickMenu(page: Page, item: string, entry: string): Promise<void> {
+  await page.getByTestId(`menu-${item}`).click();
+  await page.getByTestId(`menu-${item}-item-${entry}`).click();
+}
+
+/** The comment (or reply) with this text. */
+export const commentOf = (scope: Page | Locator, text: string): Locator => {
+  const page = 'page' in scope ? scope.page() : scope; // the locator inside `has` is looked up below each comment, not below `scope`
+  return scope.locator('[data-testid^="comment-"][data-status]').filter({ has: page.locator('[data-testid="comment-body"]', { hasText: text }) });
+};
+export const idOf = async (item: Locator): Promise<number> => Number((await item.getAttribute('data-testid'))!.split('-').at(-1));

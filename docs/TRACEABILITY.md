@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 167 ACs · passing 156 · failing 0 · pending 11 (Phase 7e: AC-COMM-04, AC-COMM-05, AC-COMM-06, AC-COMM-07, AC-COMM-08, AC-COMM-09, AC-COMM-10, AC-COMM-11, AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 167 ACs · passing 160 · failing 0 · pending 7 (Phase 7e: AC-COMM-04, AC-COMM-09, AC-COMM-10, AC-COMM-11, AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -167,10 +167,10 @@
 | AC-COMM-02 | 7e | community/ideas.spec.ts | AC-COMM-02 publish an idea from the chart | passing | image sniffing (PNG, VP8, VP8L, VP8X, SVG, truncated): `image-info.spec.ts`; chart state: `chart-state.spec.ts`; permissions, cursors, limits: `ideas.int-spec.ts` |
 | AC-COMM-03 | 7e | community/open-chart.spec.ts | AC-COMM-03 open the chart of an idea without touching own settings | passing | view-only settings: `idea-view.test.ts` |
 | AC-COMM-04 | 7e | community/feed.spec.ts | AC-COMM-04 ideas feed, tabs, filter and sections | pending | |
-| AC-COMM-05 | 7e | community/comments.spec.ts | AC-COMM-05 comments with one reply level | pending | |
-| AC-COMM-06 | 7e | community/reactions.spec.ts | AC-COMM-06 likes and follows | pending | |
-| AC-COMM-07 | 7e | community/minds.spec.ts | AC-COMM-07 minds and plain user text | pending | |
-| AC-COMM-08 | 7e | community/votes.spec.ts | AC-COMM-08 daily bull and bear votes | pending | |
+| AC-COMM-05 | 7e | community/comments.spec.ts | AC-COMM-05 comments with one reply level | passing | counters, one reply level, hidden and deleted comments, permissions: `community.int-spec.ts` |
+| AC-COMM-06 | 7e | community/reactions.spec.ts | AC-COMM-06 likes and follows | passing | likes sent at the same moment, lists of people, limits: `community.int-spec.ts` |
+| AC-COMM-07 | 7e | community/minds.spec.ts | AC-COMM-07 minds and plain user text | passing | link splitter: `links.test.ts`; text cleaning: `text.spec.ts` |
+| AC-COMM-08 | 7e | community/votes.spec.ts | AC-COMM-08 daily bull and bear votes | passing | a new UTC day starts empty (injected clock): `community.int-spec.ts` |
 | AC-COMM-09 | 7e | community/notifications.spec.ts | AC-COMM-09 community notifications | pending | |
 | AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | pending | |
 | AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | pending | |

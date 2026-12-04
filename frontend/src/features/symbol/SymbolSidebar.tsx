@@ -6,6 +6,7 @@ import { priceDirection } from '../../shared/format';
 import { useFormat } from '../../shared/format/useFormat';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { Card } from '../../shared/ui/Card';
+import { VoteCard } from '../community';
 import { useWatchlist, useWatchlistMutations } from '../watchlist';
 
 const DIRECTION_CLASS = { up: 'text-up', down: 'text-down', flat: 'text-text-muted' } as const;
@@ -112,6 +113,7 @@ export function SymbolSidebar({ symbol, overview }: { symbol: string; overview: 
   return (
     <aside data-testid="symbol-sidebar" className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
       <WatchlistMini symbol={symbol} />
+      <VoteCard symbol={symbol} coin={symbol.replace(/USDT$/, '')} />
       <VolumeVsAverage overview={overview} />
     </aside>
   );

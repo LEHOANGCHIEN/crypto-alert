@@ -952,7 +952,8 @@
       "seasonals": "Seasonals",
       "pairs": "Pairs",
       "derivatives": "Derivatives",
-      "news": "News"
+      "news": "News",
+      "community": "Community"
     },
     "chartMode": {
       "label": "Chart type",
@@ -1245,7 +1246,86 @@
       "bodyPlaceholder": "Your view: context, important price levels, when it would be wrong…",
       "rules": "Ideas are public. Please follow the <1>community rules</1>.",
       "submit": "Publish",
-      "published": "Idea published."
+      "published": "Idea published.",
+      "subtitle": "Market views with charts from the community",
+      "empty": "No ideas yet.",
+      "emptyFiltered": "No ideas match the filter.",
+      "emptyFollowing": "The people you follow have not published an idea yet.",
+      "latest": "Latest ideas",
+      "viewAll": "View all",
+      "editTitle": "Edit idea"
+    },
+    "like": {
+      "add": "Like",
+      "remove": "Remove like"
+    },
+    "follow": {
+      "add": "Follow",
+      "active": "Following",
+      "remove": "Unfollow {{name}}"
+    },
+    "menu": {
+      "label": "More options",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Changes saved.",
+    "deleted": "Deleted.",
+    "confirm": {
+      "idea": "Delete this idea? Its chart image and comments will no longer be shown.",
+      "mind": "Delete this post? Its comments will no longer be shown.",
+      "comment": "Delete this comment?"
+    },
+    "feed": {
+      "label": "Sort by",
+      "latest": "Latest",
+      "popular": "Popular",
+      "following": "Following",
+      "coin": "Coin",
+      "coinSearch": "Search coin",
+      "coinEmpty": "No coin found",
+      "clear": "Clear filter"
+    },
+    "minds": {
+      "title": "Minds",
+      "subtitle": "Short thoughts about each coin",
+      "single": "Post",
+      "empty": "No minds yet.",
+      "emptyFiltered": "No minds match the filter.",
+      "emptyFollowing": "The people you follow have not posted a mind yet.",
+      "placeholder": "What do you think about the market?",
+      "field": "Text of the mind",
+      "coinRequired": "Choose a coin.",
+      "submit": "Post",
+      "published": "Posted.",
+      "login": "Log in to share your thoughts."
+    },
+    "comments": {
+      "title": "Comments",
+      "count": "Comments ({{count}})",
+      "placeholder": "Write a comment…",
+      "field": "Comment",
+      "submit": "Send",
+      "reply": "Reply",
+      "replyTo": "Reply to {{name}}",
+      "login": "Log in to comment",
+      "empty": "No comments yet.",
+      "deleted": "This comment was deleted",
+      "unavailable": "This comment is no longer shown"
+    },
+    "symbol": {
+      "tabsLabel": "Community content"
+    },
+    "votes": {
+      "title": "Community sentiment",
+      "question": "How do you feel about {{coin}} today?",
+      "bull": "Bullish",
+      "bear": "Bearish",
+      "empty": "No votes today yet",
+      "login": "Log in to vote",
+      "split": "Bullish {{bull}}, bearish {{bear}}"
     }
   }
 }

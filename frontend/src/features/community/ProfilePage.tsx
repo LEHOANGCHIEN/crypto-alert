@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { NotFoundPage } from '../../app/pages/NotFoundPage';
 import { ApiError } from '../../shared/api/http';
 import type { PublicProfile } from '../../shared/api/types';
 import { useAuth } from '../../shared/auth/auth.store';
 import { formatMonth } from '../../shared/format';
 import { useFormat } from '../../shared/format/useFormat';
+import { FollowButton } from './FollowButton';
+import { IdeaGrid } from './IdeaGrid';
+import { MindList } from './MindList';
 import { LoadError, Message } from './PageState';
+import { PeopleList } from './PeopleList';
 import { useProfile } from './queries';
 import { UserAvatar } from './UserAvatar';
 
@@ -62,6 +66,9 @@ function Profile({ profile }: { profile: PublicProfile }) {
             ))}
           </dl>
         </div>
+        <div className="shrink-0 empty:hidden">
+          <FollowButton username={profile.username} />
+        </div>
         {mine && (
           <Link to="/settings#profile" data-testid="profile-edit" className="self-start whitespace-nowrap rounded-button border border-border bg-surface-2 px-4 py-2 text-body font-medium text-text hover:bg-surface-3">
             {t('community.profile.edit')}
@@ -89,19 +96,21 @@ function Profile({ profile }: { profile: PublicProfile }) {
   );
 }
 
+const useProfileContext = (): PublicProfile => useOutletContext<PublicProfile>();
+
 export function ProfileIdeas() {
   const { t } = useTranslation();
-  return <Message testId="profile-empty" text={t('community.profile.emptyIdeas')} />;
+  return <IdeaGrid query={{ author: useProfileContext().username }} empty={<Message testId="profile-empty" text={t('community.profile.emptyIdeas')} />} />;
 }
 export function ProfileMinds() {
   const { t } = useTranslation();
-  return <Message testId="profile-empty" text={t('community.profile.emptyMinds')} />;
+  return <MindList query={{ author: useProfileContext().username }} empty={<Message testId="profile-empty" text={t('community.profile.emptyMinds')} />} />;
 }
 export function ProfileFollowers() {
   const { t } = useTranslation();
-  return <Message testId="profile-empty" text={t('community.profile.emptyFollowers')} />;
+  return <PeopleList side="followers" username={useProfileContext().username} empty={t('community.profile.emptyFollowers')} />;
 }
 export function ProfileFollowing() {
   const { t } = useTranslation();
-  return <Message testId="profile-empty" text={t('community.profile.emptyFollowing')} />;
+  return <PeopleList side="following" username={useProfileContext().username} empty={t('community.profile.emptyFollowing')} />;
 }

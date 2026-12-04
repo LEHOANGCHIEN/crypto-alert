@@ -19,9 +19,9 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { MarketsCryptoPage } from './pages/MarketsCryptoPage';
 import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
-import { SymbolDerivativesTab, SymbolNewsTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
+import { SymbolCommunityTab, SymbolDerivativesTab, SymbolNewsTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
 import { NewsArticlePage, NewsPage } from '../features/news';
-import { IdeaPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
+import { IdeaPage, IdeasPage, MindPage, MindsPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -76,7 +76,10 @@ export const router = createBrowserRouter([
           { path: '/settings', element: <SettingsPage /> },
           { path: '/me/settings', element: <MoveTo path="/settings" /> },
           { path: '/me/notifications', element: <MoveTo path="/notifications" /> },
+          { path: '/ideas', element: <IdeasPage /> },
           { path: '/ideas/:id', element: <IdeaPage /> },
+          { path: '/minds', element: <MindsPage /> },
+          { path: '/minds/:id', element: <MindPage /> },
           {
             path: '/u/:username',
             element: <ProfilePage />,
@@ -100,6 +103,7 @@ export const router = createBrowserRouter([
               { path: 'pairs', element: <SymbolPairsTab /> },
               { path: 'derivatives', element: <SymbolDerivativesTab /> },
               { path: 'news', element: <SymbolNewsTab /> },
+              { path: 'community', element: <SymbolCommunityTab /> },
               { path: '*', element: <SymbolTabFallback /> },
             ],
           },

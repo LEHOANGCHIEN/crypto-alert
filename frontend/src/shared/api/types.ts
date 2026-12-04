@@ -229,3 +229,9 @@ export type ChartState = {
 export type IdeaCard = { id: number; symbol: string; interval: KlineInterval; direction: IdeaDirection; title: string; author: Author; likeCount: number; commentCount: number; status: PostStatus; createdAt: string; editedAt: string | null };
 export type Idea = IdeaCard & { body: string; chartState: ChartState; likedByMe: boolean; canEdit: boolean };
 export type Page<T> = { items: T[]; nextCursor: string | null };
+export type Mind = { id: number; symbol: string; body: string; author: Author; likeCount: number; commentCount: number; likedByMe: boolean; canEdit: boolean; status: PostStatus; createdAt: string; editedAt: string | null };
+/** `author` and `body` are null when this viewer may not read it (deleted, hidden or removed, kept in place for its replies). */
+export type Comment = { id: number; parentId: number | null; author: Author | null; body: string | null; status: PostStatus | 'deleted'; canEdit: boolean; createdAt: string; editedAt: string | null };
+export type CommentThread = Comment & { replies: Comment[] };
+export type VoteSide = 'bull' | 'bear';
+export type Votes = { day: string; bull: number; bear: number; myVote: VoteSide | null };

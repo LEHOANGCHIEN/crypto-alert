@@ -952,7 +952,8 @@
       "seasonals": "Mùa vụ",
       "pairs": "Cặp giao dịch",
       "derivatives": "Phái sinh",
-      "news": "Tin tức"
+      "news": "Tin tức",
+      "community": "Cộng đồng"
     },
     "chartMode": {
       "label": "Loại biểu đồ",
@@ -1245,7 +1246,86 @@
       "bodyPlaceholder": "Nhận định của bạn: bối cảnh, vùng giá quan trọng, khi nào nhận định sai…",
       "rules": "Ý tưởng được hiển thị công khai. Vui lòng tuân thủ <1>quy tắc cộng đồng</1>.",
       "submit": "Đăng",
-      "published": "Đã đăng ý tưởng."
+      "published": "Đã đăng ý tưởng.",
+      "subtitle": "Góc nhìn thị trường kèm biểu đồ của cộng đồng",
+      "empty": "Chưa có ý tưởng nào.",
+      "emptyFiltered": "Không có ý tưởng phù hợp với bộ lọc.",
+      "emptyFollowing": "Những người bạn theo dõi chưa đăng ý tưởng nào.",
+      "latest": "Ý tưởng mới nhất",
+      "viewAll": "Xem tất cả",
+      "editTitle": "Sửa ý tưởng"
+    },
+    "like": {
+      "add": "Thích",
+      "remove": "Bỏ thích"
+    },
+    "follow": {
+      "add": "Theo dõi",
+      "active": "Đang theo dõi",
+      "remove": "Bỏ theo dõi {{name}}"
+    },
+    "menu": {
+      "label": "Tùy chọn khác",
+      "edit": "Sửa",
+      "delete": "Xoá"
+    },
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "saved": "Đã lưu thay đổi.",
+    "deleted": "Đã xoá.",
+    "confirm": {
+      "idea": "Xoá ý tưởng này? Ảnh biểu đồ và bình luận cũng không còn hiển thị.",
+      "mind": "Xoá bài viết này? Bình luận cũng không còn hiển thị.",
+      "comment": "Xoá bình luận này?"
+    },
+    "feed": {
+      "label": "Sắp xếp",
+      "latest": "Mới nhất",
+      "popular": "Phổ biến",
+      "following": "Đang theo dõi",
+      "coin": "Coin",
+      "coinSearch": "Tìm coin",
+      "coinEmpty": "Không tìm thấy coin",
+      "clear": "Xoá bộ lọc"
+    },
+    "minds": {
+      "title": "Minds",
+      "subtitle": "Chia sẻ ngắn về từng đồng coin",
+      "single": "Bài viết",
+      "empty": "Chưa có minds nào.",
+      "emptyFiltered": "Không có minds phù hợp với bộ lọc.",
+      "emptyFollowing": "Những người bạn theo dõi chưa đăng minds nào.",
+      "placeholder": "Bạn đang nghĩ gì về thị trường?",
+      "field": "Nội dung minds",
+      "coinRequired": "Hãy chọn một coin.",
+      "submit": "Đăng",
+      "published": "Đã đăng.",
+      "login": "Đăng nhập để chia sẻ suy nghĩ của bạn."
+    },
+    "comments": {
+      "title": "Bình luận",
+      "count": "Bình luận ({{count}})",
+      "placeholder": "Viết bình luận…",
+      "field": "Bình luận",
+      "submit": "Gửi",
+      "reply": "Trả lời",
+      "replyTo": "Trả lời {{name}}",
+      "login": "Đăng nhập để bình luận",
+      "empty": "Chưa có bình luận nào.",
+      "deleted": "Bình luận đã bị xoá",
+      "unavailable": "Bình luận không còn hiển thị"
+    },
+    "symbol": {
+      "tabsLabel": "Nội dung cộng đồng"
+    },
+    "votes": {
+      "title": "Cảm xúc cộng đồng",
+      "question": "Hôm nay bạn nghĩ {{coin}} sẽ thế nào?",
+      "bull": "Tăng",
+      "bear": "Giảm",
+      "empty": "Chưa có phiếu hôm nay",
+      "login": "Đăng nhập để bình chọn",
+      "split": "Tăng {{bull}}, Giảm {{bear}}"
     }
   }
 }
