@@ -61,6 +61,12 @@ enum AlertStatus {
 
 enum NotificationType {
   ALERT_TRIGGERED
+  COMMUNITY_COMMENT
+  COMMUNITY_REPLY
+  COMMUNITY_LIKE
+  COMMUNITY_FOLLOW
+  COMMUNITY_NEW_IDEA
+  COMMUNITY_MODERATION
 
   @@map("notification_type")
 }
@@ -70,7 +76,9 @@ model User {
   email           String          @unique @db.VarChar(254)
   passwordHash    String?         @map("password_hash")
   emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  username        String          @unique @db.VarChar(20)
   displayName     String          @map("display_name") @db.VarChar(50)
+  bio             String?         @db.VarChar(160)
   role            UserRole        @default(user)
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -81,6 +89,14 @@ model User {
   notifications   Notification[]
   identities      UserIdentity[]
   emailTokens     EmailToken[]
+  ideas           Idea[]
+  minds           Mind[]
+  comments        Comment[]
+  likes           Like[]
+  following       Follow[]        @relation("Following")
+  followers       Follow[]        @relation("Followers")
+  votes           CommunityVote[]
+  reports         Report[]
 
   @@map("users")
 }
@@ -191,11 +207,13 @@ model Notification {
   alertId   Int?             @map("alert_id")
   type      NotificationType
   payload   Json             @db.JsonB
+  dedupeKey String?          @map("dedupe_key") @db.VarChar(120)
   readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   alert     Alert?           @relation(fields: [alertId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
   @@map("notifications")
@@ -453,4 +471,228 @@ model AiQueryCache {
   createdAt DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("ai_query_cache")
+}
+
+// Phase 7e — community
+enum PostStatus {
+  PUBLISHED
+  HIDDEN
+  REMOVED
+  DELETED
+
+  @@map("post_status")
+}
+
+enum HiddenBy {
+  AI
+  REPORTS
+  ADMIN
+
+  @@map("hidden_by")
+}
+
+enum ModStatus {
+  PENDING
+  ALLOW
+  REVIEW
+  BLOCK
+  SKIPPED
+
+  @@map("mod_status")
+}
+
+enum IdeaDirection {
+  LONG
+  SHORT
+  NEUTRAL
+
+  @@map("idea_direction")
+}
+
+enum VoteSide {
+  BULL
+  BEAR
+
+  @@map("vote_side")
+}
+
+enum ReportReason {
+  SPAM
+  SCAM
+  ABUSE
+  SEXUAL
+  OTHER
+
+  @@map("report_reason")
+}
+
+model Idea {
+  id            Int           @id @default(autoincrement())
+  authorId      Int           @map("author_id")
+  symbol        String        @db.VarChar(20)
+  interval      String        @db.VarChar(3)
+  direction     IdeaDirection
+  title         String        @db.VarChar(120)
+  body          String
+  chartState    Json          @map("chart_state") @db.JsonB
+  likeCount     Int           @default(0) @map("like_count")
+  commentCount  Int           @default(0) @map("comment_count")
+  status        PostStatus    @default(PUBLISHED)
+  hiddenBy      HiddenBy?     @map("hidden_by")
+  contentHash   String        @map("content_hash") @db.Char(64)
+  modStatus     ModStatus     @default(PENDING) @map("mod_status")
+  modInputHash  String?       @map("mod_input_hash") @db.Char(64)
+  modCategories String[]      @default([]) @map("mod_categories")
+  modAttempts   Int           @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?     @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?     @map("edited_at") @db.Timestamptz(3)
+  author        User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  image         IdeaImage?
+  comments      Comment[]
+  likes         Like[]
+  reports       Report[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([symbol, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("ideas")
+}
+
+model IdeaImage {
+  ideaId Int    @id @map("idea_id")
+  mime   String @db.VarChar(20)
+  width  Int    @db.SmallInt
+  height Int    @db.SmallInt
+  bytes  Bytes
+  sha256 String @db.Char(64)
+  idea   Idea   @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@map("idea_images")
+}
+
+model Mind {
+  id            Int        @id @default(autoincrement())
+  authorId      Int        @map("author_id")
+  symbol        String     @db.VarChar(20)
+  body          String
+  likeCount     Int        @default(0) @map("like_count")
+  commentCount  Int        @default(0) @map("comment_count")
+  status        PostStatus @default(PUBLISHED)
+  hiddenBy      HiddenBy?  @map("hidden_by")
+  contentHash   String     @map("content_hash") @db.Char(64)
+  modStatus     ModStatus  @default(PENDING) @map("mod_status")
+  modInputHash  String?    @map("mod_input_hash") @db.Char(64)
+  modCategories String[]   @default([]) @map("mod_categories")
+  modAttempts   Int        @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?  @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?  @map("edited_at") @db.Timestamptz(3)
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  reports       Report[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([symbol, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("minds")
+}
+
+model Comment {
+  id            Int        @id @default(autoincrement())
+  authorId      Int        @map("author_id")
+  ideaId        Int?       @map("idea_id")
+  mindId        Int?       @map("mind_id")
+  parentId      Int?       @map("parent_id")
+  body          String
+  status        PostStatus @default(PUBLISHED)
+  hiddenBy      HiddenBy?  @map("hidden_by")
+  contentHash   String     @map("content_hash") @db.Char(64)
+  modStatus     ModStatus  @default(PENDING) @map("mod_status")
+  modInputHash  String?    @map("mod_input_hash") @db.Char(64)
+  modCategories String[]   @default([]) @map("mod_categories")
+  modAttempts   Int        @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?  @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?  @map("edited_at") @db.Timestamptz(3)
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  idea          Idea?      @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind          Mind?      @relation(fields: [mindId], references: [id], onDelete: Cascade)
+  parent        Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]  @relation("CommentReplies")
+  reports       Report[]
+
+  @@index([ideaId, createdAt])
+  @@index([mindId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Like {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  ideaId    Int?     @map("idea_id")
+  mindId    Int?     @map("mind_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind      Mind?    @relation(fields: [mindId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ideaId])
+  @@unique([userId, mindId])
+  @@index([ideaId, createdAt])
+  @@map("likes")
+}
+
+model Follow {
+  followerId Int      @map("follower_id")
+  followeeId Int      @map("followee_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  follower   User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  followee   User     @relation("Followers", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
+  @@map("follows")
+}
+
+model CommunityVote {
+  userId    Int      @map("user_id")
+  symbol    String   @db.VarChar(20)
+  day       DateTime @db.Date
+  side      VoteSide
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, symbol, day])
+  @@index([symbol, day])
+  @@map("community_votes")
+}
+
+model Report {
+  id         Int          @id @default(autoincrement())
+  reporterId Int          @map("reporter_id")
+  ideaId     Int?         @map("idea_id")
+  mindId     Int?         @map("mind_id")
+  commentId  Int?         @map("comment_id")
+  reason     ReportReason
+  note       String?      @db.VarChar(300)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  idea       Idea?        @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind       Mind?        @relation(fields: [mindId], references: [id], onDelete: Cascade)
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, ideaId])
+  @@unique([reporterId, mindId])
+  @@unique([reporterId, commentId])
+  @@map("reports")
 }
