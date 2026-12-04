@@ -24,7 +24,7 @@
 | 7c3 | Forgot password + email verification (Brevo) | `phase-7c3-email` | Sonnet 5.5 + High | v0.7.3.2 | done |
 | 7c4 | Interface + settings (header, menus, rem type scale, `/settings`, hero video, `/watchlist`) | `phase-7c4-ui-settings` | Sonnet 5.5 + High | v0.7.3.3 | done |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | v0.7.4 | merged |
-| 7e | Community | `phase-7e-community` | Sonnet 5.5 + Medium | — | not started |
+| 7e | Community | `phase-7e-community` | Opus 5.5 + High | v0.7.5 | in progress |
 | 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
 | 8 | Release (former Phase 7) | `phase-8-release` | Sonnet 5.5 + Medium | — | not started |
 
@@ -417,7 +417,25 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 ---
 
 ## Phase 7e — Community
-Checklist and ACs: added by reviews/phase-7e-*.decision.md.
+**Settings before starting:** Opus 5.5 + High · Plan mode ON · source of truth: `reviews/phase-7e-community.decision.md` (wins over older docs for this phase; shared rules in `reviews/phase-7a-foundation.decision.md`, AI rules in `reviews/phase-7d-news-ai.decision.md` §0/§2) · tag `v0.7.5`
+**ACs:** AC-COMM-01…11, AC-AI-05 (new) · edited: AC-UI-09, AC-SITE-01, AC-COIN-01, AC-AI-02, AC-ALERT-11, AC-NOTIF-02, AC-NOTIF-03
+**Owner actions needed:** decision §12 (before the merge: `SHOW server_encoding;` = `UTF8` and a backup; after it: make the owner's account admin)
+
+- [x] Doc edits §8 + this decision (`docs: open phase 7e community`)
+- [ ] Budget-0 rule + `AI_BUDGET_COIN_TRANSLATE` default 0 (+ unit tests, AC-AI-02 adjusted as §0)
+- [ ] Migration `phase7e_community` (+ username backfill) + `community` module skeleton, profiles API, profile section in the settings, `/u/:username`
+- [ ] Ideas: chart capture + `/ideas/new`, image validation/serving, ideas API, "Mở biểu đồ này"
+- [ ] Minds, comments, likes, follows, votes APIs
+- [ ] Frontend `/ideas`, `/ideas/:id`, `/minds`, profile tabs, symbol community tab/section/vote card → **screenshots + stop for owner approval**
+- [ ] Home section, header Community menu + drawer + avatar menu + footer, `/me/ideas`, Ctrl+K groups, static pages text
+- [ ] Notifications (types, dedupe, fan-out, bell rendering)
+- [ ] Reports, visibility rules, admin queue `/me/moderation`
+- [ ] `ai-moderate` job + prompt + docs/AI.md
+- [ ] Local seed: 3 verified demo community users + 6 ideas with snapshots, minds, comments, likes, follows, votes; `demo@example.com` gets the username `demo`
+- [ ] Playwright AC-COMM-01…11, AC-AI-05; full regression; TRACEABILITY; CONTEXT test ids; log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §11
+**Log:**
 
 ---
 

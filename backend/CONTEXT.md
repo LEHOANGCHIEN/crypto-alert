@@ -69,6 +69,15 @@ throw new HttpException('Alert not found', 404);
 - `jsdom` stays on 26 in `backend/` (CommonJS). `sanitize-html` uses packages that are ES modules only: Jest reads them through `jest.esm.js`.
 - `vector` columns only with `$queryRaw` / `$executeRaw` in `news/news-vector.repository.ts` and `ai/query-cache.repository.ts`.
 
+## Phase 7e — community (decision `reviews/phase-7e-community.decision.md`, API.md §3.15)
+- **One place for visibility:** `community/visibility.ts`. Every query for ideas, minds and comments (lists, detail, image, likes, reports, search, profiles, counts) uses its helpers; never write `status: 'PUBLISHED'` somewhere else. Content a viewer may not see answers the `*_NOT_FOUND` code.
+- User text is plain text: normalised by `community/text.ts`, never HTML. Public profile queries select only `username`, `displayName`, `bio` and the month of joining: never email, id or role.
+- `like_count` / `comment_count` change in the transaction of the row they count, by the number of rows really changed.
+- The snapshot type and size come from the bytes (`community/image-info.ts`), never from the file name or the declared type. PNG and WebP only, never SVG. No list query selects `idea_images.bytes`.
+- Notifications only through `NotificationService`, after the commit, with a `dedupe_key` where the event can repeat, never for the user's own action.
+- Usernames come from the display name (`users/username.ts`), never from the email. The SQL of the migration has the same steps.
+- AI: a budget of 0 disables its task. Ask `ai.isEnabled(key)`, not only `isEnabled()`. Moderation runs only in the job `ai-moderate`.
+
 ## Phase 7b — market-wide data (docs/DATA-SOURCES.md)
 - Sources: `catalog` (CoinGecko), `derivatives` (Binance Futures), `sentiment` (alternative.me), each behind a provider interface with a real and a mock implementation (mock fixtures are raw source JSON that goes through the same parsers). Tests and CI use the mocks only (`*_PROVIDER=mock`, `JOBS_ENABLED=false`).
 - A request handler **never** calls a source: it reads the DB / memory (`CatalogService`, `DerivativesService`, `SentimentService`, `ScreenerService`). Only jobs (`jobs/`, one class per job, registered with `JobsService`) and the test endpoint `POST /test/jobs/run` refresh the caches.

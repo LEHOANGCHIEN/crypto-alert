@@ -37,8 +37,8 @@ npm run secrets:check                   # before every commit (also a pre-commit
 ## Model & effort policy (the owner switches with `/model`; you cannot)
 | Session type | Select |
 |---|---|
-| Routine phases: 0, 1, 2, 5, 6a, 6b, 7a, 7b, 7c, 7e, 8 | **Sonnet 5.5 + Medium** |
-| Hard phases: 3, 4, 6, 7d news + AI base, 7f AI assistant | **Opus 5.5 + High** |
+| Routine phases: 0, 1, 2, 5, 6a, 6b, 7a, 7b, 7c, 8 | **Sonnet 5.5 + Medium** |
+| Hard phases: 3, 4, 6, 7d news + AI base, 7e community, 7f AI assistant | **Opus 5.5 + High** |
 | End-of-phase review (fresh session, read-only) | **Opus 5.5 + High** |
 | Same bug failed 2–3 times | **Opus 5.5 + Extra** (the effort level above High) |
 | Anything else / unsure | **Sonnet 5.5 + Medium** |

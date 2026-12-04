@@ -54,12 +54,18 @@ Examples:
 | `REFRESH_TOKEN_INVALID` | 401 | Refresh cookie missing, expired, revoked, or reused |
 | `INVALID_CREDENTIALS` | 401 | Wrong email or password (same code for both) |
 | `WRONG_CURRENT_PASSWORD` | 400 | Change-password with wrong current password |
-| `FORBIDDEN` | 403 | Reserved (role checks; unused now) |
+| `FORBIDDEN` | 403 | Admin-only route (`/admin/*`) called by a non-admin, or reporting your own content (Phase 7e) |
 | `NOT_FOUND` | 404 | Unknown API route |
 | `SYMBOL_NOT_FOUND` | 404 | Well-formed symbol that is not a TRADING USDT spot pair |
 | `ALERT_NOT_FOUND` | 404 | Alert does not exist **or belongs to another user** |
 | `NOTIFICATION_NOT_FOUND` | 404 | Same rule as above |
 | `NEWS_NOT_FOUND` | 404 | `GET /news/:id` for an article that does not exist (or was deleted by the 180-day retention) — Phase 7d |
+| `IDEA_NOT_FOUND` / `MIND_NOT_FOUND` / `COMMENT_NOT_FOUND` | 404 | Does not exist, is deleted, is not visible to this viewer (hidden/removed), or — for edit and delete — belongs to another user (Phase 7e) |
+| `USER_NOT_FOUND` | 404 | Unknown username (Phase 7e) |
+| `USERNAME_TAKEN` | 409 | `PATCH /users/me` with a username of another user (Phase 7e) |
+| `EMAIL_NOT_VERIFIED` | 403 | Posting an idea, mind, comment or report without a verified email (Phase 7e) |
+| `CANNOT_FOLLOW_SELF` | 400 | Following yourself (Phase 7e) |
+| `IMAGE_INVALID` | 400 | The snapshot of `POST /ideas` is missing, > 1 MB, not a PNG/WebP by its bytes, broken, or outside 200–2000 × 150–1400 px (Phase 7e) |
 | `EMAIL_TAKEN` | 409 | Register with existing email (case-insensitive) |
 | `PASSWORD_ALREADY_SET` | 409 | `POST /auth/set-password` on an account that already has a password |
 | `PASSWORD_NOT_SET` | 409 | `POST /auth/change-password` on an account without a password (Google-only) |
@@ -92,6 +98,8 @@ Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `
 | `INVALID_SYMBOL_FORMAT` | Does not match `^[A-Z0-9]{2,20}$` |
 | `INVALID_TIMEZONE` | Not a valid IANA timezone name (rejected by `Intl.DateTimeFormat`; aliases such as `Asia/Ho_Chi_Minh` and `UTC` are valid) |
 | `UNKNOWN_FIELD` | Field not allowed in this body |
+| `INVALID_FORMAT` | Wrong format: a username that is not `^[a-z0-9_]{3,20}$`, an unusable `chartState` (Phase 7e) |
+| `RESERVED` | Username that nobody may take (Phase 7e) |
 
 ## 2. Canonical types
 
@@ -106,7 +114,8 @@ type Interval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
 type KlineInterval = Interval | "1w"; // klines endpoint and symbol technicals only
 type AlertCondition = "ABOVE" | "BELOW";
 type AlertStatus = "ACTIVE" | "TRIGGERED";
-type NotificationType = "ALERT_TRIGGERED";
+type NotificationType = "ALERT_TRIGGERED" | CommunityNotificationType;
+type CommunityNotificationType = "COMMUNITY_COMMENT" | "COMMUNITY_REPLY" | "COMMUNITY_LIKE" | "COMMUNITY_FOLLOW" | "COMMUNITY_NEW_IDEA" | "COMMUNITY_MODERATION"; // Phase 7e
 
 type UserSettings = {
   locale: Locale;
@@ -121,7 +130,9 @@ type UserSettings = {
 type UserMe = {
   id: number;
   email: string;
+  username: string;            // Phase 7e; ^[a-z0-9_]{3,20}$, unique
   displayName: string;
+  bio: string | null;          // Phase 7e; ≤ 160
   role: Role;
   createdAt: string;           // ISO
   settings: UserSettings;
@@ -187,13 +198,15 @@ type AlertTriggeredPayload = {
   triggeredPrice: number;
 };
 
-type Notification = {
-  id: number;
-  type: NotificationType;
-  payload: AlertTriggeredPayload;
-  readAt: string | null;
-  createdAt: string;
+type CommunityPayload = {       // Phase 7e: structured data only, the frontend writes the sentence
+  actor?: Author;              // who did it; absent for COMMUNITY_MODERATION
+  target?: { type: 'idea'|'mind'; id: number; title?: string /* ideas */; symbol: string; commentId?: number /* link to #comment-<id> */ }; // absent for COMMUNITY_FOLLOW (link to the actor's profile)
+  excerpt?: string;            // ≤ 80 chars, plain text
+  status?: 'hidden'|'removed'; // COMMUNITY_MODERATION only
 };
+type Notification =
+  | { id: number; type: "ALERT_TRIGGERED"; payload: AlertTriggeredPayload; readAt: string | null; createdAt: string }
+  | { id: number; type: CommunityNotificationType; payload: CommunityPayload; readAt: string | null; createdAt: string };
 
 type NotificationList = { items: Notification[]; unreadCount: number };
 
@@ -229,6 +242,33 @@ type NewsList = { items: NewsListItem[]; nextCursor: string|null; searchMode: 'n
 type NewsContentStatus = 'pending'|'ok'|'unavailable'|'failed';
 type NewsArticle = NewsItem & { sourceSummary: string; contentStatus: NewsContentStatus; contentHtml: string|null /* sanitized on the server; set only when contentStatus is 'ok' */; keyPoints: { vi: string[]; en: string[] } /* 3–5 each, [] when the AI summary was made from the source summary only */; related: NewsItem[] /* ≤ 5 */ };
 
+// Community (Phase 7e, §3.15). Every text is plain text and is rendered as text.
+type Author = { username: string; displayName: string };
+type ProfileCard = Author & { bio: string|null };
+type PublicProfile = ProfileCard & { joinedAt: string /* "2026-12", month precision */; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean }; // NEVER email, id or role
+type PostStatus = 'published'|'hidden'|'removed'; // others than the author and admins only ever receive 'published'
+type IdeaDirection = 'long'|'short'|'neutral';
+type ChartState = {
+  v: 1; symbol: string; interval: KlineInterval; chartType: 'candles'|'bars'|'line'|'area';
+  indicators: { ma: { period: number; enabled: boolean }[] /* exactly 3, period 2–200 */; rsi: boolean; macd: boolean; volume: boolean };
+  range: { from: number; to: number }; // unix SECONDS of the visible range, from < to
+};
+type IdeaCard = { id: number; symbol: string; interval: KlineInterval; direction: IdeaDirection; title: string; author: Author; likeCount: number; commentCount: number; status: PostStatus; createdAt: string; editedAt: string|null };
+type Idea = IdeaCard & { body: string; chartState: ChartState; likedByMe: boolean; canEdit: boolean };
+type Mind = { id: number; symbol: string; body: string; author: Author; likeCount: number; commentCount: number; likedByMe: boolean; canEdit: boolean; status: PostStatus; createdAt: string; editedAt: string|null };
+type Comment = { id: number; parentId: number|null; author: Author|null; body: string|null /* author and body are null when this viewer may not read it: deleted, hidden or removed, kept in place for its replies */; status: PostStatus|'deleted'; canEdit: boolean; createdAt: string; editedAt: string|null };
+type CommentThread = Comment & { replies: Comment[] /* oldest first, all of them */ };
+type Page<T> = { items: T[]; nextCursor: string|null };
+type Votes = { day: string /* "2026-12-04", UTC */; bull: number; bear: number; myVote: 'bull'|'bear'|null };
+type ReportReason = 'spam'|'scam'|'abuse'|'sexual'|'other';
+type ModerationCategory = 'spam'|'scam'|'hate'|'harassment'|'sexual'|'violence'|'personal_data'|'illegal'|'other';
+type ModerationItem = {
+  targetType: 'idea'|'mind'|'comment'; id: number; status: PostStatus; hiddenBy: 'ai'|'reports'|'admin'|null; author: Author; title: string|null; body: string;
+  parent: { type: 'idea'|'mind'; id: number } | null /* the page of a comment */;
+  modStatus: 'pending'|'allow'|'review'|'block'|'skipped'; categories: ModerationCategory[];
+  reports: { count: number /* unresolved */; reasons: { reason: ReportReason; count: number }[]; notes: string[] }; createdAt: string;
+};
+
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
   db: "up" | "down";
@@ -244,7 +284,7 @@ type Health = {
     sentiment: SourceStatus;
     email: { provider: "brevo" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7c3
     news: SourceStatus & { content: { pending: number; ok: number; unavailable: number; failed: number } };        // Phase 7d: the RSS ingest; lastErrorCode = "<feed>:<code>", e.g. "decrypt:HTTP_503"; content = stored articles per full-text status (zeros when the db is down)
-    llm: { provider: "gemini" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7d: sums of the four AI budgets (AI.md)
+    llm: { provider: "gemini" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7d: sums of the five AI budgets (AI.md); a budget of 0 = task switched off, it never makes the status `budget_exhausted` (Phase 7e)
   };
   version: string;
   time: string;                // ISO, server now
@@ -308,8 +348,12 @@ Only the backend talks to Google (OAuth 2.0 authorization code + PKCE, OpenID Co
 | Method & path | Auth | Request body | Success | Errors |
 |---|---|---|---|---|
 | `GET /users/me` | user | — | **200** `UserMe` | `UNAUTHENTICATED`, `TOKEN_EXPIRED` |
-| `PATCH /users/me` | user | `{ displayName: string }` | **200** `UserMe` | `VALIDATION_ERROR` |
+| `PATCH /users/me` | user | `{ displayName?: string, username?: string, bio?: string \| null }` (≥ 1 field; Phase 7e) — `username` is trimmed and lower-cased; `bio` trimmed ≤ 160, empty = `null` | **200** `UserMe` | `VALIDATION_ERROR` (`REQUIRED` if empty, `INVALID_FORMAT`, `RESERVED`, `TOO_LONG`), `USERNAME_TAKEN` |
 | `PATCH /users/me/settings` | user | `{ locale?: Locale, theme?: Theme, timezone?: string, fontSize?: FontSize, reduceMotion?: boolean, numberFormat?: NumberFormat \| null, defaultInterval?: DefaultInterval }` (≥ 1 field; `numberFormat: null` resets it to "follow the language") | **200** `UserSettings` | `VALIDATION_ERROR` (`INVALID_ENUM`, `INVALID_TYPE`, `INVALID_TIMEZONE`, `REQUIRED` if empty) |
+
+Public profiles, followers and follows (`/users/:username…`, Phase 7e) are in §3.15.
+
+Usernames (Phase 7e): a new account (password or Google) gets one from its **display name**, never from the email: lower case → NFD without combining marks → `đ` → `d` → every run outside `[a-z0-9]` → `_` → trimmed, ≤ 16 characters; shorter than 3 → `user`; taken or reserved → the smallest free `_<n>` is appended. Reserved: admin, administrator, moderator, mod, me, api, new, settings, support, system, crypto, cryptoalert, root, null, undefined.
 
 ### 3.3 Market — `/api/v1/market` (public)
 
@@ -389,15 +433,22 @@ Mock AI and mock news feeds (Phase 7d, AI.md):
 
 | Method & path | Body | Success | Effect |
 |---|---|---|---|
-| `GET /test/ai/calls` | — | `{ counts: { 'news-enrich': number, 'coin-translate': number, embed: number }, payloads: { task, input }[] }` | Generation counts are **requests**, `embed` counts **texts** (documents and search queries); `payloads` = the last 50 requests exactly as the provider received them |
+| `GET /test/ai/calls` | — | `{ counts: { 'news-enrich': number, 'coin-translate': number, moderate: number, embed: number }, payloads: { task, input }[] }` | Generation counts are **requests**, `embed` counts **texts** (documents and search queries); `payloads` = the last 50 requests exactly as the provider received them |
 | `POST /test/ai/enabled` | `{ enabled: boolean }` | `{ ok: true }` | `false` = behaves like `LLM_PROVIDER=off` |
-| `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML |
-| `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:embed' \| 'llm:search', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset |
+| `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'moderate' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML |
+| `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:moderate' \| 'llm:embed' \| 'llm:search', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset; `0` switches the task off (Phase 7e) |
 | `POST /test/news/feed` | `{ source: string, items: { title: string, link: string, description?: string, content?: string, publishedAt?: string \| null }[], error?: string \| null }` | `{ ok: true }` | Replaces the items of that mock feed (`content` = HTML of `content:encoded`); `error` (e.g. `HTTP_503`) makes that one feed fail |
 | `GET /test/news/content-calls` | — | `{ urls: string[] }` | Every article page the mock page provider was asked for since the last reset. A URL without a page fixture answers like a blocked page (`HTTP_403`) |
 | `POST /test/catalog/profile-description` | `{ coingeckoId: string, description: string \| null }` | `{ ok: true }` | Changes the stored English description of one coin profile |
 
-`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs.
+Community users (Phase 7e):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `POST /test/users/role` | `{ email: string, role: Role }` | `{ ok: true }` | Sets the role; it reaches the access token with the next login or refresh. Unknown email → `USER_NOT_FOUND` |
+| `POST /test/users/verify-email` | `{ email: string }` | `{ ok: true }` | Marks the address as verified without an email |
+
+`POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs. Phase 7e: also empties every community table (`ideas`, `idea_images`, `minds`, `comments`, `likes`, `follows`, `community_votes`, `reports`) and the `community-*` rate-limit buckets; there is no community content after a reset.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)
 
@@ -442,6 +493,9 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | `GET /symbols/:symbol/technicals` | `interval` = `1h` \| `4h` \| `1d` \| `1w` (required) | **200** `Technicals` — SPEC §4.2 on 1000 klines of that interval (same code as the screener); cached 60 s per (symbol, interval) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
 | `GET /symbols/:symbol/seasonals` | — | **200** `Seasonals` (month return in %, = last daily close of the month / last daily close of the previous month − 1, UTC months; first listed month from its first open; the month in progress is flagged in `partialMonth` and left out of `average` / `positiveShare`; cached 1 h) | `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
 | `GET /symbols/:symbol/derivatives` | — | **200** `SymbolDerivatives` (`hasPerp=false` → everything else `null`/empty) | `SYMBOL_NOT_FOUND` |
+| `GET /symbols/:symbol/votes` (Phase 7e) | — | **200** `Votes` of today (UTC); `myVote` needs the optional access token | `SYMBOL_NOT_FOUND` |
+| `PUT /symbols/:symbol/vote` (Phase 7e, **user**) | body `{ side: 'bull' \| 'bear' }` | **200** `Votes`; a second vote on the same day replaces the first | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `RATE_LIMITED` |
+| `DELETE /symbols/:symbol/vote` (Phase 7e, **user**) | — | **200** `Votes` without today's vote of the user (idempotent) | `SYMBOL_NOT_FOUND`, `RATE_LIMITED` |
 | `GET /symbols/:symbol/pairs` | — | **200** `PairTicker[]` — every TRADING spot pair with the same base asset, sorted by `quoteVolumeUsdt` desc (null last); `quoteVolumeUsdt` = own volume for USDT quote, else volume × last price of the `<QUOTE>USDT` pair, `null` when no such pair | `SYMBOL_NOT_FOUND` |
 
 ### 3.14 News — `/api/v1/news` (public, Phase 7d)
@@ -465,6 +519,49 @@ Reads the DB only: no handler fetches a feed or an article page, and no handler 
 | `cursor` | Keyset on (`publishedAt`, `id`), so a page never repeats an item when new articles arrive; a malformed cursor → `VALIDATION_ERROR`. Semantic pages use a position in the ranked result. A list keeps the `searchMode` of its first page; if AI goes off between two semantic pages, the next page is empty with `nextCursor: null` |
 | `contentStatus`, `contentHtml` | The full text is stored by the jobs `news-ingest` / `news-content` (DATA-SOURCES.md §3e), already sanitized. `pending` = not tried yet, `failed` = one network failure, tried once more, `unavailable` = final. With `NEWS_FULLTEXT=off` a stored text is not served: `contentHtml` is `null` and `ok` becomes `unavailable` |
 | `related` | ≤ 5 nearest articles by the **stored** embeddings, without the article itself and without copies (same normalised title); `[]` until the article is embedded |
+
+### 3.15 Community — ideas, minds, comments, likes, follows, reports (Phase 7e)
+
+No handler calls the LLM. Auth: **verified** = user with a verified email (else `EMAIL_NOT_VERIFIED`); **public** routes accept an optional access token (§3.14 rule). Every list answers `Page<T>` with `cursor?` and `limit` int 1–50 (default 20).
+
+| Method & path | Auth | Query / body | Success | Errors |
+|---|---|---|---|---|
+| `GET /ideas` | public | `sort?` = `latest` (default) \| `popular` \| `following`; `symbol?`, `author?` (username), `mine?` = `true` | **200** `Page<IdeaCard>` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `USER_NOT_FOUND`, `UNAUTHENTICATED` (`following` and `mine` for guests) |
+| `GET /ideas/:id` | public | — | **200** `Idea` | `IDEA_NOT_FOUND` |
+| `GET /ideas/:id/image` | public | — | **200** the image bytes (no envelope) | `IDEA_NOT_FOUND` |
+| `POST /ideas` | verified | `multipart/form-data`: file `image` + text `data` = JSON `{ symbol, interval, direction, title, body, chartState }` | **201** `Idea` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `IMAGE_INVALID`, `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
+| `PATCH /ideas/:id` | author | `{ title?, direction?, body? }` (≥ 1) | **200** `Idea` | `VALIDATION_ERROR`, `IDEA_NOT_FOUND` |
+| `DELETE /ideas/:id` | author | — | **200** `null` | `IDEA_NOT_FOUND` |
+| `GET /minds` | public | `sort?` = `latest` \| `following`; `symbol?`, `author?`, `mine?` | **200** `Page<Mind>` | as `GET /ideas` |
+| `GET /minds/:id` | public | — | **200** `Mind` | `MIND_NOT_FOUND` |
+| `POST /minds` | verified | `{ symbol, body }` | **201** `Mind` | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
+| `PATCH /minds/:id`, `DELETE /minds/:id` | author | `{ body }` / — | **200** `Mind` / `null` | `VALIDATION_ERROR`, `MIND_NOT_FOUND` |
+| `GET /ideas/:id/comments`, `GET /minds/:id/comments` | public | — | **200** `Page<CommentThread>`, top-level oldest first | `IDEA_NOT_FOUND` / `MIND_NOT_FOUND` |
+| `POST /ideas/:id/comments`, `POST /minds/:id/comments` | verified | `{ body, parentId? }` | **201** `Comment` | `VALIDATION_ERROR`, `IDEA_NOT_FOUND` / `MIND_NOT_FOUND`, `COMMENT_NOT_FOUND` (parent), `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
+| `PATCH /comments/:id`, `DELETE /comments/:id` | author | `{ body }` / — | **200** `Comment` / `null` | `VALIDATION_ERROR`, `COMMENT_NOT_FOUND` |
+| `PUT` / `DELETE` `/ideas/:id/like`, `/minds/:id/like` | user | — | **200** `{ liked: boolean, likeCount: number }` (idempotent) | `IDEA_NOT_FOUND` / `MIND_NOT_FOUND`, `RATE_LIMITED` |
+| `GET /users/:username` | public | — | **200** `PublicProfile` | `USER_NOT_FOUND` |
+| `GET /users/:username/followers`, `/following` | public | — | **200** `Page<ProfileCard>`, newest follow first | `USER_NOT_FOUND` |
+| `PUT` / `DELETE` `/users/:username/follow` | user | — | **200** `{ following: boolean, followers: number }` (idempotent) | `USER_NOT_FOUND`, `CANNOT_FOLLOW_SELF`, `RATE_LIMITED` |
+| `POST /reports` | verified | `{ targetType: 'idea' \| 'mind' \| 'comment', targetId: number, reason: ReportReason, note?: string }` (note ≤ 300) | **201** `{ reported: true }`; a second report of the same item by the same user → **200**, unchanged | `VALIDATION_ERROR`, `*_NOT_FOUND`, `FORBIDDEN` (own content), `EMAIL_NOT_VERIFIED`, `RATE_LIMITED` |
+| `GET /community/search` | public | `q` 2–50 chars (trimmed) | **200** `{ ideas: IdeaCard[] /* ≤ 5, title contains q */, users: ProfileCard[] /* ≤ 5, username or display name starts with q */ }` | `VALIDATION_ERROR` |
+| `GET /admin/moderation` | admin | — | **200** `Page<ModerationItem>`, newest first | `UNAUTHENTICATED`, `FORBIDDEN` |
+| `POST /admin/moderation/:targetType/:id` | admin | `{ action: 'restore' \| 'remove' }` | **200** `{ status: PostStatus }` | `VALIDATION_ERROR`, `FORBIDDEN`, `*_NOT_FOUND` (missing or deleted by its author) |
+
+| Topic | Rule |
+|---|---|
+| Text | Plain text only. Trimmed, line breaks `\n`, other control characters removed. Title 10–120 (one line), idea body 100–5000, mind 1–1000, comment 1–2000 characters |
+| Visibility | `PUBLISHED`: everyone. `HIDDEN` (AI block, 3 reports, admin hold) and `REMOVED` (admin): only the author and admins, everyone else gets the `*_NOT_FOUND` code — also for the image, comments, likes and reports of that item. `DELETED`: nobody. Lists, counts, search and profiles contain `PUBLISHED` only; `mine=true` lists the caller's own published, hidden and removed items |
+| Comments | One reply level: replying to a reply attaches to its top-level comment. A deleted top-level comment stays in place (`author` and `body` null) while it has visible replies, else it disappears; a hidden one behaves the same for everybody but its author and admins. `commentCount` counts published comments only |
+| Editing | Sets `editedAt`; a changed text is moderated again. The snapshot, symbol, interval and chart state never change. Editing does not make a hidden item visible again |
+| `popular` | Ideas of the last 30 days by likes received in the last 7 days, then newest |
+| `cursor` | Opaque keyset cursor; malformed → `VALIDATION_ERROR`. A `popular` cursor also fixes the time both windows end |
+| Image | The type is read from the bytes (PNG or WebP; the declared type and the file name are ignored), served with that `Content-Type`, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`; `Cache-Control: public, max-age=31536000, immutable` for a published idea, `private, no-store` for the author/admin view of a hidden one |
+| `chartState` | `symbol` and `interval` equal the fields next to it; an unusable state → `VALIDATION_ERROR` (`chartState`, `INVALID_FORMAT`) |
+| Rate limits | Per user, own buckets: `community-post` 5 ideas per hour and 20 minds per hour · `community-comment` 30 per 10 min · `community-react` (likes, follows, votes) 120 per min · `community-report` 20 per day. Only accepted requests count; over the limit → `RATE_LIMITED` + `Retry-After` |
+| Reports | 3 unresolved reports of different users hide the item (`hiddenBy: 'reports'`) until an admin decides |
+| Admin queue | Items that are `HIDDEN`, or whose AI verdict is `review`/`block` without an admin decision, or with unresolved reports. `restore` → `PUBLISHED`, `remove` → `REMOVED` + `COMMUNITY_MODERATION` to the author; both resolve the reports |
+| Notifications | Never for your own actions. `COMMUNITY_COMMENT` → author of the idea/mind · `COMMUNITY_REPLY` → author of the top-level comment (and `COMMUNITY_COMMENT` → author of the idea/mind if different) · `COMMUNITY_LIKE` and `COMMUNITY_FOLLOW` once per actor and target, also after undoing and repeating · `COMMUNITY_NEW_IDEA` → ≤ 1000 followers, in the background after the commit · `COMMUNITY_MODERATION` → author, AI block or admin remove |
 
 ## 4. Socket.IO
 
@@ -508,7 +605,9 @@ Rooms (server-internal names): `tickers`, `kline:{SYMBOL}:{interval}` (e.g. `kli
 | `notification:new` | `user:{id}` | `{ notification: Notification, unreadCount: number }` |
 | `notification:read` | `user:{id}` | `{ ids: number[], unreadCount: number }` (ids that became read) |
 
-Frontend reactions: `notification:new` → toast + update bell + invalidate `alerts` and `notifications` queries. `market:status = reconnecting` → "Market data delayed" badge. Socket `disconnect` → "Reconnecting…" banner; `connect` → hide banner, refetch klines for the open chart.
+Phase 7e: `notification:new` also carries the community types (§2 `CommunityPayload`); only one event per row that was really written (duplicates by dedupe key send nothing).
+
+Frontend reactions: `notification:new` → toast + update bell + invalidate `notifications` (and `alerts` for `ALERT_TRIGGERED`) queries. `market:status = reconnecting` → "Market data delayed" badge. Socket `disconnect` → "Reconnecting…" banner; `connect` → hide banner, refetch klines for the open chart.
 
 Missed notifications: on every socket `connect` (first connect and every reconnect, including after login/token refresh) a logged-in client invalidates `['notifications']` and `['alerts']`; for unread notifications newer than the newest one already shown in this tab it shows the same toast as `notification:new` and updates the bell. (On a tab's first load the newest fetched notification becomes the baseline; older unread ones are covered by the login summary toast, AC-NOTIF-04.)
 
@@ -520,6 +619,9 @@ Missed notifications: on every socket `connect` (first connect and every reconne
 | `/login?error=<CODE>` (Google redirect errors, §1.2) | `errors.<CODE>` for `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED`, `RATE_LIMITED`; any other value is ignored |
 | `details[].code` | `validation.<CODE>` with interpolation `{{min}}`, `{{max}}`; field label from `fields.<field>` |
 | Notification `ALERT_TRIGGERED` | `notifications.ALERT_TRIGGERED.ABOVE` / `.BELOW` with `{{symbol}}`, `{{targetPrice}}`, `{{triggeredPrice}}` (numbers pre-formatted by locale helpers) |
+| Community notifications (Phase 7e) | `notifications.<TYPE>` with `{{actor}}`, `{{title}}` / `{{symbol}}`; `COMMUNITY_MODERATION` + `.hidden` / `.removed` |
+| Community pages with `IDEA_NOT_FOUND`, `MIND_NOT_FOUND`, `USER_NOT_FOUND`, and `/me/moderation` for non-admins (Phase 7e) | the translated 404 page; elsewhere `errors.<CODE>` |
+| `EMAIL_NOT_VERIFIED` (Phase 7e) | `errors.EMAIL_NOT_VERIFIED` + the "Resend verification email" action |
 | `market:status` | `market.status.connected` / `market.status.reconnecting` |
 | `SOURCE_UNAVAILABLE` | `errors.SOURCE_UNAVAILABLE` (sections use the translated "Temporarily unavailable" state, `data-testid="source-unavailable"`) |
 | `/forgot-password`, `/reset-password`, `/verify-email` errors (Phase 7c3) | `errors.EMAIL_TOKEN_INVALID`, `errors.EMAIL_ALREADY_VERIFIED`, `errors.EMAIL_UNAVAILABLE`, `errors.RATE_LIMITED` |

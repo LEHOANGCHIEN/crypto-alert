@@ -45,7 +45,7 @@ flowchart LR
 
 **Frontend shells (since 7a):** the SPA has two shells. The **site shell** (`app/shells/site/`: SiteHeader + MegaMenu, SiteFooter; the Ctrl+K `SearchDialog` lives in `shared/search/`) wraps every site page (home, coin overview, alerts, notifications, account, auth, static pages). The **chart shell** (`app/shells/chart/`: compact ChartHeader, PulseBar, three-column dashboard, BottomPanel, StatusBar with the disclaimer, no footer) wraps `/chart/:symbol` only.
 
-**Built in 7b:** backend modules `sources`, `catalog`, `derivatives`, `sentiment`, `screener`, `jobs` (see §3.5, §7). **Planned (phases 7d–7f), not built yet:** `news` and `ai` (7d, 7f), `community` (7e). Each external source sits behind its own provider interface with a real and a mock implementation.
+**Built in 7b:** backend modules `sources`, `catalog`, `derivatives`, `sentiment`, `screener`, `jobs` (see §3.5, §7). **Built in 7d:** `news`, `ai`. **Built in 7e:** `community`. **Planned, not built yet:** the AI assistant (7f). Each external source sits behind its own provider interface with a real and a mock implementation.
 
 **Source status, budget guard, "persist, don't refetch" (7b):** every market-wide source (catalog = CoinGecko, derivatives = Binance Futures, sentiment = alternative.me) reports to the `SourceStatusRegistry` (`ok` · `stale` · `unavailable` · `unconfigured` · `budget_exhausted`, last success, last error code), shown in `/health` → `sources` and on `/status`. Every CoinGecko call goes through the `CallBudgetService` (one DB counter per UTC day, default 300 calls). Jobs write what they fetch to Postgres (cache tables) and, at boot, run only if their data is older than their interval, so a redeploy neither re-spends the quota nor empties the pages. Request handlers read the DB / memory only and never call an external source; a missing key or a failing source never crashes the app.
 
@@ -70,7 +70,8 @@ flowchart LR
 | `CatalogProvider` (CoinGecko \| mock), `DerivativesProvider` (Binance Futures \| mock), `SentimentProvider` (alternative.me \| mock) | BE | Only places that know those sources (7b). Real and mock implementations; tests/CI use the mocks. |
 | `LlmProvider` (`gemini` \| `mock` \| `off`) + `AiService`, `NewsProvider` (`rss` \| `mock`), `ArticlePageProvider` (`web` \| `mock` \| `off`) | BE | Only places that know Gemini, the RSS feeds and the publishers' article pages (7d). `AiService` adds budgets, the process-wide throttle, validation and the `/health` status (docs/AI.md). |
 | `CatalogService`, `ScreenerService`, jobs | BE | Read cache tables / memory, merge live Binance price from `TickerStore`; `@nestjs/schedule` jobs refresh the caches (7b). |
-| REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, catalog, sentiment, derivatives, screener, test-support. |
+| `community` module | BE | Ideas (with snapshots), minds, comments, likes, follows, votes, reports, admin queue, search, AI moderation (7e, §3.8). |
+| REST modules | BE | auth, users (profile+settings), market, watchlist, alerts, notifications, health, catalog, sentiment, derivatives, screener, community, test-support. |
 | SPA | FE | React + Vite; TanStack Query for REST, Socket.IO client for live data, Lightweight Charts v5. |
 
 ## 3. Data flows
@@ -169,6 +170,23 @@ flowchart LR
 3. Every step degrades on its own: a failing feed does not stop the others; without a readable article page the source summary and the link are shown; without AI an article shows its source summary; without embeddings there is no "Related news" and search is by keyword.
 4. `news-retention` (daily) deletes articles older than 180 days and cached queries older than 30 days.
 
+### 3.8 Community (7e)
+```mermaid
+flowchart LR
+  C["Chart: screenshot + chart state (memory only)"] --> N["/ideas/new"] --> P["POST /ideas (multipart)"]
+  P --> V["image bytes + chart state checked"] --> DB[(ideas · idea_images · minds · comments)]
+  DB --> R["REST /ideas /minds /users/:username (visibility.ts)"]
+  DB --> J["job ai-moderate (2 min, ≤ 30 items, ≤ 10 per request)"] --> AI["AiService"] --> DB
+  REP["POST /reports: 3 different users"] --> DB
+  DB --> Q["admin queue /me/moderation"]
+  E["comment · reply · like · follow · new idea · moderation"] --> NS["NotificationService (dedupe key)"] --> IO["notification:new"]
+```
+1. Content is **published at once** and moderated afterwards: by the AI (once per text hash), by reports and by an admin. Without AI it simply stays visible.
+2. Who may see what (`PUBLISHED` · `HIDDEN` · `REMOVED` · `DELETED`) is decided in one file, `community/visibility.ts`; every list, detail, image, comment, like, report, search, profile and count uses it.
+3. The snapshot is the only upload: type and size are read from its bytes, it is stored in Postgres and served only by `GET /ideas/:id/image`.
+4. "Open this chart" (`/chart/<SYMBOL>?idea=<id>`) shows the chart state of the idea for this view only; the user's saved chart settings change only when the user changes a setting.
+5. Followers are notified in the background after the idea is committed (≤ 1000). A row is sent to the sockets only if it was really inserted.
+
 ## 4. Real-time relay design (BinanceProvider)
 
 | Concern | Design |
@@ -207,11 +225,12 @@ flowchart LR
 | Client 401 handling | HTTP wrapper: on `UNAUTHENTICATED`/`TOKEN_EXPIRED` → single-flight `POST /auth/refresh` → retry once → else logout. |
 | Change password | Revokes all refresh tokens except the current one (AC-PROF-04). |
 | Socket auth | Handshake `auth: { token }` (optional). Valid → join `user:{id}`. Guests get public rooms only. After login/logout/refresh the client reconnects the socket with the new token. |
+| Roles (7e) | `users.role` = `admin` (set by SQL, carried in the access token) opens `/api/v1/admin/*` (`AdminGuard`, else `FORBIDDEN`) and lets an admin see hidden and removed community content. |
 | Rate limit | `@nestjs/throttler` on `POST /auth/login` and `/auth/register`: `LOGIN_RATE_LIMIT_PER_MINUTE` per IP → `RATE_LIMITED`. A separate `email` bucket (`EMAIL_RATE_LIMIT_PER_MINUTE`, default 5, own key prefix) covers `forgot-password`, `reset-password` and `verify-email`; it never shares counts with the login bucket. The throttler keys on `req.ip`; the backend sets Express `trust proxy` to `TRUST_PROXY_HOPS` (0 = `X-Forwarded-For` never trusted; 1 on Railway) so `req.ip` is the real client IP. `GET /auth/google/start` shares the same bucket. |
 | Google sign-in (7c2) | Server-side OAuth 2.0 authorization code + PKCE with an OpenID Connect ID token; only the backend talks to Google (through the `IdentityProvider` interface: `google`, `mock`, `off`); the browser only follows redirects. `start`: `state`, PKCE `code_verifier`, `nonce` (32 random bytes each) go into the signed cookie `oauth_google` (HMAC-SHA256 with `OAUTH_STATE_SECRET`, constant-time compare, httpOnly, `SameSite=Lax`, `Path=/api/v1/auth/google`, Max-Age 600, `Secure` when `COOKIE_SECURE`) → 302 to Google. `callback`: clear the cookie, check cookie + `state`, exchange the code at the token endpoint (10 s timeout), check the ID token payload (`iss`, `aud`, `exp`, `nonce`, `sub`; signature replaced by TLS to the token endpoint, ADR-18), require `email_verified`. Account resolution in one transaction: identity `(GOOGLE, sub)` → that user; else same email (trimmed, lower-cased) → link (when that account has a password, all its refresh tokens are revoked in the same transaction); else create a user without password. Then the normal refresh cookie and 302 to a validated relative `returnTo`. Errors are 302 `/login?error=<CODE>`; no token or code in any URL, log or body. Flow details: API.md §3.1.1. Phase 7c3: linking to an account whose email was never verified also clears its password and revokes its sessions (ADR-19). |
 | Accounts without password (7c2) | `users.password_hash` is NULL for Google-only accounts. Password login for them → `INVALID_CREDENTIALS` identical to a wrong password, with one Argon2 verification against the dummy hash (same timing path as an unknown email). `POST /auth/set-password` (only while no password exists, else `PASSWORD_ALREADY_SET`) revokes all other refresh tokens; `POST /auth/change-password` before that → `PASSWORD_NOT_SET`. `UserMe` carries `hasPassword` and `identities`. |
 
-| Account email (7c3) | `EmailProvider` interface in `modules/email/` (`brevo` through `POST https://api.brevo.com/v3/smtp/email` with `fetch`, `mock` with an in-memory outbox, `off`); Railway blocks outbound SMTP, Brevo's API is HTTPS. Sending never blocks or fails the triggering request (token row written in the request, send after the response) and counts against `EMAIL_DAILY_BUDGET` (`source_call_counters`, source `email`; `/health` `sources.email`). Tokens: 32 random bytes base64url, only the SHA-256 stored in `email_tokens`, `RESET_PASSWORD` 30 min / `VERIFY_EMAIL` 24 h, newest-only per user + purpose, consumed by one atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now()` inside the transaction of its effect. Links carry the token in the URL fragment (`<APP_PUBLIC_URL>/reset-password#token=…`), never in a query string or log. Reset sets the password, verifies the email and revokes every session. Verification is soft: nothing is locked for unverified users. Templates (vi/en by `settings.locale`) in `modules/email/templates.ts`. Details: API.md §3.1.2. |
+| Account email (7c3) | `EmailProvider` interface in `modules/email/` (`brevo` through `POST https://api.brevo.com/v3/smtp/email` with `fetch`, `mock` with an in-memory outbox, `off`); Railway blocks outbound SMTP, Brevo's API is HTTPS. Sending never blocks or fails the triggering request (token row written in the request, send after the response) and counts against `EMAIL_DAILY_BUDGET` (`source_call_counters`, source `email`; `/health` `sources.email`). Tokens: 32 random bytes base64url, only the SHA-256 stored in `email_tokens`, `RESET_PASSWORD` 30 min / `VERIFY_EMAIL` 24 h, newest-only per user + purpose, consumed by one atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now()` inside the transaction of its effect. Links carry the token in the URL fragment (`<APP_PUBLIC_URL>/reset-password#token=…`), never in a query string or log. Reset sets the password, verifies the email and revokes every session. Verification is soft: nothing is locked for unverified users, except posting ideas, minds, comments and reports since 7e (`EMAIL_NOT_VERIFIED`). Templates (vi/en by `settings.locale`) in `modules/email/templates.ts`. Details: API.md §3.1.2. |
 
 ## 7. Folder structure
 
@@ -239,14 +258,13 @@ flowchart LR
       sources/        (7b, built) SourceStatusRegistry · CallBudgetService
       catalog/        (7b, built) providers coingecko | mock · symbol mapping (symbol-overrides.ts) · snapshots
       derivatives/    (7b, built) providers binance-futures | mock
-      sentiment/      (7b, built) providers alternative-me | mock; community votes in 7e
+      sentiment/      (7b, built) providers alternative-me | mock
       jobs/           (7b, built) @nestjs/schedule, one class per job
       screener/       (7b, built) indicators.ts · rating.ts · screener.service
       symbols/        (7c) overview · profile · market-cap history · technicals · seasonals · derivatives · pairs (AllPairsStore)
       news/           (7d) providers rss | web | mock · ingest · content (full text) · enrich · embed · news-vector.repository (pgvector SQL) · news.service/controller
-      ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository; 7f adds tools/ · insights/ · rag/ · assistant/ · screener-nl/ · moderation/ · eval/
-      community/      (phase 7e)
-      search/         (7a: frontend only; backend in 7e if needed)
+      ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository; 7f adds tools/ · insights/ · rag/ · assistant/ · screener-nl/ · eval/
+      community/      (7e) ideas · minds · comments · reactions (likes, follows) · votes · profiles · reports + admin queue · search · visibility · image-info · chart-state · moderation (job ai-moderate)
   test/               integration/*.int-spec.ts (real Postgres test DB) · helpers/
 /frontend
   src/
@@ -254,9 +272,9 @@ flowchart LR
       shells/
         site/         SiteHeader · SiteShell · MegaMenu · MobileDrawer · SiteFooter
         chart/        DashboardLayout · SidePanel · BottomPanel · MobileTabBar · PulseBar · StatusBar · ChartHeader (compact) · mobile disclaimer line (`chart-disclaimer-mobile`)
-    app/pages/        thin route components: home · chart · symbol · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (later: symbol · news · ideas · users)
+    app/pages/        thin route components: home · chart · symbol · alerts · notifications · account · auth · static/ · errors/ · MarketsCryptoPage · ScreenerPage · HeatmapPage (7b) (the pages of news and community live in their feature folder)
     features/
-      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · symbol/ (7c: SymbolPage + Overview/Technicals/Seasonals/Pairs/Derivatives tabs, 7d: News tab; was coin/) · news/ (7d) · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
+      auth/ · account/ · market/ · chart/ · indicators/ (lib/: sma, rsi, macd — pure functions) · watchlist/ · alerts/ · notifications/ · symbol/ (7c: SymbolPage + Overview/Technicals/Seasonals/Pairs/Derivatives tabs, 7d: News tab; was coin/) · news/ (7d) · community/ (7e) · home/ · markets/ · screener/ · heatmap/ · sentiment/ · catalog/ (7b) (later features per phase)
     shared/
       api/            http client · envelope & error types · DTO types (mirror API.md)
       socket/         socket client · useSocketEvent · connection status
@@ -350,7 +368,8 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Generation model; fallback `gemini-3.1-flash-lite` (same free quota, docs/AI.md) |
 | `GEMINI_EMBED_MODEL` | `gemini-embedding-001` | Embedding model, 768 dimensions; changing it needs the stored vectors cleared (DATABASE.md §3.8) |
 | `AI_BUDGET_NEWS_ENRICH` | `200` | Generation requests per UTC day for news cards |
-| `AI_BUDGET_COIN_TRANSLATE` | `60` | Generation requests per UTC day for coin descriptions |
+| `AI_BUDGET_COIN_TRANSLATE` | `0` | Generation requests per UTC day for coin descriptions. Default 0 since 7e = switched off (a budget of 0 disables its task, for every AI budget; docs/AI.md §3) |
+| `AI_BUDGET_MODERATE` | `100` | Generation requests per UTC day for the moderation of community content (7e) |
 | `AI_BUDGET_EMBED` | `500` | Article texts embedded per UTC day |
 | `AI_BUDGET_SEARCH` | `200` | Search texts embedded per UTC day |
 | `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
@@ -374,24 +393,30 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 
 | Page | Desktop (≥ 1024 px) | Mobile (< 1024 px) |
 |---|---|---|
-| Site header (site pages, 72 px) | Logo → `/` · search button (Ctrl+K) · menus Products (2 columns) / Markets (1 column) / News (1 column, 7d) with mega-menu panels · (spacer) · one language toggle · bell · avatar menu (Account, Settings, Theme, Logout) or Settings icon + Login/Register. No theme toggle (the chart header keeps one) | Menu button opens a drawer; bell + avatar stay |
+| Site header (site pages, 72 px) | Logo → `/` · search button (Ctrl+K) · menus Products (2 columns) / Markets (1 column) / Community (1 column, 7e) / News (1 column, 7d) with mega-menu panels · (spacer) · one language toggle · bell · avatar menu (7e: My profile, My ideas, Moderation for admins; Account, Settings, Theme, Logout) or Settings icon + Login/Register. No theme toggle (the chart header keeps one) | Menu button opens a drawer; bell + avatar stay |
 | `/chart/:symbol` (former `/trade`, 04-chart.png; chart shell: compact header, pulse bar, 3 columns, bottom panel, status bar with disclaimer) | Compact chart header 44–56 · market pulse bar 32 · 3 columns: **Market list** (default 240 px; search, All/Watchlist tabs, two-line rows 48 px) · **Chart flex** (header with avatar, pair, name, last price 24 px and 24h stats → toolbar 40 px: timeframes, chart type, Indicators, screenshot, maximize → price pane with volume overlay → RSI pane → MACD pane) · **Right panel** (default 320 px) tabs *Watchlist / Alerts*; left and right columns are resizable (left 180–480, right 260–520) and collapsible to a ≤ 24 px rail, state in localStorage `crypto-alert.layout` · status bar 28 (with disclaimer; no site footer) | Bottom tab bar *Markets / Chart / Watchlist / Alerts* (56 px); one panel at a time; chart fills height; no pulse bar, no resize handles |
-| `/symbols/:symbol[/technicals\|/seasonals\|/pairs\|/derivatives\|/news]` (Phase 7c, 03-symbol-overview.png; `/coin/:symbol` redirects here) | Breadcrumb · header (avatar + rank badge, name, pair line, large price, 24h change, updated-at, Watchlist / Create alert / Open Supercharts) · tabs Overview / Technicals / Seasonals / Pairs / Derivatives / News (7d) · overview: price \| market-cap chart with range buttons showing %, key stats + project info, technicals gauges, open-interest + liquidation cards, seasonals table, FAQ · right sidebar: watchlist mini list, volume vs 30-day average. Overview section "Latest news" (3 items, 7d). Community, Ideas, AI sections arrive in 7e/7f (absent, no placeholders) | Single column; tabs scroll inside their bar; sidebar below the main column; tables scroll inside their container |
+| `/symbols/:symbol[/technicals\|/seasonals\|/pairs\|/derivatives\|/community\|/news]` (Phase 7c, 03-symbol-overview.png; `/coin/:symbol` redirects here) | Breadcrumb · header (avatar + rank badge, name, pair line, large price, 24h change, updated-at, Watchlist / Create alert / Open Supercharts) · tabs Overview / Technicals / Seasonals / Pairs / Derivatives / Community (7e) / News (7d) · overview: price \| market-cap chart with range buttons showing %, key stats + project info, technicals gauges, open-interest + liquidation cards, seasonals table, FAQ · right sidebar: watchlist mini list, volume vs 30-day average. Overview section "Latest news" (3 items, 7d). 7e: overview section "Latest ideas" (3 cards), sidebar card "Community sentiment" (Bull / Bear vote). AI sections arrive in 7f (absent, no placeholders) | Single column; tabs scroll inside their bar; sidebar below the main column; tables scroll inside their container |
 | `/alerts` (Phase 6b) | Table of all alerts, Status filter + symbol search, New alert button (AC-ALERT-12); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/notifications` (Phase 6b) | Latest 100 notifications, All/Unread filter, mark all as read (AC-NOTIF-06); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Full width |
 | `/chart/:symbol` bottom panel (Phase 6b) | Tabs Active alerts / Triggered / Notifications under the chart (AC-ALERT-11); see the PDFs in docs/design/v1/ (reviews/phase-6b-design.decision.md §1) | Not shown |
 | `/login`, `/register` | One horizontally centered group (max 1120 px, 80 px gap): brand card (radius 16, `surface`, 1 px border, padding 40) on the left + form 440 px on the right, both vertically centered under the header (AC-UI-10, reviews/phase-7b-market-data.decision.md §7.5) | Form only, 16 px margin |
 | `/account` | Single column 640 px: Profile · Change password · Email verification · Linked identities · link to `/settings` | Full width |
-| `/settings` (Phase 7c4) | Breadcrumb, `h1`, left section nav (Display · Language and region · Chart · Account) + section cards (border, radius 8, no shadow): font size + live preview, theme (light / dark / system), reduce motion, language, timezone, number format, default timeframe; saved immediately | Nav stacks above the cards |
+| `/settings` (Phase 7c4) | Breadcrumb, `h1`, left section nav (Display · Language and region · Chart · Public profile (7e, logged in) · Account) + section cards (border, radius 8, no shadow): font size + live preview, theme (light / dark / system), reduce motion, language, timezone, number format, default timeframe; saved immediately | Nav stacks above the cards |
 | `/watchlist` (Phase 7c4, protected) | Table: pair, last price, 24h %, 24h volume (live), star removes; empty state links to `/markets/crypto` | Full width |
 | 404 | Centered message + Home button | same |
 | Site footer (site pages) | Brand column: official title (`footer-title`), course line (`footer-course`), disclaimer (`footer-disclaimer`), data attribution, © year · link columns (`footer-col-*`), every link opens an existing page (docs/design/v2/01-home.png). No close button | Columns stack |
-| `/` home v2 (01-home.png) | Full-screen hero (headline + Open Supercharts / View markets over the NASA Black Marble video; poster only with reduce motion; search stays in the header), Market summary cards with sparklines, total market cap card + Fear & Greed gauge + dominance bar, Movers tabs Gainers / Losers / Trending (AC-SITE-01, AC-OVW-07), "Latest news" with 6 items below the market summary (7d). Ideas and community sections come in later phases | Single column |
+| `/` home v2 (01-home.png) | Full-screen hero (headline + Open Supercharts / View markets over the NASA Black Marble video; poster only with reduce motion; search stays in the header), Market summary cards with sparklines, total market cap card + Fear & Greed gauge + dominance bar, Movers tabs Gainers / Losers / Trending (AC-SITE-01, AC-OVW-07), "Latest news" with 6 items below the market summary (7d). 7e: "Community ideas" with 6 cards | Single column |
 | `/markets/crypto` (02-markets-crypto.png) | Breadcrumb, "Overview" title with dropdown (Crypto overview / Screener / Heatmap), summary chips, global market cap + volume chart, stablecoin / dominance / derivatives cards, top-10 ranking, gainers / losers, collections, breakdown + Fear & Greed charts, site footer (AC-OVW-01…06). No ideas / news sections yet | Single column |
 | `/screener` (10-screener.png) | Title dropdown (presets), filter chips, 5 tabs, sortable table with sticky Coin column, result count (AC-SCR-01…04). No AI bar yet | Table scrolls inside its container, page does not scroll horizontally |
 | `/heatmap` (11-heatmap.png) | Title, Size / Color / Group dropdowns, legend, squarified treemap of the top 50 coins (AC-HEAT-01…02) | Treemap fills the width |
 | `/news` (Phase 7d) | Title, search box, filters (coin, sentiment, source), text list (source · time, headline, original title in vi, summary with the "AI" label, sentiment text badge in neutral tokens, coin chips), "Load more"; state in the URL. No images, no publisher logos | Single column, filters wrap |
 | `/news/:id` (Phase 7d) | With full text: breadcrumb News › source, headline, original title, source · time · sentiment, AI summary box with key points, coin chips, the article (18 px, line height 1.75, ≤ 45 rem), attribution + secondary link, related news. Without: source summary, AI summary, coin chips, primary "Read the original ↗", related news. `noindex` | Single column |
+| `/ideas` (Phase 7e) | Title, tabs Latest / Popular / Following (logged in), coin filter, state in the URL; cards in 3 columns (≥ 1280), 2 (≥ 768): snapshot 16:9, title, coin chip, direction badge (Long/Short use the up/down tokens), author, time, like and comment counts; "Load more" | 1 column |
+| `/ideas/:id` (Phase 7e) | Breadcrumb Ideas › SYMBOL, title, author row with Follow, symbol · interval · direction, large snapshot, primary "Open this chart", text, like, "⋯" menu, comments (one reply level). Status banner for the author and admins | Single column |
+| `/ideas/new` (Phase 7e, protected) | Preview of the snapshot, symbol · interval, title, direction, text with counters, "Publish"; without a snapshot: text + button to the chart | Single column |
+| `/minds`, `/minds/:id` (Phase 7e) | Composer (coin + text), tabs Latest / Following, coin filter; each mind with like and inline comments. `/minds/:id` = one mind with its comments (target of notifications) | Single column |
+| `/u/:username` (Phase 7e) | Avatar with initials, name, @username, bio, joined month, counts, Follow; tabs Ideas / Minds / Followers / Following in the URL | Single column |
+| `/me/ideas`, `/me/moderation` (Phase 7e, protected / admin) | Own ideas and minds with a status badge, edit, delete · moderation queue with text, reports, AI categories, Restore / Remove | Single column |
 | Static pages | Breadcrumb, `h1`, translated body, site footer; `/status` live health (AC-SITE-03) | Single column |
 
 ### 11.2 Color tokens
@@ -468,6 +493,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 | ADR-19 | 2026-12-02 · Account email via Brevo HTTPS API, hashed single-use tokens in the URL fragment, soft verification, unverified-account Google link clears the password | Railway blocks SMTP; owner request | Mock provider in tests. Token issuance runs after the response, so forgot-password timing does not depend on account existence |
 | ADR-20 | 2026-12-02 · Rem type scale driven by a root size setting (`html[data-font-size]` 14/16/18/20 px); restrained visual rules (radius 4/6/8, one popover shadow, short purposeful motion); home hero video self-hosted from NASA SVS with a poster-only fallback when reduce motion is on | Owner request ("like the big sites, not like AI-made sites"); text size must be user-adjustable; no runtime call to NASA | reviews/phase-7c4-ui-settings.decision.md; tokens in `shared/theme/tokens.css`; media built by `scripts/build-hero-media.sh` (composition D (owner-approved 2026-12-03, TradingView-like): 1458×820 window centred on the globe (source rows 0–774 + 45 px measured-black padding on top) scaled 1.317× (≤ 1.5×) to 1920×1080, globe radius ≈ 1120 px, arc apex at ≈ 34 % of the height, arc ends ≈ 84 % at the sides; darkened (`eq` brightness −0.03 / saturation 0.85 + mid-tone curve, city lights kept); side fades (smoothstep over the outer 18 % of the width) and a bottom fade (1 − smoothstep from 55 % to 92 % of the height, rows ≥ 92 % pure black) multiplied into the pixels (no CSS overlay); BT.709 limited range, every encode tagged `-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709`; hero background token `--color-hero-bg` #000000 (was #02040a, owner-approved) = the dark page black, so the hero melts into the page; budgets: 1920 WebM 5,000,000 B, 1920 MP4 5,500,000 B owner-approved exception, 960 variants 2,000,000 B, poster 250,000 B); guest settings in `crypto-alert.settings.v1` (+ legacy `crypto-alert.locale` / `crypto-alert.theme`) |
 | ADR-21 | 2026-12-03 · LLM via the Gemini REST API behind `LlmProvider`; every AI output computed once and stored by input hash; pgvector embeddings (768-d) in the same Postgres; news = RSS headline + source summary + link, plus the full text fetched once in a job (addendum decision 7d §13, 2026-12-03) | Owner's cost rule: page views must never call the LLM; free-tier quotas; publishers' copyright | No SDK (Node `fetch`). Budgets and throttle in `AiService`; the database server must ship pgvector; a new embedding model means embedding everything again. Details: docs/AI.md, reviews/phase-7d-news-ai.decision.md |
+| ADR-22 | 2026-12-04 · Community content stored in Postgres incl. chart snapshots as BYTEA ≤ 1 MB; post-moderation by Gemini once per content hash + reports + admin queue | No object storage on Railway Hobby; content must be visible at once; free-tier quota | Images are served only by the API route and never loaded by a list query; a hidden idea hides its image too; 100 moderation requests per day cover ≤ 1000 items. Details: reviews/phase-7e-community.decision.md, docs/AI.md |
 
 ## 13. Future extensions (NOT to be built now)
 
@@ -477,7 +503,7 @@ Rule: **green/red only for price direction** (text, candles, MACD histogram, vol
 | Backtesting | New BE module `backtest/` reading the `candles` cache; move `features/indicators/lib` into a shared workspace package so BE and FE use the same functions. |
 | Stock market provider | New `StockProvider implements MarketDataProvider`; add `market` field to symbol metadata + provider registry keyed by market. Charts/alerts unchanged (they consume the interface). |
 | Email / Telegram alerts | New `EmailChannel` / `TelegramChannel implements NotificationChannel`, registered in `NOTIFICATION_CHANNELS`; per-user opt-in columns in `user_settings` via a new migration. Alert worker unchanged. |
-| Admin dashboard | `@Roles('admin')` guard using existing `users.role`; routes under `/api/v1/admin/*`; FE route `/admin`. |
+| Admin dashboard (beyond the moderation queue of 7e) | `AdminGuard` using `users.role`; routes under `/api/v1/admin/*`; FE route `/admin`. |
 | Figma redesign | Replace values in `shared/theme/tokens.css` and restyle `shared/ui/*`; no logic changes. |
 | More locales | Add `locales/<code>.json`; key-parity test covers it. |
 | Scale-out | Socket.IO Redis adapter; move `AlertWorker` to its own process consuming a Redis stream. |

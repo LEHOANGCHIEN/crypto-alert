@@ -25,7 +25,9 @@
 | email | varchar(254) | NOT NULL, UNIQUE, CHECK `email = lower(email)` |
 | password_hash | text | NULL (argon2id; NULL = Google-only account, Phase 7c2). **Never selected into API responses.** |
 | email_verified_at | timestamptz(3) | NULL = address not proven yet (Phase 7c3; set by a used verify/reset link or by a Google sign-in; backfilled for accounts with a Google identity) |
+| username | varchar(20) | NOT NULL, UNIQUE, CHECK `username ~ '^[a-z0-9_]{3,20}$'` (Phase 7e; made from the display name, never from the email; rules in API.md §3.2) |
 | display_name | varchar(50) | NOT NULL |
+| bio | varchar(160) | NULL (Phase 7e, public) |
 | role | user_role (`user`,`admin`) | NOT NULL, default `user` |
 | created_at | timestamptz(3) | NOT NULL, default now() |
 | updated_at | timestamptz(3) | NOT NULL, auto-updated |
@@ -113,10 +115,12 @@ CHECK `alerts_trigger_consistency`: `(status='ACTIVE' AND triggered_at IS NULL A
 | id | integer | PK |
 | user_id | integer | NOT NULL, FK → users.id ON DELETE CASCADE |
 | alert_id | integer | NULL, FK → alerts.id ON DELETE SET NULL |
-| type | notification_type (`ALERT_TRIGGERED`) | NOT NULL |
+| type | notification_type (`ALERT_TRIGGERED`; Phase 7e: `COMMUNITY_COMMENT`, `COMMUNITY_REPLY`, `COMMUNITY_LIKE`, `COMMUNITY_FOLLOW`, `COMMUNITY_NEW_IDEA`, `COMMUNITY_MODERATION`) | NOT NULL |
 | payload | jsonb | NOT NULL — structured data, **no human sentences** (shape below) |
 | read_at | timestamptz(3) | NULL = unread |
 | created_at | timestamptz(3) | NOT NULL, default now() |
+
+`dedupe_key` varchar(120) NULL (Phase 7e), UNIQUE (user_id, dedupe_key): NULL keys never collide, so alerts, comments and replies may repeat; `like:<type>:<id>:<actorId>` · `follow:<actorId>` · `idea:<id>` · `mod:<type>:<id>:<status>` are written once. Payload of the community types: API.md §2 `CommunityPayload` (the actor id is only in the key).
 
 INDEX (user_id, created_at DESC); INDEX (user_id, read_at).
 
@@ -275,6 +279,32 @@ Seed: no change (no sample data in the real market-data tables).
 
 Seed: no news rows.
 
+### Community tables (Phase 7e)
+**Moderation columns** on `ideas`, `minds` and `comments`:
+| Column | Type | Meaning |
+|---|---|---|
+| status | post_status (`PUBLISHED`,`HIDDEN`,`REMOVED`,`DELETED`) | Who may see it: API.md §3.15. Default `PUBLISHED` |
+| hidden_by | hidden_by (`AI`,`REPORTS`,`ADMIN`) | NULL unless hidden |
+| content_hash | char(64) | SHA-256 of the whole moderated text (idea: title + `\n` + body) |
+| mod_status | mod_status (`PENDING`,`ALLOW`,`REVIEW`,`BLOCK`,`SKIPPED`) | AI verdict; `SKIPPED` after 3 unusable answers |
+| mod_input_hash | char(64) | `content_hash` the verdict was made from; different = moderate again |
+| mod_categories · mod_attempts · mod_at | text[] · smallint · timestamptz(3) | AI categories, failed attempts for this text, time of the verdict |
+| reviewed_at | timestamptz(3) | Admin decision on this text; an edit clears it |
+| created_at · updated_at · edited_at | timestamptz(3) | `edited_at` NULL = never edited by the author |
+
+| Table | Columns (besides the moderation columns) | Constraints |
+|---|---|---|
+| ideas | author_id, symbol, interval, direction (`LONG`,`SHORT`,`NEUTRAL`), title varchar(120), body text, chart_state jsonb (API.md `ChartState`), like_count, comment_count | CHECK body ≤ 5000 chars, counters ≥ 0 |
+| idea_images | idea_id PK, mime, width, height, bytes bytea, sha256 | 1–1 with ideas; CHECK mime PNG/WebP, ≤ 1,048,576 bytes. Read only by the image route, never in a list |
+| minds | author_id, symbol, body text, like_count, comment_count | CHECK body ≤ 1000 chars, counters ≥ 0 |
+| comments | author_id, idea_id / mind_id, parent_id, body text | CHECK exactly one target, body ≤ 2000 chars; the service guarantees that a parent is a top-level comment of the same target |
+| likes | user_id, idea_id / mind_id, created_at | CHECK exactly one target; UNIQUE (user_id, idea_id), (user_id, mind_id) |
+| follows | follower_id, followee_id, created_at | PK both; CHECK not yourself |
+| community_votes | user_id, symbol, day date (UTC), side (`BULL`,`BEAR`), updated_at | PK (user_id, symbol, day) |
+| reports | reporter_id, idea_id / mind_id / comment_id, reason, note varchar(300), created_at, resolved_at | CHECK exactly one target; UNIQUE (reporter, target) |
+
+Every foreign key is `ON DELETE CASCADE`. `like_count` and `comment_count` change in the same transaction as the row they count; `comment_count` counts `PUBLISHED` comments only.
+
 ## 3. Prisma schema (authoritative)
 
 ```prisma
@@ -341,6 +371,12 @@ enum AlertStatus {
 
 enum NotificationType {
   ALERT_TRIGGERED
+  COMMUNITY_COMMENT
+  COMMUNITY_REPLY
+  COMMUNITY_LIKE
+  COMMUNITY_FOLLOW
+  COMMUNITY_NEW_IDEA
+  COMMUNITY_MODERATION
 
   @@map("notification_type")
 }
@@ -350,7 +386,9 @@ model User {
   email           String          @unique @db.VarChar(254)
   passwordHash    String?         @map("password_hash")
   emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  username        String          @unique @db.VarChar(20)
   displayName     String          @map("display_name") @db.VarChar(50)
+  bio             String?         @db.VarChar(160)
   role            UserRole        @default(user)
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -361,6 +399,14 @@ model User {
   notifications   Notification[]
   identities      UserIdentity[]
   emailTokens     EmailToken[]
+  ideas           Idea[]
+  minds           Mind[]
+  comments        Comment[]
+  likes           Like[]
+  following       Follow[]        @relation("Following")
+  followers       Follow[]        @relation("Followers")
+  votes           CommunityVote[]
+  reports         Report[]
 
   @@map("users")
 }
@@ -471,11 +517,13 @@ model Notification {
   alertId   Int?             @map("alert_id")
   type      NotificationType
   payload   Json             @db.JsonB
+  dedupeKey String?          @map("dedupe_key") @db.VarChar(120)
   readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   alert     Alert?           @relation(fields: [alertId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
   @@map("notifications")
@@ -735,6 +783,230 @@ model AiQueryCache {
 
   @@map("ai_query_cache")
 }
+
+// Phase 7e — community
+enum PostStatus {
+  PUBLISHED
+  HIDDEN
+  REMOVED
+  DELETED
+
+  @@map("post_status")
+}
+
+enum HiddenBy {
+  AI
+  REPORTS
+  ADMIN
+
+  @@map("hidden_by")
+}
+
+enum ModStatus {
+  PENDING
+  ALLOW
+  REVIEW
+  BLOCK
+  SKIPPED
+
+  @@map("mod_status")
+}
+
+enum IdeaDirection {
+  LONG
+  SHORT
+  NEUTRAL
+
+  @@map("idea_direction")
+}
+
+enum VoteSide {
+  BULL
+  BEAR
+
+  @@map("vote_side")
+}
+
+enum ReportReason {
+  SPAM
+  SCAM
+  ABUSE
+  SEXUAL
+  OTHER
+
+  @@map("report_reason")
+}
+
+model Idea {
+  id            Int           @id @default(autoincrement())
+  authorId      Int           @map("author_id")
+  symbol        String        @db.VarChar(20)
+  interval      String        @db.VarChar(3)
+  direction     IdeaDirection
+  title         String        @db.VarChar(120)
+  body          String
+  chartState    Json          @map("chart_state") @db.JsonB
+  likeCount     Int           @default(0) @map("like_count")
+  commentCount  Int           @default(0) @map("comment_count")
+  status        PostStatus    @default(PUBLISHED)
+  hiddenBy      HiddenBy?     @map("hidden_by")
+  contentHash   String        @map("content_hash") @db.Char(64)
+  modStatus     ModStatus     @default(PENDING) @map("mod_status")
+  modInputHash  String?       @map("mod_input_hash") @db.Char(64)
+  modCategories String[]      @default([]) @map("mod_categories")
+  modAttempts   Int           @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?     @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?     @map("edited_at") @db.Timestamptz(3)
+  author        User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  image         IdeaImage?
+  comments      Comment[]
+  likes         Like[]
+  reports       Report[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([symbol, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("ideas")
+}
+
+model IdeaImage {
+  ideaId Int    @id @map("idea_id")
+  mime   String @db.VarChar(20)
+  width  Int    @db.SmallInt
+  height Int    @db.SmallInt
+  bytes  Bytes
+  sha256 String @db.Char(64)
+  idea   Idea   @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@map("idea_images")
+}
+
+model Mind {
+  id            Int        @id @default(autoincrement())
+  authorId      Int        @map("author_id")
+  symbol        String     @db.VarChar(20)
+  body          String
+  likeCount     Int        @default(0) @map("like_count")
+  commentCount  Int        @default(0) @map("comment_count")
+  status        PostStatus @default(PUBLISHED)
+  hiddenBy      HiddenBy?  @map("hidden_by")
+  contentHash   String     @map("content_hash") @db.Char(64)
+  modStatus     ModStatus  @default(PENDING) @map("mod_status")
+  modInputHash  String?    @map("mod_input_hash") @db.Char(64)
+  modCategories String[]   @default([]) @map("mod_categories")
+  modAttempts   Int        @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?  @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?  @map("edited_at") @db.Timestamptz(3)
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  reports       Report[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([symbol, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("minds")
+}
+
+model Comment {
+  id            Int        @id @default(autoincrement())
+  authorId      Int        @map("author_id")
+  ideaId        Int?       @map("idea_id")
+  mindId        Int?       @map("mind_id")
+  parentId      Int?       @map("parent_id")
+  body          String
+  status        PostStatus @default(PUBLISHED)
+  hiddenBy      HiddenBy?  @map("hidden_by")
+  contentHash   String     @map("content_hash") @db.Char(64)
+  modStatus     ModStatus  @default(PENDING) @map("mod_status")
+  modInputHash  String?    @map("mod_input_hash") @db.Char(64)
+  modCategories String[]   @default([]) @map("mod_categories")
+  modAttempts   Int        @default(0) @map("mod_attempts") @db.SmallInt
+  modAt         DateTime?  @map("mod_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt      DateTime?  @map("edited_at") @db.Timestamptz(3)
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  idea          Idea?      @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind          Mind?      @relation(fields: [mindId], references: [id], onDelete: Cascade)
+  parent        Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]  @relation("CommentReplies")
+  reports       Report[]
+
+  @@index([ideaId, createdAt])
+  @@index([mindId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Like {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  ideaId    Int?     @map("idea_id")
+  mindId    Int?     @map("mind_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idea      Idea?    @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind      Mind?    @relation(fields: [mindId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ideaId])
+  @@unique([userId, mindId])
+  @@index([ideaId, createdAt])
+  @@map("likes")
+}
+
+model Follow {
+  followerId Int      @map("follower_id")
+  followeeId Int      @map("followee_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  follower   User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  followee   User     @relation("Followers", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
+  @@map("follows")
+}
+
+model CommunityVote {
+  userId    Int      @map("user_id")
+  symbol    String   @db.VarChar(20)
+  day       DateTime @db.Date
+  side      VoteSide
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, symbol, day])
+  @@index([symbol, day])
+  @@map("community_votes")
+}
+
+model Report {
+  id         Int          @id @default(autoincrement())
+  reporterId Int          @map("reporter_id")
+  ideaId     Int?         @map("idea_id")
+  mindId     Int?         @map("mind_id")
+  commentId  Int?         @map("comment_id")
+  reason     ReportReason
+  note       String?      @db.VarChar(300)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  idea       Idea?        @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  mind       Mind?        @relation(fields: [mindId], references: [id], onDelete: Cascade)
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, ideaId])
+  @@unique([reporterId, mindId])
+  @@unique([reporterId, commentId])
+  @@map("reports")
+}
 ```
 
 ### 3.1 Raw SQL appended to the `init` migration
@@ -797,6 +1069,11 @@ CREATE INDEX "news_articles_embedding_hnsw_idx" ON "news_articles"            --
 ### 3.9 Phase 7d full text migration
 `phase7d_news_fulltext` (Prisma-generated, no hand-written SQL): enum `news_content_status` and the new columns of `news_articles`. Existing articles start as `PENDING`; their AI text stays and is made again once, when their full text arrives.
 
+### 3.10 Phase 7e migration
+`phase7e_community` (Prisma-generated with `--create-only`, plus hand-written parts): the enums and tables above, `users.username` / `users.bio`, the new `notification_type` values (added but not used in the same migration) and `notifications.dedupe_key`.
+- **Username backfill** (hand-written; between the comments `-- backfill:start` and `-- backfill:end`, which the integration test uses): the column is added as NULL, every existing user gets a name from `display_name` with the rules of API.md §3.2 (`normalize(…, NFD)`, so the database encoding must be **UTF8**), duplicates and reserved names get `_<id>`, then `NOT NULL`, the format CHECK and the UNIQUE index follow. `backend/src/modules/users/username.ts` has the same steps for new users.
+- **CHECK constraints** (hand-written, Prisma does not model them): `users_username_format`, `ideas_body_length`, `ideas_counts`, `idea_images_mime`, `idea_images_size`, `minds_body_length`, `minds_counts`, `comments_body_length`, `comments_one_target`, `likes_one_target`, `follows_not_self`, `reports_one_target`.
+
 ## 4. Relations
 
 ```mermaid
@@ -814,6 +1091,17 @@ erDiagram
   coin_catalog ||--o| coin_description_translations : "AI translation (Phase 7d)"
   news_articles ||--o{ news_article_coins : "tagged with (Phase 7d)"
   coin_catalog ||--o{ news_article_coins : ""
+  users ||--o{ ideas : "writes (Phase 7e)"
+  users ||--o{ minds : "writes (Phase 7e)"
+  ideas ||--|| idea_images : snapshot
+  ideas |o--o{ comments : ""
+  minds |o--o{ comments : ""
+  comments |o--o{ comments : "reply to"
+  ideas |o--o{ likes : ""
+  minds |o--o{ likes : ""
+  users ||--o{ follows : "follower / followee"
+  users ||--o{ community_votes : ""
+  users ||--o{ reports : "reports ideas, minds, comments"
 ```
 
 The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) and `ai_query_cache` (Phase 7d) have no relations: they are caches keyed by symbol / day / hash.
@@ -826,17 +1114,19 @@ The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `
 | Every change | Edit `schema.prisma` → `npx prisma migrate dev --name <snake_case_description>` → commit the schema **and** the new `prisma/migrations/<timestamp>_<name>/` folder together. Update this file in the same commit. |
 | Forbidden | `prisma db push` (anywhere), editing or deleting an already-committed migration, manual DDL on the deployed DB. |
 | Local dev DB | `crypto_alert` (docker-compose). `prisma migrate dev` allowed. |
-| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters, coin_description_translations, news_articles, news_article_coins, ai_query_cache RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`), then seed and load the mock fixtures (Phase 7b). |
+| Test DB | `crypto_alert_test`. The integration-test script and the Playwright `webServer` run `prisma migrate deploy` against the test `DATABASE_URL` before running (locally and in CI). Between tests: `TRUNCATE users, candles, coin_catalog, coin_profiles, coin_market_cap_daily, derivatives_daily, market_snapshots, fear_greed_daily, liquidation_buckets, indicator_snapshots, source_call_counters, coin_description_translations, news_articles, news_article_coins, ai_query_cache RESTART IDENTITY CASCADE` (via `POST /api/v1/test/reset`; the community tables of Phase 7e go with `users … CASCADE`), then seed and load the mock fixtures (Phase 7b). |
 | Production | `prisma migrate deploy` runs in the start command before the app boots. |
 | Rollback | Never "down" migrate. Fix forward with a new migration. |
 
 ## 6. Seed policy (`backend/prisma/seed.ts`, run with `npm run db:seed -w backend`)
 
+**Community demo data (Phase 7e, local databases only, never through `/test/reset`):** 3 verified users and 6 ideas with snapshots (`backend/prisma/seed-assets/`), plus minds, comments, likes, follows and votes; created once, a second run changes nothing.
+
 Idempotent: upserts the demo user, then **deletes and recreates** only the demo user's watchlist, alerts and notifications. Never touches other users.
 
 | Data | Value |
 |---|---|
-| User | email `demo@example.com`, password `Demo@123456`, display name `Demo User`, role `user`, **email verified** (`email_verified_at` = seed time; Phase 7c3) |
+| User | email `demo@example.com`, password `Demo@123456`, display name `Demo User`, username `demo` (Phase 7e), role `user`, **email verified** (`email_verified_at` = seed time; Phase 7c3) |
 | Settings | `vi`, `dark`, `Asia/Ho_Chi_Minh`, font size `md`, reduce motion off, number format `null`, default interval `1h` (the column defaults, Phase 7c4) |
 | Watchlist | `BTCUSDT`, `ETHUSDT`, `SOLUSDT` (in this order) |
 | Active alerts | `BTCUSDT ABOVE 1000000`; `ETHUSDT BELOW 100` (far from real prices so they don't fire during a demo) |

@@ -98,7 +98,7 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Attribution | "Fear & Greed Index: alternative.me" |
 
 ## 3b. Job names (`POST /test/jobs/run`)
-`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators` · Phase 7d: `news-ingest` · `news-content` · `news-retention` · `ai-news-enrich` · `ai-embed` · `ai-coin-translate`. Jobs bound to a source return that source's status (`news-ingest` and `news-content` → `news`); `liquidations-cleanup`, `screener-indicators`, `news-retention` and the three `ai-*` jobs return the market-data provider status (the AI status is in `/health` `sources.llm`).
+`sentiment-fear-greed` · `catalog-global` · `catalog-markets-1` · `catalog-markets-2` · `catalog-categories` · `catalog-category-members` · `catalog-trending` · `coin-profiles` · `coin-market-cap-history` · `derivatives-daily` · `derivatives-funding` · `derivatives-tickers` · `liquidations-cleanup` · `screener-indicators` · Phase 7d: `news-ingest` · `news-content` · `news-retention` · `ai-news-enrich` · `ai-embed` · `ai-coin-translate` · Phase 7e: `ai-moderate`. Jobs bound to a source return that source's status (`news-ingest` and `news-content` → `news`); `liquidations-cleanup`, `screener-indicators`, `news-retention` and the four `ai-*` jobs return the market-data provider status (the AI status is in `/health` `sources.llm`).
 
 ## 3c. Brevo (account email, Phase 7c3) — not a market source
 | Item | Value |
@@ -156,9 +156,9 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 | Endpoints | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` and `…:batchEmbedContents`, header `x-goog-api-key` (never logged or committed), timeout 60 s for text, 20 s for embeddings |
 | Models | `gemini-3.5-flash-lite` (text), `gemini-embedding-001` (768-d vectors) |
 | Free quota (AI Studio, 2026-12-03) | text 15 requests/min · 250K tokens/min · 500 requests/day; embeddings 100 requests/min · 30K tokens/min · 1,000 requests/day (resets at midnight Pacific) |
-| Our budgets (UTC day) | 200 + 60 text requests; 500 + 200 embedded texts (`source_call_counters`, docs/AI.md) |
-| What is sent | Only public text: headlines, source summaries and article texts (≤ 6,000 characters) of the publishers, CoinGecko's English coin descriptions, and the **search text** of a logged-in user's news search. **Never** an email, name, user id, setting, alert or watchlist |
-| Free-tier data use | On the free tier Google may use the submitted content to improve its products, and people may review it. The privacy page (`/legal/privacy`) tells users that news search text is sent to Google Gemini |
+| Our budgets (UTC day) | 200 (news) + 100 (moderation, Phase 7e) + 0 (coin descriptions, switched off since 7e) text requests; 500 + 200 embedded texts (`source_call_counters`, docs/AI.md) |
+| What is sent | Only public text: headlines, source summaries and article texts (≤ 6,000 characters) of the publishers, CoinGecko's English coin descriptions, the **search text** of a logged-in user's news search, and the text (≤ 2,000 characters, nothing else) of community ideas, minds and comments for moderation (Phase 7e). **Never** an email, name, user id, setting, alert or watchlist |
+| Free-tier data use | On the free tier Google may use the submitted content to improve its products, and people may review it. The privacy page (`/legal/privacy`) tells users that news search text and the text of community posts are sent to Google Gemini |
 | Labels | AI text is marked in the UI ("AI" on news summaries, "Bản dịch tự động" on coin descriptions) |
 
 ## 4. Binance spot (existing `MarketDataProvider`)
