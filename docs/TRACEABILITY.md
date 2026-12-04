@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 167 ACs · passing 164 · failing 0 · pending 3 (Phase 7e: AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 167 ACs · passing 165 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -174,4 +174,4 @@
 | AC-COMM-09 | 7e | community/notifications.spec.ts | AC-COMM-09 community notifications | passing |  |
 | AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | passing |  |
 | AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | passing |  |
-| AC-AI-05 | 7e | ai/moderation.spec.ts | AC-AI-05 AI moderation once per content | pending | |
+| AC-AI-05 | 7e | ai/moderation.spec.ts | AC-AI-05 AI moderation once per content | passing |  |

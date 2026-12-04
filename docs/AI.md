@@ -1,6 +1,6 @@
 # AI — Crypto Alert
 
-> AI base of Phase 7d (source of truth: `reviews/phase-7d-news-ai.decision.md`). Code: `backend/src/modules/ai/` (provider, budgets, throttle, validation, coin translation, query cache) and `backend/src/modules/news/` (enrichment, embeddings, related news, search). What is sent to Google and the free-tier data-use note: DATA-SOURCES.md §3f.
+> AI base of Phase 7d (source of truth: `reviews/phase-7d-news-ai.decision.md`). Code: `backend/src/modules/ai/` (provider, budgets, throttle, validation, coin translation, query cache) and `backend/src/modules/news/` (enrichment, embeddings, related news, search), and `backend/src/modules/community/moderation.*` (moderation, Phase 7e). What is sent to Google and the free-tier data-use note: DATA-SOURCES.md §3f.
 
 ## 1. The cost rule
 **Every AI output is produced once and stored; page views never call the LLM.** Each result is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. The single AI call inside a request is the embedding of a logged-in user's search text, and only when that text is not in `ai_query_cache` yet.
@@ -129,6 +129,8 @@ Input: `[{ "id": 1, "text": "…" }]` (≤ 10 items; `id` counts from 1 inside t
 ```
 - Which items: not deleted, fewer than 3 failed attempts, no admin decision on this text, and never moderated or changed since (`mod_input_hash` ≠ `content_hash`).
 - `allow` → nothing visible · `review` → stays visible, enters the admin queue · `block` → `HIDDEN` by AI + one `COMMUNITY_MODERATION` notification. A verdict is stored only if the text is still the one that was sent.
+- Only a published item becomes `HIDDEN`: one that is already hidden or removed keeps its state, whatever the verdict of an edited text is. `allow` never makes a hidden item visible again; an admin does.
+- Each item of the answer is checked on its own; a missing id, an id answered twice, an unknown verdict or category counts as unusable for that item. The categories of `allow` are dropped.
 - Attempts, outages and "sent alone after a failed attempt" work as in §3; after 3 unusable answers the item is `SKIPPED` and stays visible.
 - Mock: a text with `[[block]]` → block/`spam`, `[[review]]` → review/`other`, else allow.
 

@@ -7,9 +7,9 @@ type Status = 'PUBLISHED' | 'HIDDEN' | 'REMOVED' | 'DELETED';
 export type PostType = Exclude<TargetType, 'comment'>;
 
 /** What every kind of item has in common; `title` only for ideas, `postType`/`postId` = the page it belongs to. */
-export type Target = { id: number; authorId: number; status: Status; title: string | null; body: string; symbol: string; contentHash: string; postType: PostType; postId: number };
+export type Target = { id: number; authorId: number; status: Status; title: string | null; body: string; symbol: string; contentHash: string; reviewedAt: Date | null; postType: PostType; postId: number };
 
-const common = { id: true, authorId: true, status: true, body: true, contentHash: true } as const;
+const common = { id: true, authorId: true, status: true, body: true, contentHash: true, reviewedAt: true } as const;
 
 export async function findTarget(db: Db, type: TargetType, id: number): Promise<Target | null> {
   if (type === 'idea') {

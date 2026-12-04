@@ -430,7 +430,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Home section, header Community menu + drawer + avatar menu + footer, `/me/ideas`, Ctrl+K groups, static pages text
 - [x] Notifications (types, dedupe, fan-out, bell rendering)
 - [x] Reports, visibility rules, admin queue `/me/moderation`
-- [ ] `ai-moderate` job + prompt + docs/AI.md
+- [x] `ai-moderate` job + prompt + docs/AI.md
 - [ ] Local seed: 3 verified demo community users + 6 ideas with snapshots, minds, comments, likes, follows, votes; `demo@example.com` gets the username `demo`
 - [ ] Playwright AC-COMM-01…11, AC-AI-05; full regression; TRACEABILITY; CONTEXT test ids; log line
 

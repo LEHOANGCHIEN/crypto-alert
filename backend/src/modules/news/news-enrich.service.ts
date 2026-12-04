@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { aiFailure, AiService } from '../ai/ai.service';
+import { batches } from '../ai/batches';
 import { CatalogService } from '../catalog/catalog.service';
 import { SourceError } from '../sources/source.types';
 import { aiText } from './article-html';
@@ -21,13 +22,7 @@ const inputOf = (a: Due): EnrichInput => (a.contentHtml === null ? { id: a.id, t
 /** The article as it was when it was sent: nothing is written once the text the AI read has changed. */
 const unchanged = (a: Due) => (a.aiInputHash === null ? { id: a.id, aiInputHash: null, contentHash: a.contentHash } : { id: a.id, aiInputHash: a.aiInputHash });
 
-/** New articles share requests of five; one that already failed is sent alone, so a bad article cannot fail its neighbours again. */
-export function enrichBatches<T extends { aiAttempts: number }>(due: T[]): T[][] {
-  const fresh = due.filter((a) => a.aiAttempts === 0);
-  const batches: T[][] = [];
-  for (let i = 0; i < fresh.length; i += ENRICH_BATCH) batches.push(fresh.slice(i, i + ENRICH_BATCH));
-  return [...batches, ...due.filter((a) => a.aiAttempts > 0).map((a) => [a])];
-}
+export const enrichBatches = <T extends { aiAttempts: number }>(due: T[]): T[][] => batches(due, ENRICH_BATCH, (a) => a.aiAttempts);
 
 /** Ticker or CoinGecko id (any case) → CoinGecko id, only for coins with a Binance USDT pair. A ticker wins over an id. */
 export function coinIndex(coins: Iterable<{ coingeckoId: string; symbol: string; marketCapRank: number | null }>): Map<string, string> {
@@ -66,10 +61,10 @@ export class NewsEnrichService {
   async run(): Promise<EnrichRun> {
     const result: EnrichRun = { enriched: 0, failed: 0, requests: 0, stoppedBy: null };
     if (!this.ai.isEnabled('llm:news-enrich')) return result;
-    const batches = enrichBatches(await this.due(ENRICH_PER_RUN));
-    if (batches.length === 0) return result;
+    const due = enrichBatches(await this.due(ENRICH_PER_RUN));
+    if (due.length === 0) return result;
     const coins = coinIndex((await this.catalog.byBinanceSymbol()).values());
-    for (const batch of batches) {
+    for (const batch of due) {
       const sent = batch.map(inputOf);
       try {
         const answer = await this.ai.generate(newsEnrichRequest(sent), NewsEnrichAnswer);
