@@ -1120,7 +1120,7 @@ The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `
 
 ## 6. Seed policy (`backend/prisma/seed.ts`, run with `npm run db:seed -w backend`)
 
-**Community demo data (Phase 7e, local databases only, never through `/test/reset`):** 3 verified users and 6 ideas with snapshots (`backend/prisma/seed-assets/`), plus minds, comments, likes, follows and votes; created once, a second run changes nothing.
+**Community demo data (Phase 7e, local databases only, never through `/test/reset`):** 3 verified users and 6 ideas with snapshots (`backend/prisma/seed-assets/`), plus minds, comments, likes, follows and votes; created once, a second run changes nothing. The people are `lan.demo@example.com`, `huy.demo@example.com` and `tri.demo@example.com` with the password of the demo user. "Local" = the host of `DATABASE_URL` is `localhost`, `127.0.0.1` or `::1`; any other database gets only the demo user. The texts count as reviewed, so `ai-moderate` sends none of them. Code: `backend/src/seed/seed-community.ts`.
 
 Idempotent: upserts the demo user, then **deletes and recreates** only the demo user's watchlist, alerts and notifications. Never touches other users.
 
