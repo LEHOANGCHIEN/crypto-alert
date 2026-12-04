@@ -239,6 +239,26 @@ export type Mind = { id: number; symbol: string; body: string; author: Author; l
 export type Comment = { id: number; parentId: number | null; author: Author | null; body: string | null; status: PostStatus | 'deleted'; canEdit: boolean; createdAt: string; editedAt: string | null };
 export type CommentThread = Comment & { replies: Comment[] };
 export type VoteSide = 'bull' | 'bear';
+export type TargetType = 'idea' | 'mind' | 'comment';
+export type ReportReason = 'spam' | 'scam' | 'abuse' | 'sexual' | 'other';
+export type ModerationCategory = 'spam' | 'scam' | 'hate' | 'harassment' | 'sexual' | 'violence' | 'personal_data' | 'illegal' | 'other';
+/** `GET /admin/moderation` */
+export type ModerationItem = {
+  targetType: TargetType;
+  id: number;
+  status: PostStatus;
+  hiddenBy: 'ai' | 'reports' | 'admin' | null;
+  author: Author;
+  title: string | null;
+  body: string;
+  /** The page of a comment. */
+  parent: { type: 'idea' | 'mind'; id: number } | null;
+  modStatus: 'pending' | 'allow' | 'review' | 'block' | 'skipped';
+  categories: ModerationCategory[];
+  /** Only reports without a decision. */
+  reports: { count: number; reasons: { reason: ReportReason; count: number }[]; notes: string[] };
+  createdAt: string;
+};
 /** `GET /community/search` */
 export type CommunitySearch = { ideas: IdeaCard[]; users: ProfileCard[] };
 export type Votes = { day: string; bull: number; bear: number; myVote: VoteSide | null };

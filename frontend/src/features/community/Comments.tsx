@@ -131,7 +131,7 @@ function CommentItem({ comment: c, now, wanted, onReply }: { comment: Comment; n
     <div id={`comment-${c.id}`} data-testid={`comment-${c.id}`} data-status={c.status} className={`flex flex-col gap-2 ${frame}`}>
       <div className="flex items-start justify-between gap-2">
         <AuthorLine author={c.author} createdAt={c.createdAt} editedAt={c.editedAt} now={now} size="sm" />
-        <ItemMenu type="comment" id={c.id} canEdit={c.canEdit} onEdit={() => setEditing(true)} />
+        <ItemMenu type="comment" id={c.id} status={c.status} canEdit={c.canEdit} onEdit={() => setEditing(true)} />
       </div>
       {(c.status === 'hidden' || c.status === 'removed') && (
         <p role="status" data-testid="comment-status" className="text-meta text-warning">

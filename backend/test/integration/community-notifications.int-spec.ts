@@ -120,8 +120,9 @@ describe('community notifications (real test DB)', () => {
     await prisma.follow.createMany({ data: extra.map((u) => ({ followerId: u.id, followeeId: alice.id, createdAt: later })) });
     const res = await postIdea(app, alice, ideaData({ title: 'Ý tưởng mới của Alice' })).expect(201);
     const id = res.body.data.id as number;
-    await until(async () => (await prisma.notification.count()) >= 1001); // + the follow notification of Alice
-    expect(await prisma.notification.count({ where: { type: 'COMMUNITY_NEW_IDEA' } })).toBe(1000);
+    const told = () => prisma.notification.count({ where: { type: 'COMMUNITY_NEW_IDEA' } });
+    await until(async () => (await told()) > 0); // one statement writes them all
+    expect(await told()).toBe(1000);
     expect(await types(carol)).toEqual([]); // the oldest follower is number 1001
     const row = await prisma.notification.findFirstOrThrow({ where: { type: 'COMMUNITY_NEW_IDEA' } });
     expect(row.payload).toEqual({ actor: { username: 'alice', displayName: 'Alice' }, target: { type: 'idea', id, title: 'Ý tưởng mới của Alice', symbol: 'BTCUSDT' } });

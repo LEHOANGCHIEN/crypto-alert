@@ -37,6 +37,9 @@ export async function requireVisible(db: Db, type: TargetType, id: number, viewe
   return target;
 }
 
+/** Columns of a report about this item. */
+export const reportOn = (type: TargetType, id: number) => (type === 'idea' ? { ideaId: id } : type === 'mind' ? { mindId: id } : { commentId: id });
+
 const TABLE: Record<TargetType, Prisma.Sql> = { idea: Prisma.raw('ideas'), mind: Prisma.raw('minds'), comment: Prisma.raw('comments') };
 
 /** Reads the item under a row lock, so an edit, a report, an admin decision and an AI verdict never overwrite each other. */

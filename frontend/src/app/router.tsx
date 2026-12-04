@@ -21,7 +21,7 @@ import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { SymbolCommunityTab, SymbolDerivativesTab, SymbolNewsTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
 import { NewsArticlePage, NewsPage } from '../features/news';
-import { IdeaPage, IdeasPage, MindPage, MindsPage, MyIdeasPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
+import { IdeaPage, IdeasPage, MindPage, MindsPage, ModerationPage, MyIdeasPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -121,6 +121,7 @@ export const router = createBrowserRouter([
               { path: '/me/ideas', element: <MyIdeasPage /> },
             ],
           },
+          { path: '/me/moderation', element: <ModerationPage /> },
           { path: '/about', element: <ContentPage id="about" /> },
           { path: '/faq', element: <ContentPage id="faq" /> },
           { path: '/status', element: <StatusPage /> },

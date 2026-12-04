@@ -64,6 +64,11 @@ export function UserMenu({ variant = 'site' }: { variant?: 'site' | 'chart' }) {
           <Link role="menuitem" to="/me/ideas" data-testid="menu-ideas" onClick={() => setOpen(false)} className={itemClass}>
             {t('menu.ideas')}
           </Link>
+          {user.role === 'admin' && (
+            <Link role="menuitem" to="/me/moderation" data-testid="menu-moderation" onClick={() => setOpen(false)} className={itemClass}>
+              {t('menu.moderation')}
+            </Link>
+          )}
           <Link role="menuitem" to="/account" data-testid="menu-account" onClick={() => setOpen(false)} className={itemClass}>
             {t('menu.account')}
           </Link>

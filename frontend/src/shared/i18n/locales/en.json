@@ -166,7 +166,8 @@
     "bio": "Bio",
     "title": "Title",
     "body": "Text",
-    "direction": "Price direction"
+    "direction": "Price direction",
+    "note": "Note"
   },
   "common": {
     "loading": "Loading…"
@@ -178,7 +179,8 @@
     "settings": "Settings",
     "theme": "Theme",
     "profile": "My profile",
-    "ideas": "My ideas"
+    "ideas": "My ideas",
+    "moderation": "Moderation"
   },
   "auth": {
     "login": {
@@ -1303,7 +1305,10 @@
     "menu": {
       "label": "More options",
       "edit": "Edit",
-      "delete": "Delete"
+      "delete": "Delete",
+      "report": "Report",
+      "restore": "Restore",
+      "remove": "Remove"
     },
     "cancel": "Cancel",
     "save": "Save",
@@ -1373,6 +1378,61 @@
       "emptyIdeas": "You have not published an idea yet.",
       "emptyMinds": "You have not posted a mind yet.",
       "writeMind": "Write a mind"
+    },
+    "report": {
+      "title": "Report a violation",
+      "intro": "Choose a reason. The author does not learn who reported it.",
+      "reasonLabel": "Reason",
+      "reasons": {
+        "spam": "Spam, advertising",
+        "scam": "Scam",
+        "abuse": "Insults, harassment",
+        "sexual": "Sexual content",
+        "other": "Another reason"
+      },
+      "note": "Note for the admins (optional)",
+      "submit": "Send report",
+      "sent": "Report sent. Thank you."
+    },
+    "moderation": {
+      "title": "Moderation",
+      "subtitle": "Content that is hidden, reported or flagged by the AI",
+      "empty": "Nothing is waiting for a decision.",
+      "types": {
+        "idea": "Idea",
+        "mind": "Minds",
+        "comment": "Comment"
+      },
+      "hiddenBy": {
+        "ai": "Hidden by the AI",
+        "reports": "Hidden after several reports",
+        "admin": "Hidden by an admin"
+      },
+      "aiVerdict": {
+        "review": "AI: needs a look",
+        "block": "AI: violation"
+      },
+      "categories": {
+        "spam": "Spam",
+        "scam": "Scam",
+        "hate": "Hate",
+        "harassment": "Harassment",
+        "sexual": "Sexual",
+        "violence": "Violence",
+        "personal_data": "Personal data",
+        "illegal": "Illegal",
+        "other": "Other"
+      },
+      "reports_one": "{{count}} report",
+      "reports_other": "{{count}} reports",
+      "reason": "{{reason}}: {{count}}",
+      "notes": "Notes of the reporters",
+      "open": "Open post",
+      "openComment": "Open comment",
+      "keep": "Keep",
+      "restored": "Everybody can see the content now.",
+      "removed": "The content was removed.",
+      "confirmRemove": "Remove this content? Only its author and admins will still see it."
     }
   }
 }

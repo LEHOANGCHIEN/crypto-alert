@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
-import { IsDefined, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { sha256 } from '../../common/sha256';
 
 /** Control characters except the line break, and the marks that can reverse the order of the text around them. */
@@ -19,6 +19,15 @@ export const UserText = (min: number, max: number, clean: (raw: string) => strin
     MinLength(min, { context: { code: 'TOO_SHORT', params: { min } } }),
     MaxLength(max, { context: { code: 'TOO_LONG', params: { max } } }),
     Transform(({ value }) => (typeof value === 'string' ? clean(value) : value)),
+  );
+
+/** User text that may be left out; nothing but spaces counts as left out. */
+export const OptionalUserText = (max: number) =>
+  applyDecorators(
+    IsOptional(),
+    IsString(),
+    MaxLength(max, { context: { code: 'TOO_LONG', params: { max } } }),
+    Transform(({ value }) => (typeof value === 'string' ? cleanText(value) || undefined : value)),
   );
 
 /** The text the moderation reads; its hash decides whether it has to be read again. */

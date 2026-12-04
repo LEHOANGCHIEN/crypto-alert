@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { useTranslation } from 'react-i18next';
 import { request } from '../../shared/api/http';
 import { retryUnlessAnswered as retry } from '../../shared/api/queryClient';
-import type { CommentThread, IdeaCard, Mind, Page, ProfileCard, PublicProfile, Votes, VoteSide } from '../../shared/api/types';
+import type { CommentThread, IdeaCard, Mind, ModerationItem, Page, ProfileCard, PublicProfile, TargetType, Votes, VoteSide } from '../../shared/api/types';
 import { COMMUNITY, COMMUNITY_STALE_MS as staleTime, useViewer } from '../../shared/community/queries';
 import { errorText } from '../../shared/i18n/errorText';
 import { toast } from '../../shared/ui/toast';
@@ -36,6 +36,8 @@ export const useMinds = (q: FeedQuery) => usePages<Mind>(['minds', requestParams
 export const useComments = (type: PostType, id: number) => usePages<CommentThread>(['comments', type, id], `/${type}s/${id}/comments`);
 export const usePeople = (username: string, side: 'followers' | 'following') => usePages<ProfileCard>(['people', username, side], `/users/${username}/${side}`);
 
+export const useModerationQueue = () => usePages<ModerationItem>(['moderation'], '/admin/moderation');
+
 export function useMind(id: number | null) {
   const viewer = useViewer();
   return useQuery({ queryKey: [COMMUNITY, 'mind', id, viewer], queryFn: () => request<Mind>('GET', `/minds/${id}`), enabled: id !== null && viewer !== null, staleTime, retry });
@@ -61,6 +63,20 @@ export function useLike(type: PostType, id: number) {
   return useMutation({
     mutationFn: (like: boolean) => request<{ liked: boolean; likeCount: number }>(like ? 'PUT' : 'DELETE', `/${type}s/${id}/like`),
     onSuccess: ({ liked, likeCount }) => patchPost(client, type, id, { likedByMe: liked, likeCount }),
+    onError: (e) => toast.error(errorText(t, e)),
+  });
+}
+
+/** An admin restores or removes an item; both close its reports. */
+export function useDecision(type: TargetType, id: number) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (action: 'restore' | 'remove') => request('POST', `/admin/moderation/${type}/${id}`, { action }),
+    onSuccess: (_, action) => {
+      toast.success(t(action === 'restore' ? 'community.moderation.restored' : 'community.moderation.removed'));
+      return refreshCommunity(client);
+    },
     onError: (e) => toast.error(errorText(t, e)),
   });
 }

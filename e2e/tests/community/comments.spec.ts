@@ -45,10 +45,12 @@ test('AC-COMM-05 comments with one reply level', async ({ page, browser }) => {
   await page.goto('/ideas');
   await expect(page.getByTestId(`idea-card-${idea.id}`).getByTestId('idea-card-comments')).toHaveText('3');
 
-  // Edit: only the own comment has a menu; the label appears.
+  // Edit: only the own comment can be edited; the label appears. Other people's comments can be reported.
   await page.goto(url);
   await expect(page.getByTestId(`comment-${replyId}`)).toBeVisible();
-  await expect(page.getByTestId(`menu-comment-${replyId}`)).toHaveCount(0);
+  await page.getByTestId(`menu-comment-${replyId}`).click();
+  await expect(page.locator(`[data-testid^="menu-comment-${replyId}-item-"]`)).toHaveText(['Báo cáo']);
+  await page.keyboard.press('Escape');
   expect(await errorCode(await author.send('PATCH', `/comments/${firstId}`, { body: 'Không phải của tôi' }), 404)).toBe('COMMENT_NOT_FOUND');
   expect(await errorCode(await author.send('DELETE', `/comments/${firstId}`), 404)).toBe('COMMENT_NOT_FOUND');
   await pickMenu(page, `comment-${firstId}`, 'edit');

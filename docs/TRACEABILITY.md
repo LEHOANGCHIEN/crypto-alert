@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 167 ACs · passing 162 · failing 0 · pending 5 (Phase 7e: AC-COMM-10, AC-COMM-11, AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 167 ACs · passing 164 · failing 0 · pending 3 (Phase 7e: AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -172,6 +172,6 @@
 | AC-COMM-07 | 7e | community/minds.spec.ts | AC-COMM-07 minds and plain user text | passing | link splitter: `links.test.ts`; text cleaning: `text.spec.ts` |
 | AC-COMM-08 | 7e | community/votes.spec.ts | AC-COMM-08 daily bull and bear votes | passing | a new UTC day starts empty (injected clock): `community.int-spec.ts` |
 | AC-COMM-09 | 7e | community/notifications.spec.ts | AC-COMM-09 community notifications | passing |  |
-| AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | pending | |
-| AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | pending | |
+| AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | passing |  |
+| AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | passing |  |
 | AC-AI-05 | 7e | ai/moderation.spec.ts | AC-AI-05 AI moderation once per content | pending | |

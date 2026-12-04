@@ -3,6 +3,7 @@ export { IdeasPage } from './IdeasPage';
 export { HomeIdeas, LatestIdeas } from './LatestIdeas';
 export { MindPage } from './MindPage';
 export { MindsPage } from './MindsPage';
+export { ModerationPage } from './ModerationPage';
 export { MyIdeasPage } from './MyIdeasPage';
 export { SymbolCommunity } from './SymbolCommunity';
 export { VoteCard } from './VoteCard';

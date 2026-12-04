@@ -27,6 +27,14 @@ export function decodePopular(raw: string): PopularCursor {
   return { at: new Date(at), id, likes, asOf: new Date(asOf) };
 }
 
+/** Position in the moderation queue, which mixes ideas, minds and comments: their ids can be equal. */
+export type QueueCursor = Keyset & { kind: number };
+export const encodeQueue = (c: QueueCursor): string => encode([c.at.getTime(), c.id, c.kind]);
+export function decodeQueue(raw: string): QueueCursor {
+  const [at, id, kind] = decode(raw, 3);
+  return { at: new Date(at), id, kind };
+}
+
 /** Rows after the cursor, newest first (or oldest first), for `orderBy: [{ createdAt }, { id }]`. */
 export const before = (c: Keyset) => ({ OR: [{ createdAt: { lt: c.at } }, { createdAt: c.at, id: { lt: c.id } }] });
 export const after = (c: Keyset) => ({ OR: [{ createdAt: { gt: c.at } }, { createdAt: c.at, id: { gt: c.id } }] });

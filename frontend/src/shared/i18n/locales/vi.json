@@ -166,7 +166,8 @@
     "bio": "Giới thiệu",
     "title": "Tiêu đề",
     "body": "Nội dung",
-    "direction": "Hướng giá"
+    "direction": "Hướng giá",
+    "note": "Ghi chú"
   },
   "common": {
     "loading": "Đang tải…"
@@ -178,7 +179,8 @@
     "settings": "Cài đặt",
     "theme": "Giao diện",
     "profile": "Hồ sơ của tôi",
-    "ideas": "Ý tưởng của tôi"
+    "ideas": "Ý tưởng của tôi",
+    "moderation": "Kiểm duyệt"
   },
   "auth": {
     "login": {
@@ -1303,7 +1305,10 @@
     "menu": {
       "label": "Tùy chọn khác",
       "edit": "Sửa",
-      "delete": "Xoá"
+      "delete": "Xoá",
+      "report": "Báo cáo",
+      "restore": "Khôi phục",
+      "remove": "Gỡ"
     },
     "cancel": "Hủy",
     "save": "Lưu",
@@ -1373,6 +1378,61 @@
       "emptyIdeas": "Bạn chưa đăng ý tưởng nào.",
       "emptyMinds": "Bạn chưa đăng minds nào.",
       "writeMind": "Viết minds"
+    },
+    "report": {
+      "title": "Báo cáo vi phạm",
+      "intro": "Chọn lý do. Người đăng không biết ai đã báo cáo.",
+      "reasonLabel": "Lý do",
+      "reasons": {
+        "spam": "Spam, quảng cáo",
+        "scam": "Lừa đảo",
+        "abuse": "Xúc phạm, quấy rối",
+        "sexual": "Nội dung khiêu dâm",
+        "other": "Lý do khác"
+      },
+      "note": "Ghi chú cho quản trị viên (không bắt buộc)",
+      "submit": "Gửi báo cáo",
+      "sent": "Đã gửi báo cáo. Cảm ơn bạn."
+    },
+    "moderation": {
+      "title": "Kiểm duyệt",
+      "subtitle": "Nội dung đang ẩn, bị báo cáo hoặc được AI đánh dấu",
+      "empty": "Không có nội dung nào chờ xử lý.",
+      "types": {
+        "idea": "Ý tưởng",
+        "mind": "Minds",
+        "comment": "Bình luận"
+      },
+      "hiddenBy": {
+        "ai": "AI ẩn",
+        "reports": "Ẩn do nhiều báo cáo",
+        "admin": "Quản trị viên ẩn"
+      },
+      "aiVerdict": {
+        "review": "AI: cần xem lại",
+        "block": "AI: vi phạm"
+      },
+      "categories": {
+        "spam": "Spam",
+        "scam": "Lừa đảo",
+        "hate": "Thù ghét",
+        "harassment": "Quấy rối",
+        "sexual": "Khiêu dâm",
+        "violence": "Bạo lực",
+        "personal_data": "Dữ liệu cá nhân",
+        "illegal": "Bất hợp pháp",
+        "other": "Khác"
+      },
+      "reports_one": "{{count}} báo cáo",
+      "reports_other": "{{count}} báo cáo",
+      "reason": "{{reason}}: {{count}}",
+      "notes": "Ghi chú của người báo cáo",
+      "open": "Mở bài viết",
+      "openComment": "Mở bình luận",
+      "keep": "Giữ lại",
+      "restored": "Nội dung đang hiển thị với mọi người.",
+      "removed": "Đã gỡ nội dung.",
+      "confirmRemove": "Gỡ nội dung này? Chỉ tác giả và quản trị viên còn xem được."
     }
   }
 }

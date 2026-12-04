@@ -429,7 +429,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Frontend `/ideas`, `/ideas/:id`, `/minds`, profile tabs, symbol community tab/section/vote card → **screenshots + stop for owner approval** (approved 2026-12-04 with 4 changes: balanced titles, profile breadcrumb, two different coin labels, one-row tabs on phones; affected screenshots re-taken with the suffix `-v2`)
 - [x] Home section, header Community menu + drawer + avatar menu + footer, `/me/ideas`, Ctrl+K groups, static pages text
 - [x] Notifications (types, dedupe, fan-out, bell rendering)
-- [ ] Reports, visibility rules, admin queue `/me/moderation`
+- [x] Reports, visibility rules, admin queue `/me/moderation`
 - [ ] `ai-moderate` job + prompt + docs/AI.md
 - [ ] Local seed: 3 verified demo community users + 6 ideas with snapshots, minds, comments, likes, follows, votes; `demo@example.com` gets the username `demo`
 - [ ] Playwright AC-COMM-01…11, AC-AI-05; full regression; TRACEABILITY; CONTEXT test ids; log line

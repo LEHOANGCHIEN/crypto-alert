@@ -121,7 +121,7 @@ function MyIdea({ idea, now }: { idea: IdeaCard; now: number }) {
           </span>
         </div>
       </div>
-      <ItemMenu type="idea" id={idea.id} canEdit onEdit={() => navigate(url, { state: { edit: true } })} />
+      <ItemMenu type="idea" id={idea.id} status={idea.status} canEdit onEdit={() => navigate(url, { state: { edit: true } })} />
     </Card>
   );
 }

@@ -68,7 +68,7 @@ function IdeaArticle({ idea }: { idea: Idea }) {
           <AuthorLine author={idea.author} createdAt={idea.createdAt} editedAt={idea.editedAt} now={now} />
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <FollowButton username={idea.author.username} />
-            <ItemMenu type="idea" id={idea.id} canEdit={idea.canEdit} onEdit={() => setEditing(true)} onDeleted={() => navigate('/ideas', { replace: true })} />
+            <ItemMenu type="idea" id={idea.id} status={idea.status} canEdit={idea.canEdit} onEdit={() => setEditing(true)} onDeleted={() => navigate('/ideas', { replace: true })} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

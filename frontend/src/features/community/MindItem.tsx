@@ -30,7 +30,7 @@ export function MindItem({ mind, now, open = false, badge = false, onDeleted }: 
       {!badge && <StatusBanner status={mind.status} />}
       <div className="flex items-start justify-between gap-2">
         <AuthorLine author={mind.author} createdAt={mind.createdAt} editedAt={mind.editedAt} now={now} />
-        <ItemMenu type="mind" id={mind.id} canEdit={mind.canEdit} onEdit={() => setEditing(true)} onDeleted={onDeleted} />
+        <ItemMenu type="mind" id={mind.id} status={mind.status} canEdit={mind.canEdit} onEdit={() => setEditing(true)} onDeleted={onDeleted} />
       </div>
       {editing ? (
         <Composer
