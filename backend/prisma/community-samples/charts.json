@@ -1,0 +1,237 @@
+{
+  "capturedAt": "2026-12-04T19:21:10.258Z",
+  "charts": {
+    "1-btcusdt-4h": {
+      "v": 1,
+      "symbol": "BTCUSDT",
+      "interval": "4h",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": false,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1794686400,
+        "to": 1796400000
+      }
+    },
+    "2-ethusdt-1d": {
+      "v": 1,
+      "symbol": "ETHUSDT",
+      "interval": "1d",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": true,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1786060800,
+        "to": 1796342400
+      }
+    },
+    "3-solusdt-1h": {
+      "v": 1,
+      "symbol": "SOLUSDT",
+      "interval": "1h",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": false,
+        "macd": true,
+        "volume": true
+      },
+      "range": {
+        "from": 1795982400,
+        "to": 1796410800
+      }
+    },
+    "4-bnbusdt-4h": {
+      "v": 1,
+      "symbol": "BNBUSDT",
+      "interval": "4h",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": false,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1794686400,
+        "to": 1796400000
+      }
+    },
+    "5-xrpusdt-1d": {
+      "v": 1,
+      "symbol": "XRPUSDT",
+      "interval": "1d",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": true,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1786233600,
+        "to": 1796342400
+      }
+    },
+    "6-dogeusdt-4h": {
+      "v": 1,
+      "symbol": "DOGEUSDT",
+      "interval": "4h",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": false,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1794657600,
+        "to": 1796400000
+      }
+    },
+    "7-btcusdt-1d": {
+      "v": 1,
+      "symbol": "BTCUSDT",
+      "interval": "1d",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": false,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1786060800,
+        "to": 1796342400
+      }
+    },
+    "8-ethusdt-4h": {
+      "v": 1,
+      "symbol": "ETHUSDT",
+      "interval": "4h",
+      "chartType": "candles",
+      "indicators": {
+        "ma": [
+          {
+            "period": 7,
+            "enabled": true
+          },
+          {
+            "period": 25,
+            "enabled": true
+          },
+          {
+            "period": 99,
+            "enabled": true
+          }
+        ],
+        "rsi": true,
+        "macd": false,
+        "volume": true
+      },
+      "range": {
+        "from": 1794686400,
+        "to": 1796400000
+      }
+    }
+  }
+}
