@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../../shared/api/http';
 import type { UserMe } from '../../shared/api/types';
 import { useAuth } from '../../shared/auth/auth.store';
+import { COMMUNITY } from '../../shared/community/queries';
 import { errorText, issueText } from '../../shared/i18n/errorText';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
@@ -39,7 +40,7 @@ export function ProfileSettings({ user }: { user: UserMe }) {
     try {
       const saved = await updateProfile({ displayName: form.values.displayName.trim(), username: form.values.username.trim().toLowerCase(), bio: form.values.bio.trim() || null });
       form.setValues(valuesOf(saved));
-      void queries.invalidateQueries({ queryKey: ['community'] });
+      void queries.invalidateQueries({ queryKey: [COMMUNITY] });
       toast.success(t('settings.profile.saved'));
     } catch (err) {
       if (err instanceof ApiError && err.code === 'USERNAME_TAKEN') setTaken(true);

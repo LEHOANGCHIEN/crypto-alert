@@ -37,21 +37,24 @@ export const setAuthFailureHandler = (fn: (() => void) | null): void => {
   authFailureHandler = fn;
 };
 
-async function send(method: string, path: string, body: unknown, withAuth: boolean): Promise<unknown> {
+/** `FormData` goes out as multipart (the browser writes the header with the boundary), everything else as JSON. */
+async function call(method: string, path: string, body: unknown, withAuth: boolean): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
   if (withAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: 'same-origin',
-    });
+    return await fetch(`${BASE}${path}`, { method, headers, body: form ? body : body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
   } catch {
     throw new ApiError('NETWORK_ERROR');
   }
+}
+
+async function send(method: string, path: string, body: unknown, withAuth: boolean): Promise<unknown> {
+  return unwrap(await call(method, path, body, withAuth));
+}
+
+async function unwrap(res: Response): Promise<unknown> {
   let json: ApiSuccess<unknown> | ApiErrorEnvelope | null = null;
   try {
     json = (await res.json()) as ApiSuccess<unknown> | ApiErrorEnvelope;
@@ -86,18 +89,32 @@ export function refreshSession(): Promise<RefreshResult | null> {
 
 const isAuthExpiry = (e: unknown): boolean => e instanceof ApiError && (e.code === 'TOKEN_EXPIRED' || e.code === 'UNAUTHENTICATED');
 
-/** Only function that talks to the backend. Unwraps the envelope; refreshes once on token expiry. */
-export async function request<T>(method: string, path: string, body?: unknown, opts: { auth?: boolean } = {}): Promise<T> {
-  const withAuth = opts.auth !== false;
+/** Refreshes the session once when the access token expired, then tries again. */
+async function withRefresh<T>(attempt: () => Promise<T>): Promise<T> {
   try {
-    return (await send(method, path, body, withAuth)) as T;
+    return await attempt();
   } catch (e) {
-    if (!withAuth || !isAuthExpiry(e)) throw e;
+    if (!isAuthExpiry(e)) throw e;
     const refreshed = await refreshSession();
     if (!refreshed) {
       authFailureHandler?.();
       throw e;
     }
-    return (await send(method, path, body, withAuth)) as T;
+    return attempt();
   }
 }
+
+/** Every call to the backend goes through this file. Unwraps the envelope; refreshes once on token expiry. */
+export async function request<T>(method: string, path: string, body?: unknown, opts: { auth?: boolean } = {}): Promise<T> {
+  const withAuth = opts.auth !== false;
+  const attempt = async () => (await send(method, path, body, withAuth)) as T;
+  return withAuth ? withRefresh(attempt) : attempt();
+}
+
+/** A file that only the logged-in user may see (an `<img src>` cannot send the access token). */
+export const requestBlob = (path: string): Promise<Blob> =>
+  withRefresh(async () => {
+    const res = await call('GET', path, undefined, true);
+    if (!res.ok) await unwrap(res); // throws the ApiError of the envelope
+    return res.blob();
+  });

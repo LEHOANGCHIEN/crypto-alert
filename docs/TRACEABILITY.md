@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 167 ACs · passing 154 · failing 0 · pending 13 (Phase 7e: AC-COMM-02, AC-COMM-03, AC-COMM-04, AC-COMM-05, AC-COMM-06, AC-COMM-07, AC-COMM-08, AC-COMM-09, AC-COMM-10, AC-COMM-11, AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
+**Summary:** 167 ACs · passing 156 · failing 0 · pending 11 (Phase 7e: AC-COMM-04, AC-COMM-05, AC-COMM-06, AC-COMM-07, AC-COMM-08, AC-COMM-09, AC-COMM-10, AC-COMM-11, AC-AI-05; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the Phase 7d log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -164,8 +164,8 @@
 | AC-AI-03 | 7d | ai/ai.spec.ts | AC-AI-03 degradation without AI | passing | AI off, 3 unusable answers → given up (4th run sends nothing), budget 1 → 5 articles + `budget_exhausted` |
 | AC-AI-04 | 7d | ai/ai.spec.ts | AC-AI-04 unsafe answers and personal data | passing | 4 bad answer modes; after a logged-in session every payload is exactly public text (feed, coin description) or the search text alone |
 | AC-COMM-01 | 7e | community/profiles.spec.ts | AC-COMM-01 usernames, public profile and profile settings | passing | username rules: `username.spec.ts`; backfill SQL on Vietnamese, emoji, symbol, 50-character, reserved and duplicate names: `username-backfill.int-spec.ts`; registration races and field errors: `profiles.int-spec.ts` |
-| AC-COMM-02 | 7e | community/ideas.spec.ts | AC-COMM-02 publish an idea from the chart | pending | |
-| AC-COMM-03 | 7e | community/open-chart.spec.ts | AC-COMM-03 open the chart of an idea without touching own settings | pending | |
+| AC-COMM-02 | 7e | community/ideas.spec.ts | AC-COMM-02 publish an idea from the chart | passing | image sniffing (PNG, VP8, VP8L, VP8X, SVG, truncated): `image-info.spec.ts`; chart state: `chart-state.spec.ts`; permissions, cursors, limits: `ideas.int-spec.ts` |
+| AC-COMM-03 | 7e | community/open-chart.spec.ts | AC-COMM-03 open the chart of an idea without touching own settings | passing | view-only settings: `idea-view.test.ts` |
 | AC-COMM-04 | 7e | community/feed.spec.ts | AC-COMM-04 ideas feed, tabs, filter and sections | pending | |
 | AC-COMM-05 | 7e | community/comments.spec.ts | AC-COMM-05 comments with one reply level | pending | |
 | AC-COMM-06 | 7e | community/reactions.spec.ts | AC-COMM-06 likes and follows | pending | |

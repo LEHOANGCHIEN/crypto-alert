@@ -156,7 +156,10 @@
     "timezone": "Timezone",
     "targetPrice": "Target price",
     "username": "Username",
-    "bio": "Bio"
+    "bio": "Bio",
+    "title": "Title",
+    "body": "Text",
+    "direction": "Price direction"
   },
   "common": {
     "loading": "Loading…"
@@ -333,7 +336,17 @@
     },
     "screenshot": "Save chart image",
     "maximize": "Maximize chart",
-    "restore": "Restore chart size"
+    "restore": "Restore chart size",
+    "publish": {
+      "button": "Publish idea",
+      "failed": "The chart could not be captured, please try again.",
+      "tooLarge": "The chart image is larger than 1 MB. Make the window smaller and try again."
+    },
+    "idea": {
+      "viewing": "Viewing the chart of the idea",
+      "tooOld": "The time range of this idea is no longer in the data, the chart shows the latest candles.",
+      "restore": "Back to my settings"
+    }
   },
   "connection": {
     "reconnecting": "Reconnecting…"
@@ -1203,6 +1216,36 @@
       "emptyMinds": "No minds yet.",
       "emptyFollowers": "No followers yet.",
       "emptyFollowing": "Not following anyone yet."
+    },
+    "verify": {
+      "resend": "Resend verification email"
+    },
+    "status": {
+      "published": "Published",
+      "hidden": "Hidden",
+      "removed": "Removed",
+      "hiddenBanner": "Hidden until it is reviewed. Only you and the administrators can see this content.",
+      "removedBanner": "Removed by an administrator. Only you and the administrators can see this content."
+    },
+    "edited": "edited",
+    "direction": {
+      "long": "Long",
+      "short": "Short",
+      "neutral": "Neutral"
+    },
+    "ideas": {
+      "title": "Ideas",
+      "imageAlt": "Chart of the idea: {{title}}",
+      "openChart": "Open this chart",
+      "newTitle": "Publish an idea",
+      "fromChart": "Ideas are published from Supercharts",
+      "fromChartHint": "Open a chart, choose the timeframe and indicators, then click “Publish idea”.",
+      "goChart": "Open Supercharts",
+      "titlePlaceholder": "For example: BTC is consolidating below resistance",
+      "bodyPlaceholder": "Your view: context, important price levels, when it would be wrong…",
+      "rules": "Ideas are public. Please follow the <1>community rules</1>.",
+      "submit": "Publish",
+      "published": "Idea published."
     }
   }
 }

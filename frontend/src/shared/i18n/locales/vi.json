@@ -156,7 +156,10 @@
     "timezone": "Múi giờ",
     "targetPrice": "Giá mục tiêu",
     "username": "Tên người dùng",
-    "bio": "Giới thiệu"
+    "bio": "Giới thiệu",
+    "title": "Tiêu đề",
+    "body": "Nội dung",
+    "direction": "Hướng giá"
   },
   "common": {
     "loading": "Đang tải…"
@@ -333,7 +336,17 @@
     },
     "screenshot": "Lưu ảnh biểu đồ",
     "maximize": "Phóng to biểu đồ",
-    "restore": "Thu nhỏ biểu đồ"
+    "restore": "Thu nhỏ biểu đồ",
+    "publish": {
+      "button": "Đăng ý tưởng",
+      "failed": "Không chụp được biểu đồ, vui lòng thử lại.",
+      "tooLarge": "Ảnh biểu đồ lớn hơn 1 MB. Hãy thu nhỏ cửa sổ rồi thử lại."
+    },
+    "idea": {
+      "viewing": "Đang xem biểu đồ của ý tưởng",
+      "tooOld": "Khoảng thời gian của ý tưởng không còn trong dữ liệu, biểu đồ hiển thị các nến mới nhất.",
+      "restore": "Quay lại cài đặt của tôi"
+    }
   },
   "connection": {
     "reconnecting": "Mất kết nối, đang kết nối lại…"
@@ -1203,6 +1216,36 @@
       "emptyMinds": "Chưa có minds nào.",
       "emptyFollowers": "Chưa có người theo dõi.",
       "emptyFollowing": "Chưa theo dõi ai."
+    },
+    "verify": {
+      "resend": "Gửi lại email xác minh"
+    },
+    "status": {
+      "published": "Đã đăng",
+      "hidden": "Đang ẩn",
+      "removed": "Đã gỡ",
+      "hiddenBanner": "Đang ẩn chờ kiểm duyệt. Chỉ bạn và quản trị viên xem được nội dung này.",
+      "removedBanner": "Đã bị gỡ bởi quản trị viên. Chỉ bạn và quản trị viên xem được nội dung này."
+    },
+    "edited": "đã chỉnh sửa",
+    "direction": {
+      "long": "Long",
+      "short": "Short",
+      "neutral": "Trung lập"
+    },
+    "ideas": {
+      "title": "Ý tưởng",
+      "imageAlt": "Biểu đồ của ý tưởng: {{title}}",
+      "openChart": "Mở biểu đồ này",
+      "newTitle": "Đăng ý tưởng",
+      "fromChart": "Ý tưởng được đăng từ Siêu biểu đồ",
+      "fromChartHint": "Mở biểu đồ, chọn khung thời gian và chỉ báo rồi bấm “Đăng ý tưởng”.",
+      "goChart": "Mở Siêu biểu đồ",
+      "titlePlaceholder": "Ví dụ: BTC tích lũy dưới vùng kháng cự",
+      "bodyPlaceholder": "Nhận định của bạn: bối cảnh, vùng giá quan trọng, khi nào nhận định sai…",
+      "rules": "Ý tưởng được hiển thị công khai. Vui lòng tuân thủ <1>quy tắc cộng đồng</1>.",
+      "submit": "Đăng",
+      "published": "Đã đăng ý tưởng."
     }
   }
 }

@@ -217,3 +217,15 @@ export type Author = { username: string; displayName: string };
 export type ProfileCard = Author & { bio: string | null };
 /** `joinedAt` = "2026-12" (month precision). Never contains an email, an id or a role. */
 export type PublicProfile = ProfileCard & { joinedAt: string; followers: number; following: number; ideas: number; minds: number; followedByMe: boolean };
+/** Others than the author and admins only ever receive `published`. */
+export type PostStatus = 'published' | 'hidden' | 'removed';
+export type IdeaDirection = 'long' | 'short' | 'neutral';
+export type ChartState = {
+  v: 1; symbol: string; interval: KlineInterval; chartType: 'candles' | 'bars' | 'line' | 'area';
+  indicators: { ma: { period: number; enabled: boolean }[]; rsi: boolean; macd: boolean; volume: boolean };
+  /** Unix seconds of the visible range. */
+  range: { from: number; to: number };
+};
+export type IdeaCard = { id: number; symbol: string; interval: KlineInterval; direction: IdeaDirection; title: string; author: Author; likeCount: number; commentCount: number; status: PostStatus; createdAt: string; editedAt: string | null };
+export type Idea = IdeaCard & { body: string; chartState: ChartState; likedByMe: boolean; canEdit: boolean };
+export type Page<T> = { items: T[]; nextCursor: string | null };

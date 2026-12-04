@@ -15,7 +15,7 @@ import { newsText } from './lib/text';
 import { NewsItemRow } from './NewsItemRow';
 import { useNewsArticle } from './queries';
 import { SentimentBadge } from './SentimentBadge';
-import { useNow } from './useNow';
+import { useNow } from '../../shared/format/useNow';
 
 const MAX_ID = 2_147_483_647;
 

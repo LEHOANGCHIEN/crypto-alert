@@ -1,5 +1,6 @@
 import { expect, request as playwrightRequest, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
+import { pngImage } from '../../backend/test/helpers/images';
 
 const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgresql://app:app@localhost:5432/crypto_alert_test';
 const BASE_URL = 'http://localhost:3100';
@@ -87,3 +88,20 @@ export async function errorCode(res: APIResponse, status: number): Promise<strin
   expect(res.status(), await res.text()).toBe(status);
   return ((await res.json()) as { error: { code: string } }).error.code;
 }
+
+export const IDEA_BODY = 'Giá đang tích lũy quanh vùng hỗ trợ, khối lượng giảm dần và RSI phân kỳ dương trên khung 4 giờ. Tôi chờ giá phá vỡ kháng cự với khối lượng lớn.';
+export const chartState = (symbol = 'BTCUSDT', over: object = {}) => ({
+  v: 1, symbol, interval: '4h', chartType: 'candles',
+  indicators: { ma: [{ period: 7, enabled: true }, { period: 25, enabled: true }, { period: 99, enabled: true }], rsi: false, macd: false, volume: true },
+  range: { from: 1_790_000_000, to: 1_791_000_000 },
+  ...over,
+}); // prettier-ignore
+
+type IdeaInput = { title: string; body?: string; symbol?: string; direction?: 'long' | 'short' | 'neutral'; state?: object; image?: Buffer; fileName?: string; mimeType?: string };
+/** The multipart form the app sends to `POST /ideas`. */
+export function ideaForm({ title, body = IDEA_BODY, symbol = 'BTCUSDT', direction = 'long', state = {}, image = pngImage(800, 450), fileName = 'chart.png', mimeType = 'image/png' }: IdeaInput) {
+  const data = { symbol, interval: (state as { interval?: string }).interval ?? '4h', direction, title, body, chartState: chartState(symbol, state) };
+  return { multipart: { data: JSON.stringify(data), image: { name: fileName, mimeType, buffer: image } } };
+}
+/** Publishes through the API (5 per hour and person, like everybody). */
+export const publishIdea = (user: ApiUser, input: IdeaInput) => user.ok<{ id: number; title: string }>('POST', '/ideas', ideaForm(input));

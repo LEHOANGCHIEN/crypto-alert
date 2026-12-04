@@ -21,7 +21,7 @@ import { ScreenerPage } from './pages/ScreenerPage';
 import { HeatmapPage } from './pages/HeatmapPage';
 import { SymbolDerivativesTab, SymbolNewsTab, SymbolOverviewTab, SymbolPage, SymbolPairsTab, SymbolSeasonalsTab, SymbolTechnicalsTab } from '../features/symbol';
 import { NewsArticlePage, NewsPage } from '../features/news';
-import { ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
+import { IdeaPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
 import { ContentPage } from '../features/static/ContentPage';
 import { StatusPage } from '../features/static/StatusPage';
 
@@ -76,6 +76,7 @@ export const router = createBrowserRouter([
           { path: '/settings', element: <SettingsPage /> },
           { path: '/me/settings', element: <MoveTo path="/settings" /> },
           { path: '/me/notifications', element: <MoveTo path="/notifications" /> },
+          { path: '/ideas/:id', element: <IdeaPage /> },
           {
             path: '/u/:username',
             element: <ProfilePage />,
@@ -112,6 +113,7 @@ export const router = createBrowserRouter([
               { path: '/alerts', element: <AlertsPage /> },
               { path: '/watchlist', element: <WatchlistPage /> },
               { path: '/notifications', element: <NotificationsPage /> },
+              { path: '/ideas/new', element: <NewIdeaPage /> },
             ],
           },
           { path: '/about', element: <ContentPage id="about" /> },

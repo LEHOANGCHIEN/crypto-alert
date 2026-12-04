@@ -6,7 +6,8 @@ import { useKlines, useSymbols, useTickers } from '../../shared/market/queries';
 import { useLiveKlines } from '../../shared/market/useLiveMarket';
 import { useConnection } from '../../shared/socket/connection.store';
 import { IndicatorMenu, useIndicatorData, useIndicatorSettings } from '../indicators';
-import { CandleChart } from './CandleChart';
+import type { ChartState } from '../../shared/api/types';
+import { CandleChart, type ChartHandle } from './CandleChart';
 import { useMaximized } from '../../shared/layout/maximize.store';
 import { ChartActions } from './ChartActions';
 import { ChartHeaderStats } from './ChartHeaderStats';
@@ -14,32 +15,36 @@ import { useChartType } from './chart-type.store';
 import { ChartTypeMenu } from './ChartTypeMenu';
 import { ChartLegend } from './ChartLegend';
 import { TimeframeBar } from './TimeframeBar';
-import { useChartInterval } from './useChartInterval';
+import { IdeaBar } from './IdeaBar';
+import { PublishIdeaButton } from './PublishIdeaButton';
+import { useIdeaChart } from './useIdeaChart';
 
 /** Center panel: header (symbol, price, 24h change), timeframe bar, candlestick chart with legend. */
 export function ChartPanel() {
   const { t } = useTranslation();
   const { symbol = '' } = useParams();
   const [, setParams] = useSearchParams();
-  const interval = useChartInterval();
+  const { idea, waiting, interval, restore } = useIdeaChart(symbol);
   const [hoveredTime, setHoveredTime] = useState<number | null>(null);
   const chartType = useChartType((s) => s.type);
   const maximized = useMaximized((s) => s.maximized);
-  const shotRef = useRef<(() => HTMLCanvasElement) | null>(null);
-  const onReady = useCallback((fn: (() => HTMLCanvasElement) | null) => {
-    shotRef.current = fn;
+  const chartRef = useRef<ChartHandle | null>(null);
+  const onReady = useCallback((handle: ChartHandle | null) => {
+    chartRef.current = handle;
   }, []);
 
   const symbols = useSymbols();
   const tickers = useTickers();
   const info = symbols.data?.find((s) => s.symbol === symbol);
   const unknown = symbols.isSuccess && !info;
-  const klines = useKlines(symbol, interval, Boolean(info));
-  useLiveKlines(symbol, interval, Boolean(info));
+  // With `?idea=` the interval is known only after the idea is loaded.
+  const enabled = Boolean(info) && !waiting;
+  const klines = useKlines(symbol, interval, enabled);
+  useLiveKlines(symbol, interval, enabled);
   const live = useConnection((st) => st.klineLive === `${symbol}:${interval}`);
   const ticker = tickers.data?.find((x) => x.symbol === symbol);
 
-  const candles = klines.data;
+  const candles = waiting ? undefined : klines.data;
   const indicatorSettings = useIndicatorSettings((s) => s.settings);
   const maPeriods = useMemo(() => indicatorSettings.ma.map((m) => m.period), [indicatorSettings]);
   const indicators = useIndicatorData(candles, maPeriods);
@@ -63,6 +68,14 @@ export function ChartPanel() {
   }
 
   const fail = symbols.error ?? klines.error;
+  const range = idea?.interval === interval ? idea.chartState.range : null;
+  const tooOld = Boolean(range && candles?.length && range.to * 1000 < candles[0].openTime);
+  const chartState = (): ChartState | null => {
+    const visible = chartRef.current?.visibleRange();
+    if (!visible || !candles?.length) return null;
+    // A single visible bar still needs a range.
+    return { v: 1, symbol, interval, chartType, indicators: indicatorSettings, range: { from: visible.from, to: Math.max(visible.to, visible.from + 60) } };
+  };
 
   return (
     <div
@@ -71,7 +84,7 @@ export function ChartPanel() {
       className={`flex min-h-0 flex-1 flex-col ${maximized ? 'fixed inset-0 z-50 bg-bg' : ''}`}
     >
       <ChartHeaderStats symbol={symbol} info={info} ticker={ticker} />
-      <div className="flex h-toolbar shrink-0 items-center gap-2 border-b border-border px-3">
+      <div className="@container flex h-toolbar shrink-0 items-center gap-2 border-b border-border px-3">
         <TimeframeBar
           active={interval}
           onChange={(i) =>
@@ -84,8 +97,11 @@ export function ChartPanel() {
         />
         <ChartTypeMenu />
         <IndicatorMenu />
-        <ChartActions symbol={symbol} interval={interval} screenshot={() => shotRef.current?.() ?? null} />
+        <ChartActions symbol={symbol} interval={interval} screenshot={() => chartRef.current?.screenshot() ?? null}>
+          <PublishIdeaButton screenshot={() => chartRef.current?.screenshot() ?? null} chartState={chartState} />
+        </ChartActions>
       </div>
+      {idea && <IdeaBar idea={idea} tooOld={tooOld} onRestore={restore} />}
       <div className="relative min-h-0 flex-1">
         {info && candles && (
           <CandleChart
@@ -98,6 +114,7 @@ export function ChartPanel() {
             settings={indicatorSettings}
             chartType={chartType}
             onReady={onReady}
+            range={tooOld ? null : range}
           />
         )}
         {info && candles && (
@@ -118,7 +135,7 @@ export function ChartPanel() {
             </button>
           </div>
         ) : (
-          (symbols.isPending || klines.isPending || klines.isFetching) &&
+          (symbols.isPending || waiting || klines.isPending || klines.isFetching) &&
           !candles && (
             <div data-testid="chart-loading" role="status" className="absolute inset-0 flex items-center justify-center text-text-muted">
               {t('common.loading')}

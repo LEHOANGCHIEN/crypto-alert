@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { createChart, type IChartApi, type LineData, type OhlcData, type TickMarkType, type Time } from 'lightweight-charts';
+import { createChart, type IChartApi, type LineData, type OhlcData, type TickMarkType, type Time, type UTCTimestamp } from 'lightweight-charts';
 import type { Candle } from '../../shared/api/types';
 import type { IndicatorData, IndicatorSettings } from '../indicators';
 import { liveChangedIndices } from '../../shared/market/live';
@@ -23,16 +23,21 @@ type Props = {
   settings: IndicatorSettings;
   /** how the price series is drawn (AC-CHART-07) */
   chartType: ChartType;
-  /** gives the parent a way to take a PNG screenshot (null after dispose) */
-  onReady?: (screenshot: (() => HTMLCanvasElement) | null) => void;
+  /** gives the parent a way to take a screenshot and to read the visible range (null after dispose) */
+  onReady?: (handle: ChartHandle | null) => void;
+  /** unix seconds shown when the data is loaded, instead of the latest bars (chart of an idea, AC-COMM-03) */
+  range?: TimeRange | null;
 };
+
+type TimeRange = { from: number; to: number };
+export type ChartHandle = { screenshot: () => HTMLCanvasElement; visibleRange: () => TimeRange | null };
 
 const timeOf = (k: Candle) => Math.floor(k.openTime / 1000);
 
 const VISIBLE_BARS = 120;
 
 /** Lightweight Charts v5 candlestick chart. Times are UTC seconds; display timezone is applied by the formatters. */
-export function CandleChart({ candles, precision, tickSize, onHover, liveKey, indicators, settings, chartType, onReady }: Props) {
+export function CandleChart({ candles, precision, tickSize, onHover, liveKey, indicators, settings, chartType, onReady, range = null }: Props) {
   const fmt = useFormat();
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -45,11 +50,13 @@ export function CandleChart({ candles, precision, tickSize, onHover, liveKey, in
   const shownIndRef = useRef<IndicatorData | null>(null);
   const settingsRef = useRef(settings);
   const readyRef = useRef(onReady);
+  const rangeRef = useRef(range);
   const hoverRef = useRef(onHover);
   useEffect(() => {
     hoverRef.current = onHover;
     readyRef.current = onReady;
-  }, [onHover, onReady]);
+    rangeRef.current = range;
+  }, [onHover, onReady, range]);
 
   // Create once; dispose on unmount.
   useEffect(() => {
@@ -66,13 +73,18 @@ export function CandleChart({ candles, precision, tickSize, onHover, liveKey, in
     chart.subscribeCrosshairMove((param) => {
       hoverRef.current(param.time === undefined ? null : (param.time as number) * 1000);
     });
+    const visibleRange = () => chart.timeScale().getVisibleRange() as TimeRange | null;
+    // Test hook: first and last visible bar (unix seconds).
+    chart.timeScale().subscribeVisibleTimeRangeChange((r) => {
+      el.dataset.visibleRange = r ? `${r.from as number},${r.to as number}` : '';
+    });
     // Test hook: the chart follows its container (autoSize) when a column is dragged; no data is refetched.
     const ro = new ResizeObserver(() => {
       el.dataset.canvasWidth = String(Math.round(el.clientWidth));
     });
     ro.observe(el);
     chartRef.current = chart;
-    readyRef.current?.(() => chart.takeScreenshot());
+    readyRef.current?.({ screenshot: () => chart.takeScreenshot(), visibleRange });
     layersRef.current = new IndicatorLayers(chart, c);
     volumeRef.current = new VolumeLayer(chart, c);
     shownRef.current = []; // a new chart has no data yet: the data effect must call setData
@@ -157,8 +169,11 @@ export function CandleChart({ candles, precision, tickSize, onHover, liveKey, in
         if (!volumeStructural) volume?.update(candles, changed);
       } else {
         series.setData(candles.map((k) => toPoint(chartType, k)) as never);
-        // A type swap keeps the user's scroll/zoom; a fresh load shows the latest bars.
-        if (candles.length > 0 && !typeSwapRef.current) chart.timeScale().setVisibleLogicalRange({ from: candles.length - VISIBLE_BARS, to: candles.length + 3 });
+        // A type swap keeps the user's scroll/zoom; a fresh load shows the latest bars, or the range of the opened idea.
+        if (candles.length > 0 && !typeSwapRef.current) {
+          if (rangeRef.current) chart.timeScale().setVisibleRange({ from: rangeRef.current.from as UTCTimestamp, to: rangeRef.current.to as UTCTimestamp });
+          else chart.timeScale().setVisibleLogicalRange({ from: candles.length - VISIBLE_BARS, to: candles.length + 3 });
+        }
       }
       typeSwapRef.current = false;
       shownRef.current = candles;
