@@ -6,7 +6,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { authorSelect } from './profiles.service';
 import { findTarget, type Target } from './targets';
 import { excerpt } from './text';
-import type { TargetType } from './visibility';
+import { isPublic, type TargetType } from './visibility';
 
 type Tx = Prisma.TransactionClient;
 const MAX_FOLLOWERS = 1000;
@@ -75,7 +75,7 @@ export class CommunityNotifier implements OnApplicationShutdown {
 
   private async tellFollowers(ideaId: number): Promise<void> {
     const idea = await findTarget(this.prisma, 'idea', ideaId);
-    if (idea?.status !== 'PUBLISHED') return;
+    if (!idea || !isPublic(idea)) return;
     const followers = await this.prisma.follow.findMany({ where: { followeeId: idea.authorId }, orderBy: { createdAt: 'desc' }, take: MAX_FOLLOWERS, select: { followerId: true } });
     const payload = { target: targetOf(idea) };
     const rows = followers.map((f): NewNotification => ({ userId: f.followerId, type: 'COMMUNITY_NEW_IDEA', payload, dedupeKey: `idea:${ideaId}` }));
@@ -84,7 +84,7 @@ export class CommunityNotifier implements OnApplicationShutdown {
 
   /** The only door for notifications with an actor: adds who it was, drops the actor and everybody who cannot open the post. */
   private async write(tx: Tx, actorId: number, rows: NewNotification[], post?: Target): Promise<WrittenNotification[]> {
-    const open = (userId: number) => post === undefined || post.status === 'PUBLISHED' || userId === post.authorId;
+    const open = (userId: number) => post === undefined || isPublic(post) || userId === post.authorId;
     const others = rows.filter((r) => r.userId !== actorId && open(r.userId));
     if (others.length === 0) return [];
     const actor = await tx.user.findUniqueOrThrow({ where: { id: actorId }, select: authorSelect });

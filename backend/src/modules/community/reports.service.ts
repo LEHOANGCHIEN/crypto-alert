@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CommunityLimits } from './community-limits';
 import type { ReportDto, ReportReasonName } from './dto/community.dto';
 import { changeStatus, lockTarget, requireVisible, reportOn } from './targets';
-import { canSee, NOT_FOUND, type Viewer } from './visibility';
+import { canSee, isPublic, NOT_FOUND, type Viewer } from './visibility';
 
 const REPORTS_TO_HIDE = 3;
 
@@ -28,7 +28,7 @@ export class ReportsService {
       if (!locked || !canSee(locked, user)) throw new AppError(NOT_FOUND[targetType]);
       const { count } = await tx.report.createMany({ data: [{ reporterId: user.id, ...on, reason: reason.toUpperCase() as Uppercase<ReportReasonName>, note }], skipDuplicates: true });
       if (count === 0) return false;
-      if (locked.status === 'PUBLISHED' && (await tx.report.count({ where: { ...on, resolvedAt: null } })) >= REPORTS_TO_HIDE) await changeStatus(tx, targetType, locked, 'HIDDEN', { hiddenBy: 'REPORTS' });
+      if (isPublic(locked) && (await tx.report.count({ where: { ...on, resolvedAt: null } })) >= REPORTS_TO_HIDE) await changeStatus(tx, targetType, locked, 'HIDDEN', { hiddenBy: 'REPORTS' });
       return true;
     });
   }

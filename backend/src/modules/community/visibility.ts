@@ -30,9 +30,12 @@ export function visibleTo(viewer: Viewer) {
 
 type Guarded = { authorId: number; status: 'PUBLISHED' | 'HIDDEN' | 'REMOVED' | 'DELETED' };
 
+/** Everyone may see it: the same rule as `PUBLIC`, for one item already loaded. */
+export const isPublic = (item: Pick<Guarded, 'status'>): boolean => item.status === PUBLIC.status;
+
 export function canSee(item: Guarded, viewer: Viewer): boolean {
   if (item.status === 'DELETED') return false;
-  return item.status === 'PUBLISHED' || (viewer !== undefined && (viewer.role === 'admin' || viewer.id === item.authorId));
+  return isPublic(item) || (viewer !== undefined && (viewer.role === 'admin' || viewer.id === item.authorId));
 }
 
 /** Only the author edits and deletes, also while the item is hidden or removed. */

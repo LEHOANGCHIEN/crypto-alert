@@ -8,7 +8,7 @@ import { CommunityNotifier } from './community-notifier.service';
 import { judgements, ModerationAnswer, moderationRequest, type Judgement } from './moderation.prompt';
 import { changeStatus, lockTarget, updateTarget } from './targets';
 import { moderatedText } from './text';
-import type { TargetType } from './visibility';
+import { isPublic, type TargetType } from './visibility';
 
 const PER_RUN = 30;
 const BATCH = 10;
@@ -90,7 +90,7 @@ export class ModerationService {
       }
       const { verdict, categories } = judgement;
       const data = { modAttempts: 0, modStatus: verdict.toUpperCase() as Uppercase<typeof verdict>, modCategories: categories, modInputHash: sent.contentHash, modAt: new Date() };
-      if (verdict === 'block' && target.status === 'PUBLISHED') {
+      if (verdict === 'block' && isPublic(target)) {
         await changeStatus(tx, sent.type, target, 'HIDDEN', { ...data, hiddenBy: 'AI' });
         return this.notifier.moderationIn(tx, sent.type, target, 'HIDDEN');
       }

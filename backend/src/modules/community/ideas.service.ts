@@ -16,7 +16,7 @@ import { readImageInfo } from './image-info';
 import { authorSelect, ProfilesService, type Author } from './profiles.service';
 import { changeStatus, lockOwn } from './targets';
 import { contentHash, editFields } from './text';
-import { canEdit, canSee, PUBLIC, PUBLIC_SQL, type Viewer } from './visibility';
+import { canEdit, canSee, isPublic, PUBLIC, PUBLIC_SQL, type Viewer } from './visibility';
 
 const DAY_MS = 86_400_000;
 const POPULAR_IDEA_DAYS = 30;
@@ -106,7 +106,7 @@ export class IdeasService {
   async image(id: number, viewer: Viewer): Promise<{ bytes: Uint8Array; mime: string; cacheControl: string }> {
     const row = await this.prisma.idea.findUnique({ where: { id }, select: { authorId: true, status: true, image: { select: { bytes: true, mime: true } } } });
     if (!row?.image || !canSee(row, viewer)) throw new AppError('IDEA_NOT_FOUND');
-    return { ...row.image, cacheControl: row.status === 'PUBLISHED' ? 'public, max-age=31536000, immutable' : 'private, no-store' };
+    return { ...row.image, cacheControl: isPublic(row) ? 'public, max-age=31536000, immutable' : 'private, no-store' };
   }
 
   async create(userId: number, dto: CreateIdeaDto, file: Buffer | undefined): Promise<Idea> {

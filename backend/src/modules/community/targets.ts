@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { AppError } from '../../common/app-error';
-import { canEdit, canSee, NOT_FOUND, type TargetType, type Viewer } from './visibility';
+import { canEdit, canSee, isPublic, NOT_FOUND, type TargetType, type Viewer } from './visibility';
 
 type Db = Prisma.TransactionClient;
 type Status = 'PUBLISHED' | 'HIDDEN' | 'REMOVED' | 'DELETED';
@@ -82,7 +82,8 @@ async function forgetText(tx: Db, type: TargetType, target: Target): Promise<voi
 /** The only way a status changes after publishing: a comment that stops or starts being published also changes the counter of its page. */
 export async function changeStatus(tx: Db, type: TargetType, target: Target, status: Status, data: Parameters<typeof updateTarget>[3] = {}): Promise<void> {
   await updateTarget(tx, type, target.id, { ...data, status });
-  if (target.status === 'PUBLISHED' && status !== 'PUBLISHED') await forgetText(tx, type, target);
-  const published = Number(status === 'PUBLISHED') - Number(target.status === 'PUBLISHED');
+  const now = isPublic({ status });
+  if (isPublic(target) && !now) await forgetText(tx, type, target);
+  const published = Number(now) - Number(isPublic(target));
   if (type === 'comment' && published !== 0) await addToCommentCount(tx, target, published as 1 | -1);
 }
