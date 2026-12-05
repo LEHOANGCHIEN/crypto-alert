@@ -18,7 +18,14 @@ describe('menu items (AC-UI-09, AC-UI-11)', () => {
   it('no href appears in two menus (and none twice)', () => {
     const hrefs = menuHrefs(at('/'));
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(17);
+    expect(hrefs).toHaveLength(18);
+  });
+
+  it('"Trợ lý AI" is a standalone item in no menu panel (7f)', () => {
+    const m = at('/');
+    expect(m.assistant).toMatchObject({ id: 'assistant', to: '/assistant', active: false, labelKey: 'nav.assistant' });
+    expect([...m.products, ...m.markets, ...m.community, ...m.news].some((i) => i.id === 'assistant')).toBe(false);
+    expect(at('/assistant').assistant.active).toBe(true);
   });
 
   it('Markets items point at sections of /markets/crypto', () => {

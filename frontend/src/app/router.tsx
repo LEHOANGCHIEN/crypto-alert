@@ -23,6 +23,7 @@ import { SymbolCommunityTab, SymbolDerivativesTab, SymbolNewsTab, SymbolOverview
 import { NewsArticlePage, NewsPage } from '../features/news';
 import { IdeaPage, IdeasPage, MindPage, MindsPage, ModerationPage, MyIdeasPage, NewIdeaPage, ProfileFollowers, ProfileFollowing, ProfileIdeas, ProfileMinds, ProfilePage } from '../features/community';
 import { ContentPage } from '../features/static/ContentPage';
+import { AssistantPage } from '../features/assistant';
 import { StatusPage } from '../features/static/StatusPage';
 
 /** `/chart/btcusdt` → `/chart/BTCUSDT` (SPEC §4) */
@@ -119,6 +120,7 @@ export const router = createBrowserRouter([
               { path: '/notifications', element: <NotificationsPage /> },
               { path: '/ideas/new', element: <NewIdeaPage /> },
               { path: '/me/ideas', element: <MyIdeasPage /> },
+              { path: '/assistant', element: <AssistantPage /> },
             ],
           },
           { path: '/me/moderation', element: <ModerationPage /> },

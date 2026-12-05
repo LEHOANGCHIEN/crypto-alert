@@ -128,6 +128,8 @@
   --spacing-row: 48px;
   --spacing-panel-left: 240px;
   --spacing-panel-right: 320px;
+  /* Assistant dock (Phase 7f, mockup 12); a full-screen sheet below 768 px. */
+  --spacing-dock: 440px;
   --spacing-input-lg: 46px;
   --spacing-button-lg: 48px;
   --spacing-auth-form: 440px;

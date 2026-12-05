@@ -49,7 +49,9 @@
     "rules": "Community rules",
     "rulesDesc": "What is allowed and how content is moderated",
     "publishIdea": "Publish idea",
-    "publishIdeaDesc": "Capture a chart and share your view"
+    "publishIdeaDesc": "Capture a chart and share your view",
+    "assistant": "AI assistant",
+    "assistantDesc": "Ask about the market with real data"
   },
   "language": {
     "label": "Language",
@@ -188,7 +190,8 @@
     "theme": "Theme",
     "profile": "My profile",
     "ideas": "My ideas",
-    "moderation": "Moderation"
+    "moderation": "Moderation",
+    "assistant": "AI assistant"
   },
   "auth": {
     "login": {
@@ -1464,5 +1467,107 @@
       "removed": "The content was removed.",
       "confirmRemove": "Remove this content? Only its author and admins will still see it."
     }
+  },
+  "assistant": {
+    "title": "AI assistant",
+    "provider": "Gemini",
+    "open": "AI assistant",
+    "new": "New",
+    "expand": "Expand",
+    "close": "Close the assistant",
+    "off": "The assistant is off",
+    "remaining": "{{count}} questions left today",
+    "waiting": "Getting data and answering…",
+    "retry": "Try again",
+    "placeholder": "Ask about prices, indicators, news or set an alert…",
+    "inputLabel": "Message to the assistant",
+    "send": "Send",
+    "counter": "{{count}}/{{max}}",
+    "viewing": "Viewing {{symbol}}",
+    "empty": "Ask the assistant about the crypto market on Crypto Alert.",
+    "suggestions": {
+      "label": "Suggested questions",
+      "gainers": "Which coins rose the most today?",
+      "btcNews": "Summarise this week's BTC news",
+      "screen": "Filter coins with market cap above 1 billion, RSI below 30",
+      "alert": "Alert me when BTC drops below <price>",
+      "alertFill": "Alert me when BTC drops below "
+    },
+    "you": "You",
+    "answer": "Assistant",
+    "meta": {
+      "sources": "Sources:",
+      "dataAt": "data at {{time}}",
+      "disclaimer": "Not investment advice."
+    },
+    "tool": {
+      "get_market_snapshot": "Market data {{symbols}}",
+      "get_technicals": "Technical analysis {{symbol}} {{interval}}",
+      "get_price_history": "Price history {{symbol}} {{interval}}",
+      "get_derivatives": "Funding & derivatives {{symbol}}",
+      "get_market_overview": "Market overview",
+      "search_news": "Related news",
+      "screen_coins": "Coin filter",
+      "draft_alert": "Alert draft {{symbol}}",
+      "unknown": "Other tool",
+      "decline": {
+        "investment_advice": "No investment advice",
+        "off_topic": "Outside what I can help with",
+        "unsafe": "Unsafe request",
+        "personal_data": "No access to personal data"
+      },
+      "failed": "Failed"
+    },
+    "toolError": {
+      "INVALID_ARGS": "Invalid parameters",
+      "PRICE_NOT_IN_MESSAGE": "The target price is not in your message",
+      "ONE_PER_MESSAGE": "One action per message",
+      "TOOL_LIMIT": "Too many lookups for one message",
+      "UNKNOWN_TOOL": "Unknown tool",
+      "RESULT_TOO_LARGE": "Result too large",
+      "UNKNOWN": "Could not get the data"
+    },
+    "alert": {
+      "title": "Confirm the alert",
+      "ABOVE": "Above",
+      "BELOW": "Below",
+      "current": "Current price {{price}}",
+      "count": "You have {{count}}/{{limit}} alerts",
+      "create": "Create",
+      "cancel": "Cancel",
+      "created": "Alert created",
+      "view": "View alerts",
+      "dismissed": "Cancelled"
+    },
+    "screen": {
+      "total_one": "{{count}} coin matches the filter",
+      "total_other": "{{count}} coins match the filter",
+      "dataAt": "Data at {{time}}",
+      "open": "Open in Screener",
+      "coin": "Coin",
+      "price": "Price",
+      "change": "24h %",
+      "cap": "Market cap",
+      "rsi": "RSI"
+    },
+    "errors": {
+      "AI_UNAVAILABLE": "The assistant cannot answer right now, please try again.",
+      "AI_BUDGET_EXHAUSTED": "The assistant has no answers left today, please try again tomorrow.",
+      "RATE_LIMITED": "You have used up your questions, please try again later."
+    },
+    "page": {
+      "title": "AI assistant",
+      "conversations": "Conversations",
+      "new": "New conversation",
+      "empty": "No conversations yet.",
+      "notFound": "Conversation not found",
+      "delete": "Delete conversation",
+      "deleteConfirm": "Delete the conversation “{{title}}”? This cannot be undone.",
+      "deleteOk": "Delete",
+      "cancel": "Cancel",
+      "more": "Show more",
+      "showList": "List"
+    },
+    "toolsLabel": "Tools used"
   }
 }

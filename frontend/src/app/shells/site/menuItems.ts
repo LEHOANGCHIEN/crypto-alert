@@ -3,7 +3,7 @@ import { useLastSymbol } from '../../../shared/nav/lastSymbol';
 
 export type MenuSection = 'products' | 'markets' | 'community' | 'news';
 /** Products: chart · screener · heatmap · alerts · watchlist · notifications. Markets: crypto · movers · derivatives · fear-greed. Community: publish · ideas · minds · rules. News: latest · bitcoin · ethereum. */
-export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed' | 'publish' | 'ideas' | 'minds' | 'rules' | 'latest' | 'bitcoin' | 'ethereum';
+export type MenuItemId = 'chart' | 'screener' | 'heatmap' | 'alerts' | 'watchlist' | 'notifications' | 'crypto' | 'movers' | 'derivatives' | 'fear-greed' | 'publish' | 'ideas' | 'minds' | 'rules' | 'latest' | 'bitcoin' | 'ethereum' | 'assistant';
 export type MenuItem = { id: MenuItemId; section: MenuSection; to: string; active: boolean; icon: string; labelKey: string };
 
 /** `data-testid` of an item: Products keep `nav-<id>`, the others use `nav-<section>-<id>`. */
@@ -27,6 +27,7 @@ const ICON = {
   latest: 'M4 4h13v16H6a2 2 0 0 1-2-2V4zM17 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',
   bitcoin: 'M8 5h5.5a3.5 3.5 0 0 1 0 7H8zM8 12h6.5a3.5 3.5 0 0 1 0 7H8zM8 5v14M6 5h2M6 19h2M10 3v2M13 3v2M10 19v2M13 19v2',
   ethereum: 'M12 2l6 10-6 4-6-4 6-10zM6 14.5L12 22l6-7.5-6 4z',
+  assistant: 'M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2z',
 };
 
 /** The section anchors of `/markets/crypto` (ids on the page sections; the 7c2 ScrollManager scrolls `#hash` targets into view). */
@@ -60,12 +61,14 @@ const LABEL_KEY: Record<MenuItemId, string> = {
   latest: 'nav.newsLatest',
   bitcoin: 'nav.newsBitcoin',
   ethereum: 'nav.newsEthereum',
+  assistant: 'nav.assistant',
 };
 
 /** Description key of an item: `<label key>Desc`. */
 export const descKey = (i: Pick<MenuItem, 'labelKey'>): string => `${i.labelKey}Desc`;
 
-export type Menus = Record<MenuSection, MenuItem[]>;
+/** The four menus, plus "Trợ lý AI" (7f): a standalone item in no mega-menu panel, listed by the drawer (AC-UI-09). */
+export type Menus = Record<MenuSection, MenuItem[]> & { assistant: MenuItem };
 
 /**
  * Items of the "Products", "Markets", "Community" and "News" menus (AC-UI-09, AC-UI-11). No href appears in two menus.
@@ -109,8 +112,9 @@ export function useMenuItems(): Menus {
     markets: [market('crypto'), market('movers'), market('derivatives'), market('fear-greed')],
     community: [community('publish'), community('ideas'), community('minds'), community('rules')],
     news: [news('latest'), news('bitcoin'), news('ethereum')],
+    assistant: { id: 'assistant', section: 'products', to: '/assistant', active: is('/assistant'), icon: ICON.assistant, labelKey: LABEL_KEY.assistant },
   };
 }
 
 /** Pure helper for tests: the hrefs of all menus. */
-export const menuHrefs = (m: Menus): string[] => [...m.products, ...m.markets, ...m.community, ...m.news].map((i) => i.to);
+export const menuHrefs = (m: Menus): string[] => [...m.products, ...m.markets, ...m.community, ...m.news, m.assistant].map((i) => i.to);

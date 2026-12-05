@@ -49,7 +49,9 @@
     "rules": "Quy tắc cộng đồng",
     "rulesDesc": "Nội dung được phép và cách kiểm duyệt",
     "publishIdea": "Đăng ý tưởng",
-    "publishIdeaDesc": "Chụp biểu đồ và chia sẻ nhận định"
+    "publishIdeaDesc": "Chụp biểu đồ và chia sẻ nhận định",
+    "assistant": "Trợ lý AI",
+    "assistantDesc": "Hỏi đáp về thị trường bằng dữ liệu thật"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -188,7 +190,8 @@
     "theme": "Giao diện",
     "profile": "Hồ sơ của tôi",
     "ideas": "Ý tưởng của tôi",
-    "moderation": "Kiểm duyệt"
+    "moderation": "Kiểm duyệt",
+    "assistant": "Trợ lý AI"
   },
   "auth": {
     "login": {
@@ -1464,5 +1467,107 @@
       "removed": "Đã gỡ nội dung.",
       "confirmRemove": "Gỡ nội dung này? Chỉ tác giả và quản trị viên còn xem được."
     }
+  },
+  "assistant": {
+    "title": "Trợ lý AI",
+    "provider": "Gemini",
+    "open": "Trợ lý AI",
+    "new": "Mới",
+    "expand": "Mở rộng",
+    "close": "Đóng trợ lý",
+    "off": "Trợ lý đang tắt",
+    "remaining": "Còn {{count}} lượt hôm nay",
+    "waiting": "Đang lấy dữ liệu và trả lời…",
+    "retry": "Thử lại",
+    "placeholder": "Hỏi về giá, chỉ báo, tin tức hoặc đặt cảnh báo…",
+    "inputLabel": "Tin nhắn cho trợ lý",
+    "send": "Gửi",
+    "counter": "{{count}}/{{max}}",
+    "viewing": "Đang xem {{symbol}}",
+    "empty": "Hỏi trợ lý về thị trường tiền mã hóa trên Crypto Alert.",
+    "suggestions": {
+      "label": "Gợi ý câu hỏi",
+      "gainers": "Coin nào tăng mạnh nhất hôm nay?",
+      "btcNews": "Tóm tắt tin BTC tuần này",
+      "screen": "Lọc coin vốn hoá trên 1 tỷ, RSI dưới 30",
+      "alert": "Báo tôi khi BTC xuống dưới <giá>",
+      "alertFill": "Báo tôi khi BTC xuống dưới "
+    },
+    "you": "Bạn",
+    "answer": "Trợ lý",
+    "meta": {
+      "sources": "Nguồn:",
+      "dataAt": "số liệu lúc {{time}}",
+      "disclaimer": "Không phải lời khuyên đầu tư."
+    },
+    "tool": {
+      "get_market_snapshot": "Lấy dữ liệu thị trường {{symbols}}",
+      "get_technicals": "Phân tích kỹ thuật {{symbol}} {{interval}}",
+      "get_price_history": "Lấy lịch sử giá {{symbol}} {{interval}}",
+      "get_derivatives": "Funding & phái sinh {{symbol}}",
+      "get_market_overview": "Tổng quan thị trường",
+      "search_news": "Tìm tin liên quan",
+      "screen_coins": "Lọc coin",
+      "draft_alert": "Soạn cảnh báo {{symbol}}",
+      "unknown": "Công cụ khác",
+      "decline": {
+        "investment_advice": "Không đưa lời khuyên đầu tư",
+        "off_topic": "Ngoài phạm vi hỗ trợ",
+        "unsafe": "Yêu cầu không an toàn",
+        "personal_data": "Không truy cập dữ liệu cá nhân"
+      },
+      "failed": "Không thành công"
+    },
+    "toolError": {
+      "INVALID_ARGS": "Tham số không hợp lệ",
+      "PRICE_NOT_IN_MESSAGE": "Giá mục tiêu không có trong tin nhắn của bạn",
+      "ONE_PER_MESSAGE": "Mỗi tin nhắn chỉ một thao tác",
+      "TOOL_LIMIT": "Quá số lần tra cứu cho một tin nhắn",
+      "UNKNOWN_TOOL": "Công cụ không tồn tại",
+      "RESULT_TOO_LARGE": "Kết quả quá lớn",
+      "UNKNOWN": "Không lấy được dữ liệu"
+    },
+    "alert": {
+      "title": "Xác nhận tạo cảnh báo",
+      "ABOVE": "Lên trên",
+      "BELOW": "Xuống dưới",
+      "current": "Giá hiện tại {{price}}",
+      "count": "Bạn đang có {{count}}/{{limit}} cảnh báo",
+      "create": "Tạo",
+      "cancel": "Huỷ",
+      "created": "Đã tạo cảnh báo",
+      "view": "Xem cảnh báo",
+      "dismissed": "Đã huỷ"
+    },
+    "screen": {
+      "total_one": "{{count}} coin khớp bộ lọc",
+      "total_other": "{{count}} coin khớp bộ lọc",
+      "dataAt": "Số liệu lúc {{time}}",
+      "open": "Mở trong Screener",
+      "coin": "Coin",
+      "price": "Giá",
+      "change": "24h %",
+      "cap": "Vốn hoá",
+      "rsi": "RSI"
+    },
+    "errors": {
+      "AI_UNAVAILABLE": "Trợ lý tạm thời không trả lời được, vui lòng thử lại.",
+      "AI_BUDGET_EXHAUSTED": "Trợ lý đã hết lượt cho hôm nay, vui lòng thử lại vào ngày mai.",
+      "RATE_LIMITED": "Bạn đã dùng hết lượt hỏi, vui lòng thử lại sau."
+    },
+    "page": {
+      "title": "Trợ lý AI",
+      "conversations": "Cuộc trò chuyện",
+      "new": "Cuộc trò chuyện mới",
+      "empty": "Chưa có cuộc trò chuyện nào.",
+      "notFound": "Không tìm thấy cuộc trò chuyện",
+      "delete": "Xoá cuộc trò chuyện",
+      "deleteConfirm": "Xoá cuộc trò chuyện “{{title}}”? Không thể hoàn tác.",
+      "deleteOk": "Xoá",
+      "cancel": "Huỷ",
+      "more": "Xem thêm",
+      "showList": "Danh sách"
+    },
+    "toolsLabel": "Công cụ đã dùng"
   }
 }
