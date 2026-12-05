@@ -135,7 +135,12 @@
     "USERNAME_TAKEN": "Tên người dùng này đã có người dùng.",
     "EMAIL_NOT_VERIFIED": "Bạn cần xác minh email trước khi đăng bài, bình luận hoặc báo cáo.",
     "CANNOT_FOLLOW_SELF": "Bạn không thể theo dõi chính mình.",
-    "IMAGE_INVALID": "Ảnh biểu đồ không hợp lệ (PNG hoặc WebP, tối đa 1 MB)."
+    "IMAGE_INVALID": "Ảnh biểu đồ không hợp lệ (PNG hoặc WebP, tối đa 1 MB).",
+    "CONVERSATION_NOT_FOUND": "Không tìm thấy cuộc trò chuyện.",
+    "ASSISTANT_MESSAGE_NOT_FOUND": "Không tìm thấy tin nhắn này.",
+    "ACTION_ALREADY_DONE": "Thao tác này đã được thực hiện.",
+    "ASSISTANT_BUSY": "Trợ lý đang trả lời tin nhắn trước của bạn, vui lòng đợi.",
+    "ASSISTANT_OFF": "Trợ lý AI đang tắt."
   },
   "validation": {
     "REQUIRED": "Trường này là bắt buộc.",

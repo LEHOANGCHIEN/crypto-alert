@@ -230,6 +230,11 @@ export class NewsService {
     return { items: (await this.byIds(ids.slice(offset, end))).map(toListItem), nextCursor: end < ids.length ? encodeCursor({ kind: 'rank', offset: end }) : null };
   }
 
+  /** The cited articles of assistant answers (an id deleted by the retention is simply missing). */
+  async itemsByIds(ids: number[]): Promise<Map<number, NewsItem>> {
+    return new Map((await this.byIds([...new Set(ids)])).map((r) => [r.id, toItem(r)]));
+  }
+
   private async byIds(ids: number[]): Promise<Row[]> {
     if (ids.length === 0) return [];
     const rows = new Map((await this.prisma.newsArticle.findMany({ where: { id: { in: ids } }, select: SELECT })).map((r) => [r.id, r]));

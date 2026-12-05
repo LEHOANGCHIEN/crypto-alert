@@ -457,7 +457,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Doc edits §11 + this decision (`docs: open phase 7f assistant`)
 - [x] Migration `phase7f_assistant` + `assistant` module skeleton, budgets/keys, queue priority, `chat` in the provider interface (gemini, mock, off) + Gemini function-calling request/response mapping with unit tests
 - [x] Tools (§3) + screener vocabulary port + `search_news` RAG
-- [ ] Assistant service: loop, limits, prompt, post-processing, storage, `POST /assistant/messages`, conversations API, `/assistant/status`
+- [x] Assistant service: loop, limits, prompt, post-processing, storage, `POST /assistant/messages`, conversations API, `/assistant/status`
 - [ ] Alert drafts + confirm/dismiss (§5)
 - [ ] `POST /screener/parse` + cache + `/screener` text field (§6)
 - [ ] Frontend dock, `/assistant`, answer parser, cards, header/chart/menu entries → **screenshots + stop for owner approval**

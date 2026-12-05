@@ -135,7 +135,12 @@
     "USERNAME_TAKEN": "This username is already taken.",
     "EMAIL_NOT_VERIFIED": "Verify your email before you post, comment or report.",
     "CANNOT_FOLLOW_SELF": "You cannot follow yourself.",
-    "IMAGE_INVALID": "The chart image is not valid (PNG or WebP, at most 1 MB)."
+    "IMAGE_INVALID": "The chart image is not valid (PNG or WebP, at most 1 MB).",
+    "CONVERSATION_NOT_FOUND": "Conversation not found.",
+    "ASSISTANT_MESSAGE_NOT_FOUND": "This message was not found.",
+    "ACTION_ALREADY_DONE": "This action has already been done.",
+    "ASSISTANT_BUSY": "The assistant is still answering your previous message, please wait.",
+    "ASSISTANT_OFF": "The AI assistant is off."
   },
   "validation": {
     "REQUIRED": "This field is required.",

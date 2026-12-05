@@ -27,8 +27,9 @@ describe('error mapping', () => {
   it('unknown exceptions become INTERNAL_ERROR', () => {
     expect(toErrorCode(new Error('boom'))).toEqual({ code: 'INTERNAL_ERROR', status: 500 });
   });
-  it('has all 37 documented codes', () => {
-    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(37);
+  it('has all 42 documented codes', () => {
+    expect(Object.keys(ERROR_HTTP_STATUS)).toHaveLength(42);
+    expect(ERROR_HTTP_STATUS).toMatchObject({ CONVERSATION_NOT_FOUND: 404, ASSISTANT_MESSAGE_NOT_FOUND: 404, ACTION_ALREADY_DONE: 409, ASSISTANT_BUSY: 409, ASSISTANT_OFF: 503 });
     for (const code of ['IDEA_NOT_FOUND', 'MIND_NOT_FOUND', 'COMMENT_NOT_FOUND', 'USER_NOT_FOUND'] as const) expect(ERROR_HTTP_STATUS[code]).toBe(404);
     expect(ERROR_HTTP_STATUS).toMatchObject({ USERNAME_TAKEN: 409, EMAIL_NOT_VERIFIED: 403, CANNOT_FOLLOW_SELF: 400, IMAGE_INVALID: 400, FORBIDDEN: 403 });
     expect(ERROR_HTTP_STATUS.NEWS_NOT_FOUND).toBe(404);

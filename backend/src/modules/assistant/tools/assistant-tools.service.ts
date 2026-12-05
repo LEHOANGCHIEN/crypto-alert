@@ -34,6 +34,7 @@ export type ToolOutcome = {
   newsIds?: number[];
   /** screen_coins / draft_alert: what becomes the message's action. */
   screen?: { filters: Filters; sort: string; dir: 'asc' | 'desc'; total: number; rows: ScreenRow[] };
+  draft?: { symbol: string; condition: 'ABOVE' | 'BELOW'; targetPrice: number; currentPrice: number };
 };
 
 export const OVERVIEW_MIN_VOLUME_USDT = 1_000_000;
@@ -79,7 +80,7 @@ export class AssistantToolsService {
       const out = await this.execute(name, parsed.data, ctx);
       const response = capResult(out.response);
       const ok = response.ok !== false;
-      return { name, args, ok, code: ok ? null : String(response.code), response, at: out.at, newsIds: out.newsIds, screen: out.screen };
+      return { name, args, ok, code: ok ? null : String(response.code), response, at: out.at, newsIds: out.newsIds, screen: out.screen, draft: out.draft };
     } catch (e) {
       // Our services throw AppError codes (SYMBOL_NOT_FOUND, MARKET_DATA_UNAVAILABLE, SOURCE_UNAVAILABLE…): the model explains them.
       if (e instanceof AppError) return fail(name, args, e.code);
