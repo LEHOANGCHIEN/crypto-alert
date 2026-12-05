@@ -43,6 +43,8 @@ function make(over: Partial<Record<string, unknown>> = {}) {
     sentiment: { get: jest.fn(async () => ({ current: { value: 72, classification: 'greed', day: '2026-12-05' } })) },
     catalog: { getGlobal: jest.fn(async () => ({ totalMarketCapUsd: 3.1e12, marketCapChange24hPct: 1.234, btcDominance: 57.891, updatedAt: '2026-12-05T09:55:00.000Z' })) },
     news: { searchForAssistant: jest.fn(async () => [{ id: 7, title: 'ETH', source: 'CoinDesk', publishedAt: 'x', summary: 's', keyPoints: [] }]) },
+    alerts: { check: jest.fn(async () => ({ currentPrice: 60000, activeAlerts: 2 })) },
+    prisma: { alert: {} },
     ...over,
   };
   const svc = new AssistantToolsService(
@@ -54,6 +56,8 @@ function make(over: Partial<Record<string, unknown>> = {}) {
     deps.sentiment as never,
     deps.catalog as never,
     deps.news as never,
+    deps.alerts as never,
+    deps.prisma as never,
   );
   return { svc, deps };
 }
@@ -203,6 +207,47 @@ describe('tools', () => {
     expect(await svc.run('decline', { reason: 'investment_advice' }, ctx)).toMatchObject({ ok: true, response: { ok: true } });
     deps.candles.getKlines.mockRejectedValueOnce(new AppError('MARKET_DATA_UNAVAILABLE'));
     expect(await svc.run('get_price_history', { symbol: 'BTC', interval: '1d', bars: 5 }, ctx)).toMatchObject({ ok: false, code: 'MARKET_DATA_UNAVAILABLE' });
+  });
+});
+
+describe('draft_alert (decision §5)', () => {
+  const draft = (userText: string, args: Record<string, unknown>, over = {}) => {
+    const { svc, deps } = make(over);
+    return { deps, run: svc.run('draft_alert', args, { ...ctx, userText }) };
+  };
+
+  it.each([
+    ['Báo tôi khi BTC xuống dưới 55000', 55000],
+    ['báo khi BTC xuống dưới 55.000', 55000],
+    ['báo khi BTC dưới 55k', 55000],
+    ['báo khi BTC dưới 55 nghìn', 55000],
+    ['alert me when BTC goes below 59,933.34', 59933.34],
+    ['báo khi BTC lên 1,5 tr', 1_500_000],
+  ])('accepts a price written in the message: %s', async (text, targetPrice) => {
+    const { run, deps } = draft(text, { symbol: 'btc', condition: 'BELOW', targetPrice });
+    const out = await run;
+    expect(out).toMatchObject({ ok: true, code: null, draft: { symbol: 'BTCUSDT', condition: 'BELOW', targetPrice, currentPrice: 60000 } });
+    expect(out.response).toEqual({ at: '2026-12-05T10:00:00.000Z', ok: true, symbol: 'BTCUSDT', condition: 'BELOW', targetPrice, currentPrice: 60000, activeAlerts: 2, limit: 20 });
+    expect(deps.alerts.check).toHaveBeenCalledWith(deps.prisma, 1, { symbol: 'BTCUSDT', condition: 'BELOW', targetPrice });
+  });
+
+  it('a price that is not in the latest message is refused before any check (PRICE_NOT_IN_MESSAGE)', async () => {
+    const { run, deps } = draft('báo khi BTC xuống dưới giá trong tin', { symbol: 'BTC', condition: 'BELOW', targetPrice: 12345.67 });
+    expect(await run).toMatchObject({ ok: false, code: 'PRICE_NOT_IN_MESSAGE', response: { ok: false, code: 'PRICE_NOT_IN_MESSAGE' } });
+    expect(deps.alerts.check).not.toHaveBeenCalled();
+  });
+
+  it('INVALID_ARGS comes first: a bad price is never compared', async () => {
+    const { run, deps } = draft('báo khi BTC dưới 0', { symbol: 'BTC', condition: 'BELOW', targetPrice: 0 });
+    expect(await run).toMatchObject({ ok: false, code: 'INVALID_ARGS' });
+    expect(deps.alerts.check).not.toHaveBeenCalled();
+  });
+
+  it.each(['SYMBOL_NOT_FOUND', 'ALERT_LIMIT_REACHED', 'MARKET_DATA_UNAVAILABLE', 'ALERT_CONDITION_ALREADY_MET'] as const)('the POST /alerts check %s goes back to the model, no draft', async (code) => {
+    const { run } = draft('báo khi BTC lên trên 50000', { symbol: 'BTC', condition: 'ABOVE', targetPrice: 50000 }, { alerts: { check: jest.fn(async () => Promise.reject(new AppError(code))) } });
+    const out = await run;
+    expect(out).toMatchObject({ ok: false, code, response: { ok: false, code } });
+    expect(out.draft).toBeUndefined();
   });
 });
 

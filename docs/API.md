@@ -598,6 +598,8 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 | `GET /assistant/conversations/:id` | — | **200** `Conversation` | `CONVERSATION_NOT_FOUND` |
 | `DELETE /assistant/conversations/:id` | — | **200** `{ id }` (its messages are deleted with it) | `CONVERSATION_NOT_FOUND` |
 | `POST /assistant/messages` | `{ conversationId?: number, text: string (1–1000 after cleaning, plain user text), locale: 'vi'\|'en', context?: { symbol?: string } }` | **201** `{ conversation: ConversationCard, userMessage: AssistantMessage, assistantMessage: AssistantMessage }`; without `conversationId` a new conversation is created | `VALIDATION_ERROR`, `ASSISTANT_OFF`, `CONVERSATION_NOT_FOUND`, `ASSISTANT_BUSY`, `RATE_LIMITED`, `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
+| `POST /assistant/messages/:id/confirm-alert` | — | **201** `{ alert: Alert, message: AssistantMessage }` — the draft becomes an alert through the same checks and insert as `POST /alerts` (§3.5), the action becomes `created` with `alertId` | `VALIDATION_ERROR` (id), `ASSISTANT_MESSAGE_NOT_FOUND`, `ACTION_ALREADY_DONE`, then every error of `POST /alerts` in its check order (`VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `ALERT_LIMIT_REACHED`, `MARKET_DATA_UNAVAILABLE`, `ALERT_CONDITION_ALREADY_MET`) |
+| `POST /assistant/messages/:id/dismiss` | — | **200** `AssistantMessage` with the action `dismissed` | `VALIDATION_ERROR` (id), `ASSISTANT_MESSAGE_NOT_FOUND`, `ACTION_ALREADY_DONE` |
 
 | Rule | Value |
 |---|---|
@@ -605,6 +607,7 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 | Storage | The user message and the answer are inserted together in one transaction **only after the answer succeeded**; a failed message stores nothing and does not count for the day. A new conversation is titled with the first message; a user keeps at most 50 conversations (creating the 51st deletes the least recently updated one). Sending to a conversation moves it to the top |
 | Sent to the model | The question, the last 10 stored messages of that conversation as text, the time, and `context.symbol` when it is a TRADING pair (an unknown pair is ignored); never the user's email, username, display name, id, settings, alerts or watchlist |
 | Answer text | `<` and `>` are stripped; `[n]` markers refer to `citations` (only articles that the news search returned for this answer); ≤ 6,000 characters |
+| Alert drafts | The model can only draft (`action.type = 'alert'`, `status: 'pending'`); nothing is created until the user's `confirm-alert`. Confirm and dismiss lock the message row in one transaction: only a `pending` draft of this user's answer can change, once (two confirms at once → one `201`, one `ACTION_ALREADY_DONE`). A `POST /alerts` error rolls everything back, so the draft stays `pending` and can be retried; after the commit the AlertWorker watches the new alert as after `POST /alerts` |
 | Page views | `status`, the lists and a conversation make no AI call |
 
 ## 4. Socket.IO

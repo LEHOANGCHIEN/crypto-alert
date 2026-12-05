@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../../common/app-error';
+import { isNumberInText } from '../../../common/number-parse';
+import { ACTIVE_ALERT_LIMIT, AlertsService } from '../../alerts/alerts.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 import { CatalogService } from '../../catalog/catalog.service';
 import { CandleCacheService } from '../../market/candle-cache.service';
 import { SymbolRegistry } from '../../market/symbol-registry';
@@ -68,6 +71,8 @@ export class AssistantToolsService {
     private readonly sentiment: SentimentService,
     private readonly catalog: CatalogService,
     private readonly news: NewsService,
+    private readonly alerts: AlertsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async run(name: string, rawArgs: unknown, ctx: ToolContext): Promise<ToolOutcome> {
@@ -106,7 +111,7 @@ export class AssistantToolsService {
       case 'screen_coins':
         return this.screenCoins(a as ToolArgs['screen_coins'], now);
       case 'draft_alert':
-        return { response: { ok: false, code: 'UNKNOWN_TOOL' }, at: null }; // item 4 (confirm flow) adds the draft
+        return this.draftAlert(a as ToolArgs['draft_alert'], ctx, now);
       case 'decline':
         return { response: { ok: true }, at: null };
     }
@@ -237,6 +242,21 @@ export class AssistantToolsService {
     if (symbol !== undefined) await this.registry.require(symbol);
     const articles = await this.news.searchForAssistant({ query, symbol, days, locale: ctx.locale, limit: NEWS_LIMIT, now: ctx.now });
     return { response: { at: now, articles }, at: now, newsIds: articles.map((a) => a.id) };
+  }
+
+  /**
+   * Decision §5: the checks of `POST /alerts` in their order, without creating anything. The target must be a number written in the
+   * user's latest message (any vi/en reading, k/nghìn/tr/triệu/m suffixes): a price invented by the model or read in a news text is
+   * refused with `PRICE_NOT_IN_MESSAGE` before anything else. Only the active-alert count of the user is read (never sent as a list).
+   */
+  private async draftAlert({ symbol, condition, targetPrice }: ToolArgs['draft_alert'], ctx: ToolContext, now: string) {
+    if (!isNumberInText(targetPrice, ctx.userText)) return { response: { ok: false, code: 'PRICE_NOT_IN_MESSAGE' }, at: null };
+    const { currentPrice, activeAlerts } = await this.alerts.check(this.prisma, ctx.userId, { symbol, condition, targetPrice });
+    return {
+      response: { at: now, ok: true, symbol, condition, targetPrice, currentPrice, activeAlerts, limit: ACTIVE_ALERT_LIMIT },
+      at: now,
+      draft: { symbol, condition, targetPrice, currentPrice },
+    };
   }
 
   private async screenCoins({ filters, sort, dir, limit }: ToolArgs['screen_coins'], now: string) {

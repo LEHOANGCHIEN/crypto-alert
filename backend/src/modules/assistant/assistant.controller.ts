@@ -1,14 +1,18 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { AssistantActionsService } from './assistant-actions.service';
 import { AssistantService } from './assistant.service';
-import { ConversationIdParamDto, ListConversationsQueryDto, SendMessageDto } from './dto/assistant.dto';
+import { ConversationIdParamDto, ListConversationsQueryDto, MessageIdParamDto, SendMessageDto } from './dto/assistant.dto';
 
 /** API.md §3.16 (user only; never public). No route here calls the LLM except `POST /assistant/messages`. */
 @Controller('assistant')
 @UseGuards(JwtAuthGuard)
 export class AssistantController {
-  constructor(private readonly assistant: AssistantService) {}
+  constructor(
+    private readonly assistant: AssistantService,
+    private readonly actions: AssistantActionsService,
+  ) {}
 
   @Get('status')
   status(@CurrentUser() u: AuthUser) {
@@ -33,5 +37,17 @@ export class AssistantController {
   @Post('messages')
   send(@CurrentUser() u: AuthUser, @Body() body: SendMessageDto) {
     return this.assistant.send(u.id, body);
+  }
+
+  /** The user's click on "Tạo": the only way an assistant draft becomes an alert. */
+  @Post('messages/:id/confirm-alert')
+  confirm(@CurrentUser() u: AuthUser, @Param() p: MessageIdParamDto) {
+    return this.actions.confirm(u.id, p.id);
+  }
+
+  @Post('messages/:id/dismiss')
+  @HttpCode(200)
+  dismiss(@CurrentUser() u: AuthUser, @Param() p: MessageIdParamDto) {
+    return this.actions.dismiss(u.id, p.id);
   }
 }
