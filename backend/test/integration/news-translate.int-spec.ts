@@ -71,15 +71,16 @@ describe('news translation on demand (real test DB, mock LLM)', () => {
     expect((await translate(id, null).expect(401)).body.error.code).toBe('UNAUTHENTICATED');
     const res = await translate(id, alice).expect(200);
     const vi = res.body.data.contentHtmlVi as string;
-    expect(Object.keys(res.body.data)).toEqual(['contentHtmlVi']);
+    expect(Object.keys(res.body.data)).toEqual(['contentHtmlVi', 'titleVi']);
+    expect(res.body.data.titleVi).toBe('[vi] Miners keep their coins'); // no Vietnamese title yet: set by the same call (news-ai-fixes §3)
     expect(vi).toContain('<p>[vi] Paragraph 0: Bitcoin miners');
     expect(vi).toContain(`<a href="${LINK}" target="_blank" rel="noopener noreferrer nofollow">[vi] the full report</a>`);
     const row = await prisma.newsArticle.findUniqueOrThrow({ where: { id } });
-    expect(row).toMatchObject({ contentHtmlVi: vi, contentViHash: sha256(row.contentHtml!), contentViModel: 'mock', contentViAt: expect.any(Date) });
+    expect(row).toMatchObject({ contentHtmlVi: vi, contentViHash: sha256(row.contentHtml!), contentViModel: 'mock', contentViAt: expect.any(Date), titleVi: '[vi] Miners keep their coins' });
     expect(await calls()).toBe(1);
 
     expect((await view(id)).contentHtmlVi).toBe(vi);
-    expect((await translate(id, bob).expect(200)).body.data.contentHtmlVi).toBe(vi);
+    expect((await translate(id, bob).expect(200)).body.data).toEqual({ contentHtmlVi: vi, titleVi: '[vi] Miners keep their coins' });
     expect(await calls()).toBe(1);
     expect((await translate(999_999, alice).expect(404)).body.error.code).toBe('NEWS_NOT_FOUND');
   });
