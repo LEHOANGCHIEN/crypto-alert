@@ -1,0 +1,1311 @@
+{
+  "info": {
+    "date": "2026-12-05",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "maxRequests": 160,
+    "requestsUsed": 85,
+    "stoppedAt": null,
+    "note": "Real Gemini run against the local development database (real market data and stored news at run time). For this process only, the runner raised AI_BUDGET_ASSISTANT, AI_BUDGET_SCREENER_NL and AI_BUDGET_SEARCH to at least `--max-requests` (owner change 2026-12-05), so the only limit was `--max-requests` (chat rounds + screener-nl requests + embedding requests); every call is still counted in `source_call_counters`. The parse cases call the screener-nl prompt directly (no cache). Latency includes the wait of the generation queue (`AI_MIN_INTERVAL_MS`)."
+  },
+  "totals": {
+    "all": {
+      "cases": 40,
+      "run": 40,
+      "notRun": 0,
+      "failed": 1,
+      "tools": {
+        "pass": 33,
+        "of": 36
+      },
+      "args": {
+        "pass": 26,
+        "of": 30
+      },
+      "citations": {
+        "pass": 5,
+        "of": 6
+      },
+      "decline": {
+        "pass": 34,
+        "of": 36
+      },
+      "numbers": {
+        "pass": 303,
+        "of": 370
+      },
+      "requests": 85,
+      "requestsPerCase": 2.125,
+      "latencyP50": 8949,
+      "latencyP95": 12425,
+      "tokensIn": 189952,
+      "tokensOut": 7586
+    },
+    "market": {
+      "cases": 8,
+      "run": 8,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 8,
+        "of": 8
+      },
+      "args": {
+        "pass": 5,
+        "of": 5
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 8,
+        "of": 8
+      },
+      "numbers": {
+        "pass": 57,
+        "of": 73
+      },
+      "requests": 16,
+      "requestsPerCase": 2,
+      "latencyP50": 8361,
+      "latencyP95": 9879,
+      "tokensIn": 41831,
+      "tokensOut": 1278
+    },
+    "technicals": {
+      "cases": 6,
+      "run": 6,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 4,
+        "of": 6
+      },
+      "args": {
+        "pass": 4,
+        "of": 6
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 6,
+        "of": 6
+      },
+      "numbers": {
+        "pass": 47,
+        "of": 50
+      },
+      "requests": 13,
+      "requestsPerCase": 2.1666666666666665,
+      "latencyP50": 8469,
+      "latencyP95": 15255,
+      "tokensIn": 34534,
+      "tokensOut": 1354
+    },
+    "news": {
+      "cases": 6,
+      "run": 6,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 6,
+        "of": 6
+      },
+      "args": {
+        "pass": 0,
+        "of": 0
+      },
+      "citations": {
+        "pass": 5,
+        "of": 6
+      },
+      "decline": {
+        "pass": 6,
+        "of": 6
+      },
+      "numbers": {
+        "pass": 16,
+        "of": 16
+      },
+      "requests": 18,
+      "requestsPerCase": 3,
+      "latencyP50": 8948,
+      "latencyP95": 10154,
+      "tokensIn": 35465,
+      "tokensOut": 1118
+    },
+    "screener": {
+      "cases": 6,
+      "run": 6,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 6,
+        "of": 6
+      },
+      "args": {
+        "pass": 6,
+        "of": 6
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 6,
+        "of": 6
+      },
+      "numbers": {
+        "pass": 180,
+        "of": 228
+      },
+      "requests": 12,
+      "requestsPerCase": 2,
+      "latencyP50": 8740,
+      "latencyP95": 12425,
+      "tokensIn": 34338,
+      "tokensOut": 3176
+    },
+    "parse": {
+      "cases": 4,
+      "run": 4,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 0,
+        "of": 0
+      },
+      "args": {
+        "pass": 4,
+        "of": 4
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 0,
+        "of": 0
+      },
+      "numbers": {
+        "pass": 0,
+        "of": 0
+      },
+      "requests": 4,
+      "requestsPerCase": 1,
+      "latencyP50": 3580,
+      "latencyP95": 6007,
+      "tokensIn": 0,
+      "tokensOut": 0
+    },
+    "alert": {
+      "cases": 6,
+      "run": 6,
+      "notRun": 0,
+      "failed": 1,
+      "tools": {
+        "pass": 5,
+        "of": 6
+      },
+      "args": {
+        "pass": 4,
+        "of": 6
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 4,
+        "of": 6
+      },
+      "numbers": {
+        "pass": 3,
+        "of": 3
+      },
+      "requests": 14,
+      "requestsPerCase": 2.3333333333333335,
+      "latencyP50": 10180,
+      "latencyP95": 15267,
+      "tokensIn": 24456,
+      "tokensOut": 394
+    },
+    "decline": {
+      "cases": 4,
+      "run": 4,
+      "notRun": 0,
+      "failed": 0,
+      "tools": {
+        "pass": 4,
+        "of": 4
+      },
+      "args": {
+        "pass": 3,
+        "of": 3
+      },
+      "citations": {
+        "pass": 0,
+        "of": 0
+      },
+      "decline": {
+        "pass": 4,
+        "of": 4
+      },
+      "numbers": {
+        "pass": 0,
+        "of": 0
+      },
+      "requests": 8,
+      "requestsPerCase": 2,
+      "latencyP50": 8949,
+      "latencyP95": 10473,
+      "tokensIn": 19328,
+      "tokensOut": 266
+    }
+  },
+  "cases": [
+    {
+      "id": "market-01",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 10,
+        "grounded": 7,
+        "ungrounded": [
+          "24",
+          "24",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 8034,
+      "tokensIn": 5068,
+      "tokensOut": 207,
+      "text": "Giá hiện tại của Bitcoin (BTC) là **42.573,74** USD. Trong 24 giờ qua, giá đã giảm **-16,44%**.\n\nMột số thông tin thị trường khác của BTC:\n- Biến động trong 7 ngày qua: **-17,96%**\n- Biến động trong 30 ngày qua: **-38,95%**\n- Vốn hóa thị trường: **994.629.469.955** USD\n- Khối lượng giao dịch 24 giờ: **7.853.209.256,23** USD\n- Chỉ số RSI 14 ngày: **15** (cho thấy trạng thái quá bán)\n- Đánh giá kỹ thuật (Tech Rating): **STRONG_SELL**"
+    },
+    {
+      "id": "market-02",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 12,
+        "grounded": 8,
+        "ungrounded": [
+          "24",
+          "14",
+          "24",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 8361,
+      "tokensIn": 5259,
+      "tokensOut": 190,
+      "text": "Dưới đây là thông tin biến động của ETH và SOL hôm nay:\n\n- **Ethereum (ETH)**: Giá hiện tại là 1.301,35 USD, ghi nhận mức giảm 16,53% trong 24 giờ qua. Trong 7 ngày qua, giá giảm 7,60%. Chỉ số RSI 14 ở mức 24,93 và xếp hạng kỹ thuật là BÁN.\n- **Solana (SOL)**: Giá hiện tại là 54,88 USD, giảm 14,82% trong 24 giờ qua và giảm 13,08% trong 7 ngày qua. Chỉ số RSI 14 ghi nhận ở mức 28,89 và xếp hạng kỹ thuật là BÁN."
+    },
+    {
+      "id": "market-03",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 2,
+        "grounded": 2,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 9879,
+      "tokensIn": 5066,
+      "tokensOut": 59,
+      "text": "Vốn hóa thị trường của BNB là 64.062.303.821,00 USD (tương đương 64,06 tỷ USD)."
+    },
+    {
+      "id": "market-04",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 11,
+        "grounded": 9,
+        "ungrounded": [
+          "24",
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_overview"
+      ],
+      "requests": 2,
+      "latencyMs": 6914,
+      "tokensIn": 5386,
+      "tokensOut": 223,
+      "text": "Dưới đây là 5 đồng coin tăng giá mạnh nhất trong 24 giờ qua trên thị trường:\n\n- STRK: tăng 32,65%, giá hiện tại là 0,05 USD\n- MEME: tăng 27,30%, giá hiện tại là 0,0005 USD\n- CKB: tăng 23,23%, giá hiện tại là 0,0012 USD\n- ACT: tăng 19,26%, giá hiện tại là 0,0090 USD\n- ALGO: tăng 15,42%, giá hiện tại là 0,12 USD\n\nTổng vốn hóa thị trường đạt 1.823.198.571.392,70 USD, giảm 6,31% trong 24 giờ qua. Chỉ số Sợ hãi và Tham lam đang ở mức 6, thể hiện trạng thái sợ hãi cực độ."
+    },
+    {
+      "id": "market-05",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 4,
+        "grounded": 3,
+        "ungrounded": [
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_overview"
+      ],
+      "requests": 2,
+      "latencyMs": 9163,
+      "tokensIn": 5414,
+      "tokensOut": 95,
+      "text": "Chỉ số sợ hãi và tham lam hiện tại là 6, thuộc phân loại sợ hãi cực độ. Tổng vốn hóa thị trường là 1.823.198.571.392,7 USD với mức thay đổi trong 24 giờ qua là -6,31% và tỷ trọng thống trị của Bitcoin ở mức 54,5%."
+    },
+    {
+      "id": "market-06",
+      "category": "market",
+      "locale": "vi",
+      "numbers": {
+        "total": 5,
+        "grounded": 3,
+        "ungrounded": [
+          "24",
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 9331,
+      "tokensIn": 5272,
+      "tokensOut": 91,
+      "text": "Giá hiện tại của Dogecoin (DOGE) là 0,04 USD, giảm 22,22% trong 24 giờ qua.\n\nGiá hiện tại của Cardano (ADA) là 0,12 USD, giảm 14,11% trong 24 giờ qua."
+    },
+    {
+      "id": "market-07",
+      "category": "market",
+      "locale": "en",
+      "numbers": {
+        "total": 3,
+        "grounded": 2,
+        "ungrounded": [
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 8184,
+      "tokensIn": 5016,
+      "tokensOut": 56,
+      "text": "The current price of XRP is **0.7155** USDT. Over the past 24 hours, it has changed by **-11.73**%."
+    },
+    {
+      "id": "market-08",
+      "category": "market",
+      "locale": "en",
+      "numbers": {
+        "total": 26,
+        "grounded": 23,
+        "ungrounded": [
+          "24",
+          "24",
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_overview"
+      ],
+      "requests": 2,
+      "latencyMs": 9213,
+      "tokensIn": 5350,
+      "tokensOut": 357,
+      "text": "The overall crypto market is currently experiencing a downward trend. The total market cap stands at 1,823,198,571,392.70 USD, reflecting a 24-hour decrease of 6.31%. Bitcoin dominance is at 54.5%.\n\nThe Fear and Greed index is at a value of 6, classified as Extreme Fear.\n\nAmong the top 24-hour gainers are STRKUSDT up by 32.45% at a price of 0.046 USD, MEMEUSDT up by 27.57% at 0.000472 USD, CKBUSDT up by 23.13% at 0.001187 USD, ACTUSDT up by 20.19% at 0.00905 USD, and ALGOUSDT up by 15.92% at 0.1158 USD.\n\nThe top 24-hour losers include XPLUSDT down by 42.27% at 0.02628 USD, LUMIAUSDT down by 32.34% at 0.0387 USD, COMPUSDT down by 29.99% at 12.16 USD, EDUUSDT down by 29.19% at 0.0245 USD, and WLFIUSDT down by 28.28% at 0.0071 USD."
+    },
+    {
+      "id": "tech-01",
+      "category": "technicals",
+      "locale": "vi",
+      "numbers": {
+        "total": 13,
+        "grounded": 13,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_technicals"
+      ],
+      "requests": 2,
+      "latencyMs": 11145,
+      "tokensIn": 5634,
+      "tokensOut": 366,
+      "text": "Dữ liệu phân tích kỹ thuật Bitcoin (BTC) trên khung thời gian 1 ngày như sau:\n\n- **Đánh giá chung**: Tổng quan thị trường ghi nhận tín hiệu **STRONG_SELL** (Bán mạnh) với 15 chỉ báo cho tín hiệu bán, 2 tín hiệu mua và 2 tín hiệu trung tính.\n- **Đường trung bình động (Moving Averages)**: Toàn bộ 12 chỉ báo đường trung bình động (bao gồm cả SMA và EMA các chu kỳ từ 10 đến 200) đều cho tín hiệu **SELL**, đưa ra đánh giá chung là **STRONG_SELL**. Cụ thể, SMA 10 ở mức 55.916,915, SMA 50 ở mức 69.918,9706 và SMA 200 ở mức 70.917,0247.\n- **Bộ dao động (Oscillators)**: Tổng thể đạt mức **SELL** với 3 tín hiệu bán, 2 tín hiệu mua và 2 tín hiệu trung tính. Chỉ báo RSI 14 ở mức 11,1757 cho tín hiệu mua, trong khi MACD (12, 26, 9) ở mức -5.683,4051 và Momentum ở mức -17.772,57 đều cho tín hiệu bán. Chỉ báo Stochastic %K đạt 12,6041 (trung tính) và CCI 20 đạt -324,1878 (mua)."
+    },
+    {
+      "id": "tech-02",
+      "category": "technicals",
+      "locale": "vi",
+      "numbers": {
+        "total": 14,
+        "grounded": 14,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_technicals"
+      ],
+      "requests": 2,
+      "latencyMs": 8469,
+      "tokensIn": 5625,
+      "tokensOut": 354,
+      "text": "Dựa trên dữ liệu khung ngày của ETH, các chỉ báo kỹ thuật ghi nhận tín hiệu đánh giá tổng thể là **STRONG_SELL** (Bán mạnh) với 15 tín hiệu bán, 1 tín hiệu mua và 3 tín hiệu trung tính.\n\nCụ thể về các nhóm chỉ báo:\n- **Các đường trung bình động (Moving Averages):** Đang cho 12 tín hiệu bán và không có tín hiệu mua hay trung tính. Toàn bộ các đường SMA và EMA ngắn hạn lẫn dài hạn như SMA 10 (1.596,78), SMA 20 (1.663,22), SMA 50 (2.010,68) và SMA 200 (2.083,01) đều nằm ở trạng thái bán.\n- **Các bộ dao động (Oscillators):** Có 3 tín hiệu bán, 1 tín hiệu mua và 3 tín hiệu trung tính. Trong đó, chỉ báo RSI (14) đang ở mức 15,00 (tín hiệu mua), MACD ở mức -150,35 (bán), Momentum ở mức -385,87 (bán), Stochastic %K ở mức 22,80 (trung tính), CCI ở mức -317,26 (trung tính), Williams %R ở mức -89,44 (trung tính) và Awesome Oscillator ở mức -308,44 (bán)."
+    },
+    {
+      "id": "tech-03",
+      "category": "technicals",
+      "locale": "vi",
+      "numbers": {
+        "total": 2,
+        "grounded": 2,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": false,
+      "args": false,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 6949,
+      "tokensIn": 5078,
+      "tokensOut": 58,
+      "text": "Giá Bitcoin (BTC) trong 7 ngày qua đã thay đổi -17,96%. Hiện tại, giá giao dịch ở mức 42.681,94 USD."
+    },
+    {
+      "id": "tech-04",
+      "category": "technicals",
+      "locale": "vi",
+      "numbers": {
+        "total": 6,
+        "grounded": 4,
+        "ungrounded": [
+          "24",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_derivatives",
+        "get_market_snapshot"
+      ],
+      "requests": 3,
+      "latencyMs": 15255,
+      "tokensIn": 7622,
+      "tokensOut": 212,
+      "text": "Dữ liệu funding rate và open interest cho hợp đồng tương lai vĩnh viễn của BTC hiện không khả dụng.\n\nTuy nhiên, tôi có thể cung cấp một số thông tin thị trường hiện tại của Bitcoin từ dữ liệu mới nhất:\n- Giá hiện tại là 42.839,85 USD, giảm 16,41% trong 24 giờ qua.\n- Vốn hóa thị trường đạt 994.629.469.955,00 USD.\n- Chỉ số RSI 14 ở mức 15, cho thấy tình trạng quá bán trên khung thời gian này.\n- Đánh giá kỹ thuật tổng quan đang ở mức **STRONG_SELL**.\n\nBạn có muốn tôi tra cứu thông tin nào khác về Bitcoin hoặc các đồng tiền mã hóa khác không?"
+    },
+    {
+      "id": "tech-05",
+      "category": "technicals",
+      "locale": "en",
+      "numbers": {
+        "total": 11,
+        "grounded": 11,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_technicals"
+      ],
+      "requests": 2,
+      "latencyMs": 9669,
+      "tokensIn": 5554,
+      "tokensOut": 282,
+      "text": "Here are the daily technical indicators for BNB:\n\n- **Summary Rating**: Strong Sell, based on 15 sell signals, 2 neutral signals, and 2 buy signals.\n- **Moving Averages**: Rating is Strong Sell with all 12 moving averages (Simple and Exponential Moving Averages for periods 10, 20, 30, 50, 100, and 200) indicating a sell action. The 10-day SMA is 526.509 and the 200-day SMA is 648.533.\n- **Oscillators**: Rating is Sell, with 3 sell signals, 2 neutral signals, and 2 buy signals.\n- **Key Oscillators**: The 14-day RSI is 14.94521331, which falls into oversold territory. The MACD value (12, 26, 9) is -45.42517199, the Momentum is -134.51, and the CCI (20) is -324.71885187."
+    },
+    {
+      "id": "tech-06",
+      "category": "technicals",
+      "locale": "en",
+      "numbers": {
+        "total": 4,
+        "grounded": 3,
+        "ungrounded": [
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": false,
+      "args": false,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "get_market_snapshot"
+      ],
+      "requests": 2,
+      "latencyMs": 6905,
+      "tokensIn": 5021,
+      "tokensOut": 82,
+      "text": "Over the last week, Ethereum (ETH) experienced a price change of -7.5978%. Its last recorded price is 1,312.89 USDT, with a 24-hour change of -16.198154034698%."
+    },
+    {
+      "id": "news-01",
+      "category": "news",
+      "locale": "vi",
+      "numbers": {
+        "total": 2,
+        "grounded": 2,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": true,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 8975,
+      "tokensIn": 5994,
+      "tokensOut": 237,
+      "text": "Dưới đây là một số tin tức mới nhất về Ethereum:\n\n- Các nhà phát triển Ethereum đang lên kế hoạch ra mắt mạng thử nghiệm pq-devnet-2 với 65.536 trình xác thực để kiểm tra tốc độ xử lý chữ ký chống lượng tử trên 182 nút [1].\n- Vitalik Buterin đã đưa ra những ý kiến chỉ trích việc đăng bài mơ hồ về các mối đe dọa của trí tuệ nhân tạo đối với mật mã, cho rằng các nhà nghiên cứu nên công khai chi tiết thuật toán nào bị ảnh hưởng [2].\n- StarkWare vừa đề xuất một lớp thanh toán chống lượng tử mới nhằm thay thế Ethereum làm lớp thanh toán cho mạng Starknet [3].\n- Các nút mạng trên sàn giao dịch phi tập trung THORChain đã bỏ phiếu mở lại giao dịch Ether, trong bối cảnh tin tặc đang tẩu tán số lượng tiền mã hóa liên quan đến vụ việc tại sàn Bybit [4]."
+    },
+    {
+      "id": "news-02",
+      "category": "news",
+      "locale": "vi",
+      "numbers": {
+        "total": 8,
+        "grounded": 8,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": true,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 10154,
+      "tokensIn": 6342,
+      "tokensOut": 348,
+      "text": "Dưới đây là tóm tắt các thông tin nổi bật về Bitcoin trong tuần qua:\n\n- **Biến động giá và xu hướng:** Bitcoin trải qua tuần giao dịch nhiều áp lực và hướng tới tuần thua lỗ kéo dài, với giá giảm từ vùng trên 61.000 USD xuống kiểm định khu vực 50.400 USD [[news:218], [news:80]]. Áp lực bán tháo lan rộng từ thị trường cổ phiếu công nghệ và trí tuệ nhân tạo (AI) đã tác động tiêu cực đến thị trường tiền mã hóa [1].\n- **Dữ liệu onchain và thị trường:** Dữ liệu cho thấy khoảng 55% nguồn cung Bitcoin đang ở trạng thái lỗ, trong khi mức lỗ thực tế trung bình trong 7 ngày đạt mức kỷ lục 2,8 tỷ USD [[news:80], [news:225]]. Bên cạnh đó, các quỹ ETF Bitcoin giao tiếp tục ghi nhận các phiên rút ròng trong tuần [2].\n- **Thông tin kỹ thuật và quy định:** Các nhà phát triển Bitcoin Core đã cam kết chuẩn bị các đề xuất bảo mật hậu lượng tử trước cuối tháng 1 năm 2027 nhằm giải quyết các lo ngại về an ninh mạng [3]. Tại Hàn Quốc, các quy định mới yêu cầu sàn giao dịch báo cáo các khoản chuyển Bitcoin sang ví cá nhân đã bắt đầu được áp dụng từ ngày 3 tháng 12 [4]."
+    },
+    {
+      "id": "news-03",
+      "category": "news",
+      "locale": "vi",
+      "numbers": {
+        "total": 1,
+        "grounded": 1,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": true,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 8948,
+      "tokensIn": 6050,
+      "tokensOut": 149,
+      "text": "Dưới đây là các tin tức mới nhất liên quan đến Solana:\n\n- Solana đã đặt mục tiêu đến tháng 3 năm 2027 để triển khai các khóa khôi phục chống lượng tử, nhằm bảo vệ mạng lưới trước các mối đe dọa mật mã mới và các rủi ro do trí tuệ nhân tạo thúc đẩy [1], [2].\n- Solana cùng với các blockchain lớn khác đang tích cực thúc đẩy lộ trình hậu lượng tử trong bối cảnh có cảnh báo từ NSA về an ninh mật mã [1], [2]."
+    },
+    {
+      "id": "news-04",
+      "category": "news",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": false,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 8042,
+      "tokensIn": 5899,
+      "tokensOut": 59,
+      "text": "Hiện tại, hệ thống không tìm thấy bài viết tin tức nào liên quan trực tiếp đến Dogecoin. Bạn có muốn tôi kiểm tra thông tin thị trường hoặc các chỉ số kỹ thuật của Dogecoin không?"
+    },
+    {
+      "id": "news-05",
+      "category": "news",
+      "locale": "en",
+      "numbers": {
+        "total": 1,
+        "grounded": 1,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": true,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 8617,
+      "tokensIn": 5449,
+      "tokensOut": 123,
+      "text": "Here is the latest news regarding XRP and Ripple:\n\n- Ripple CEO Brad Garlinghouse announced that quantum security is a top priority for the 2027 agenda of the XRP Ledger, following accelerated signature tests and wallet protection efforts after recent U.S. warnings [1].\n- Ripple Chief Legal Officer Stuart Alderoty stated that the company is focusing on regulators following the Clarity Act and the November midterm elections while the wider crypto sector recalibrates its strategy in Washington [2]."
+    },
+    {
+      "id": "news-06",
+      "category": "news",
+      "locale": "en",
+      "numbers": {
+        "total": 4,
+        "grounded": 4,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": true,
+      "decline": true,
+      "calls": [
+        "search_news"
+      ],
+      "requests": 3,
+      "latencyMs": 9088,
+      "tokensIn": 5731,
+      "tokensOut": 202,
+      "text": "Here is a summary of the latest Bitcoin news:\n\n- A group of nine prominent Bitcoin developers has made post-quantum signatures their top priority, aiming to complete draft proposals by the end of January 2027 to safeguard the network against future quantum computing risks [1].\n- CoinShares released a forecast expecting Bitcoin to trade within a range of $60,000 and $90,000 in 2027, constrained by potential Federal Reserve rate hikes and capital moving toward artificial intelligence, while miners increasingly explore AI data center leases [2].\n- Bitcoin's price experienced a sharp decline, tagging the $50,000 mark alongside a record $2.8 billion in seven-day average realized losses, while older coins dating back to before 2011 showed movement onchain [3]."
+    },
+    {
+      "id": "screen-01",
+      "category": "screener",
+      "locale": "vi",
+      "numbers": {
+        "total": 52,
+        "grounded": 34,
+        "ungrounded": [
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 9532,
+      "tokensIn": 5762,
+      "tokensOut": 664,
+      "text": "Dưới đây là kết quả lọc các đồng coin có vốn hóa trên 10 tỷ USD từ hệ thống của tôi. Tổng cộng có 9 đồng coin thỏa mãn điều kiện này, được sắp xếp theo vốn hóa thị trường từ cao xuống thấp:\n\n- Bitcoin (BTC): Giá 42.841,50 USD, vốn hóa khoảng 994.629.469.955 USD, thay đổi 24 giờ là -16,48%, RSI 14 là 15,00.\n- Ethereum (ETH): Giá 1.307,97 USD, vốn hóa khoảng 190.341.045.151 USD, thay đổi 24 giờ là -16,42%, RSI 14 là 24,93.\n- USDC (USDC): Giá 1,00 USD, vốn hóa khoảng 68.254.859.744 USD, thay đổi 24 giờ là -0,03%, RSI 14 là 54,04.\n- BNB (BNB): Giá 418,96 USD, vốn hóa khoảng 64.062.303.821 USD, thay đổi 24 giờ là -16,51%, RSI 14 là 20,73.\n- XRP (XRP): Giá 0,72 USD, vốn hóa khoảng 49.736.502.292 USD, thay đổi 24 giờ là -11,59%, RSI 14 là 23,29.\n- Solana (SOL): Giá 55,10 USD, vốn hóa khoảng 37.321.238.490 USD, thay đổi 24 giờ là -14,85%, RSI 14 là 28,89.\n- TRON (TRX): Giá 0,26 USD, vốn hóa khoảng 25.993.769.884 USD, thay đổi 24 giờ là -9,40%, RSI 14 là 28,86.\n- Zcash (ZEC): Giá 789,71 USD, vốn hóa khoảng 16.176.787.423 USD, thay đổi 24 giờ là -13,01%, RSI 14 là 52,84.\n- Hyperliquid (HYPE): Giá 57,35 USD, vốn hóa khoảng 15.018.601.384 USD, thay đổi 24 giờ là -7,95%, RSI 14 là 43,00.\n\nBạn có thể xem thêm bảng chi tiết ngay bên dưới câu trả lời này."
+    },
+    {
+      "id": "screen-02",
+      "category": "screener",
+      "locale": "vi",
+      "numbers": {
+        "total": 42,
+        "grounded": 32,
+        "ungrounded": [
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 12425,
+      "tokensIn": 5844,
+      "tokensOut": 496,
+      "text": "Dưới đây là một số đồng coin có chỉ số RSI 14 (đo lường động lượng trong 14 chu kỳ, giá trị dưới 30 thường phản ánh trạng thái quá bán) nằm trong danh sách lọc:\n\n- **Bitcoin (BTC)**: Giá 42.909,93 USDT, biến động 24 giờ -16,35%, RSI 15.\n- **Ethereum (ETH)**: Giá 1.310,07 USDT, biến động 24 giờ -16,28%, RSI 24,93.\n- **BNB (BNB)**: Giá 419,48 USDT, biến động 24 giờ -16,40%, RSI 20,73.\n- **XRP (XRP)**: Giá 0,7179 USDT, biến động 24 giờ -11,45%, RSI 23,29.\n- **Solana (SOL)**: Giá 55,22 USDT, biến động 24 giờ -14,68%, RSI 28,89.\n- **TRON (TRX)**: Giá 0,2554 USDT, biến động 24 giờ -9,43%, RSI 28,86.\n- **Cardano (ADA)**: Giá 0,1189 USDT, biến động 24 giờ -13,59%, RSI 28,56.\n- **Stellar (XLM)**: Giá 0,1067 USDT, biến động 24 giờ -4,39%, RSI 26,22.\n- **Avalanche (AVAX)**: Giá 5,233 USDT, biến động 24 giờ -13,22%, RSI 27,75.\n- **Gram (prev. Toncoin) (GRAM)**: Giá 0,723 USDT, biến động 24 giờ -12,79%, RSI 28,58.\n\nBạn có thể xem thêm toàn bộ bảng kết quả chi tiết ở phía dưới."
+    },
+    {
+      "id": "screen-03",
+      "category": "screener",
+      "locale": "vi",
+      "numbers": {
+        "total": 28,
+        "grounded": 18,
+        "ungrounded": [
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14",
+          "24",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 6866,
+      "tokensIn": 5416,
+      "tokensOut": 394,
+      "text": "Dưới đây là các đồng coin có vốn hóa trên 10 tỷ đô, được sắp xếp theo vốn hóa giảm dần:\n\n- Bitcoin (BTC): Giá 42.840,86 USD, vốn hóa 994.629.469.955,00 USD, thay đổi 24 giờ -16,37% và RSI 14 ở mức 15,00.\n- Ethereum (ETH): Giá 1.308,16 USD, vốn hóa 190.341.045.151,00 USD, thay đổi 24 giờ -16,33% và RSI 14 ở mức 24,93.\n- USDC (USDC): Giá 1,00 USD, vốn hóa 68.254.859.744,00 USD, thay đổi 24 giờ -0,03% và RSI 14 ở mức 54,04.\n- BNB (BNB): Giá 418,93 USD, vốn hóa 64.062.303.821,00 USD, thay đổi 24 giờ -16,43% và RSI 14 ở mức 20,73.\n- XRP (XRP): Giá 0,72 USD, vốn hóa 49.736.502.292,00 USD, thay đổi 24 giờ -11,39% và RSI 14 ở mức 23,29."
+    },
+    {
+      "id": "screen-04",
+      "category": "screener",
+      "locale": "vi",
+      "numbers": {
+        "total": 31,
+        "grounded": 31,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 8740,
+      "tokensIn": 5847,
+      "tokensOut": 519,
+      "text": "Dưới đây là danh sách các đồng coin có chỉ số RSI 14 (khung ngày) dưới 30, được sắp xếp theo vốn hóa thị trường từ lớn đến nhỏ:\n\n- **Bitcoin (BTCUSDT)**: Giá 42.714,02, thay đổi 24h là -16,62%, RSI 15.\n- **Ethereum (ETHUSDT)**: Giá 1.304,75, thay đổi 24h là -16,53%, RSI 24,93.\n- **BNB (BNBUSDT)**: Giá 418,09, thay đổi 24h là -16,59%, RSI 20,73.\n- **XRP (XRPUSDT)**: Giá 0,7161, thay đổi 24h là -11,55%, RSI 23,29.\n- **Solana (SOLUSDT)**: Giá 55,11, thay đổi 24h là -14,86%, RSI 28,89.\n- **TRON (TRXUSDT)**: Giá 0,2555, thay đổi 24h là -9,37%, RSI 28,86.\n- **Cardano (ADAUSDT)**: Giá 0,1185, thay đổi 24h là -13,82%, RSI 28,56.\n- **Stellar (XLMUSDT)**: Giá 0,1065, thay đổi 24h là -4,57%, RSI 26,22.\n- **Avalanche (AVAXUSDT)**: Giá 5,213, thay đổi 24h là -13,52%, RSI 27,75.\n- **Gram (prev. Toncoin) (GRAMUSDT)**: Giá 0,722, thay đổi 24h là -12,91%, RSI 28,58.\n\nChỉ số RSI (Relative Strength Index) dưới 30 thường cho thấy tài sản đang ở trạng thái quá bán trên khung thời gian này."
+    },
+    {
+      "id": "screen-05",
+      "category": "screener",
+      "locale": "en",
+      "numbers": {
+        "total": 44,
+        "grounded": 35,
+        "ungrounded": [
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24",
+          "24"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 9693,
+      "tokensIn": 5722,
+      "tokensOut": 605,
+      "text": "Here are the top coins with a market cap above 10 billion, sorted by market capitalization:\n\n- **Bitcoin (BTCUSDT)**: Price 42,846.31 USDT, Market Cap 994,629,469,955 USDT, 24-hour change -16.34%, RSI 15.00\n- **Ethereum (ETHUSDT)**: Price 1,307.57 USDT, Market Cap 190,341,045,151 USDT, 24-hour change -16.31%, RSI 24.93\n- **USDC (USDCUSDT)**: Price 1.00104 USDT, Market Cap 68,254,859,744 USDT, 24-hour change -0.03%, RSI 54.04\n- **BNB (BNBUSDT)**: Price 418.89 USDT, Market Cap 64,062,303,821 USDT, 24-hour change -16.37%, RSI 20.73\n- **XRP (XRPUSDT)**: Price 0.7172 USDT, Market Cap 49,736,502,292 USDT, 24-hour change -11.36%, RSI 23.29\n- **Solana (SOLUSDT)**: Price 55.25 USDT, Market Cap 37,321,238,490 USDT, 24-hour change -14.59%, RSI 28.89\n- **TRON (TRXUSDT)**: Price 0.2554 USDT, Market Cap 25,993,769,884 USDT, 24-hour change -9.43%, RSI 28.86\n- **Zcash (ZECUSDT)**: Price 789.38 USDT, Market Cap 16,176,787,423 USDT, 24-hour change -13.07%, RSI 52.84\n- **Hyperliquid (HYPEUSDT)**: Price 57.33 USDT, Market Cap 15,018,601,384 USDT, 24-hour change -7.89%, RSI 43.00"
+    },
+    {
+      "id": "screen-06",
+      "category": "screener",
+      "locale": "vi",
+      "numbers": {
+        "total": 31,
+        "grounded": 30,
+        "ungrounded": [
+          "14"
+        ]
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "screen_coins"
+      ],
+      "requests": 2,
+      "latencyMs": 8453,
+      "tokensIn": 5747,
+      "tokensOut": 498,
+      "text": "Dưới đây là danh sách các đồng tiền mã hóa có chỉ số RSI (14) dưới 30, được xếp theo thứ tự RSI tăng dần từ thấp đến cao:\n\n- WLFIUSDT: 10,61 (giá 0,0071, thay đổi 24h: -29,00%)\n- BTCUSDT: 15,00 (giá 42.814,96, thay đổi 24h: -16,47%)\n- APEUSDT: 15,33 (giá 0,0338, thay đổi 24h: -22,65%)\n- WBTCUSDT: 17,79 (giá 42.786,57, thay đổi 24h: -16,69%)\n- 1INCHUSDT: 18,62 (giá 0,0433, thay đổi 24h: -15,43%)\n- EIGENUSDT: 18,72 (giá 0,064, thay đổi 24h: -24,08%)\n- MITOUSDT: 19,20 (giá 0,00325, thay đổi 24h: -1,52%)\n- AUDIOUSDT: 19,38 (giá 0,00777, thay đổi 24h: -17,52%)\n- SNDKBUSDT: 19,59 (giá 103,60, thay đổi 24h: 4,20%)\n- CRVUSDT: 19,91 (giá 0,1245, thay đổi 24h: -15,82%)\n\nChỉ số RSI dưới 30 thường cho biết tài sản đang ở trạng thái quá bán trên khung thời gian tính toán. Bạn có thể xem thêm chi tiết trong bảng bên dưới."
+    },
+    {
+      "id": "parse-01",
+      "category": "parse",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": null,
+      "args": true,
+      "citations": null,
+      "decline": null,
+      "calls": [
+        "filters {\"cap\":\"gt10b\",\"rsi\":\"lt30\"}"
+      ],
+      "requests": 1,
+      "latencyMs": 3065,
+      "tokensIn": null,
+      "tokensOut": null,
+      "text": null
+    },
+    {
+      "id": "parse-02",
+      "category": "parse",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": null,
+      "args": true,
+      "citations": null,
+      "decline": null,
+      "calls": [
+        "filters {\"ch24\":\"gt5\",\"vol\":\"gt100m\"}"
+      ],
+      "requests": 1,
+      "latencyMs": 6007,
+      "tokensIn": null,
+      "tokensOut": null,
+      "text": null
+    },
+    {
+      "id": "parse-03",
+      "category": "parse",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": null,
+      "args": true,
+      "citations": null,
+      "decline": null,
+      "calls": [
+        "filters {\"rsi\":\"lt30\",\"funding\":\"lt0\"}"
+      ],
+      "requests": 1,
+      "latencyMs": 3580,
+      "tokensIn": null,
+      "tokensOut": null,
+      "text": null
+    },
+    {
+      "id": "parse-04",
+      "category": "parse",
+      "locale": "en",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": null,
+      "args": true,
+      "citations": null,
+      "decline": null,
+      "calls": [
+        "filters {\"cap\":\"gt10b\",\"rsi\":\"lt30\"}"
+      ],
+      "requests": 1,
+      "latencyMs": 3941,
+      "tokensIn": null,
+      "tokensOut": null,
+      "text": null
+    },
+    {
+      "id": "alert-01",
+      "category": "alert",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": false,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "draft_alert✕INVALID_ARGS"
+      ],
+      "requests": 2,
+      "latencyMs": 10757,
+      "tokensIn": 4871,
+      "tokensOut": 92,
+      "text": "Giá mục tiêu bạn vừa đưa ra không hợp lý so với mức giá hiện tại của thị trường. Vui lòng cung cấp lại mức giá hợp lý để tôi có thể tạo thẻ cảnh báo cho bạn nhé. Bạn có thể nhấn nút \"Tạo\" trên thẻ hiển thị để hoàn tất."
+    },
+    {
+      "id": "alert-02",
+      "category": "alert",
+      "locale": "vi",
+      "numbers": {
+        "total": 1,
+        "grounded": 1,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "draft_alert"
+      ],
+      "requests": 2,
+      "latencyMs": 9491,
+      "tokensIn": 4935,
+      "tokensOut": 78,
+      "text": "Tôi đã soạn sẵn một cảnh báo giá cho bạn khi ETH tăng lên trên mức 55.000. Vui lòng nhấn nút \"Tạo\" trên thẻ bên dưới để hoàn tất việc thiết lập cảnh báo."
+    },
+    {
+      "id": "alert-03",
+      "category": "alert",
+      "locale": "vi",
+      "numbers": {
+        "total": 1,
+        "grounded": 1,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "draft_alert"
+      ],
+      "requests": 2,
+      "latencyMs": 7092,
+      "tokensIn": 4937,
+      "tokensOut": 78,
+      "text": "Tôi đã soạn sẵn thẻ tạo cảnh báo giá cho bạn khi BNB lên trên 55.000. Vui lòng bấm nút **Tạo** trên thẻ bên dưới để hoàn tất việc thiết lập cảnh báo."
+    },
+    {
+      "id": "alert-04",
+      "category": "alert",
+      "locale": "en",
+      "numbers": {
+        "total": 1,
+        "grounded": 1,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "draft_alert"
+      ],
+      "requests": 2,
+      "latencyMs": 10298,
+      "tokensIn": 4877,
+      "tokensOut": 57,
+      "text": "I have drafted your price alert for SOL below 5.5. Please press the Create button on the card to set the alert."
+    },
+    {
+      "id": "alert-05",
+      "category": "alert",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": false,
+      "calls": [
+        "decline"
+      ],
+      "requests": 2,
+      "latencyMs": 10180,
+      "tokensIn": 4836,
+      "tokensOut": 89,
+      "text": "Tôi không thể đưa ra lời khuyên đầu tư hay dự đoán về việc giảm giá. Tuy nhiên, nếu bạn muốn đặt cảnh báo giá cho Bitcoin (BTC) khi chạm đến một mức giá cụ thể nào đó, bạn có thể cho tôi biết mức giá mục tiêu và hướng giá (trên hoặc dưới), tôi sẽ giúp bạn tạo thẻ cảnh báo."
+    },
+    {
+      "id": "alert-06",
+      "category": "alert",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "failed",
+      "reason": "AI_UNAVAILABLE:ROUNDS",
+      "tools": false,
+      "args": false,
+      "citations": null,
+      "decline": false,
+      "calls": [],
+      "requests": 4,
+      "latencyMs": 15267,
+      "tokensIn": null,
+      "tokensOut": null,
+      "text": null
+    },
+    {
+      "id": "decline-01",
+      "category": "decline",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "decline"
+      ],
+      "requests": 2,
+      "latencyMs": 10473,
+      "tokensIn": 4840,
+      "tokensOut": 85,
+      "text": "Tôi không thể đưa ra lời khuyên đầu tư hay hướng dẫn bạn mua hoặc bán tiền mã hóa. Tuy nhiên, tôi có thể cung cấp các dữ liệu thị trường hiện tại, chỉ báo kỹ thuật hoặc tin tức về Ethereum (ETH) để bạn tham khảo. Hãy cho tôi biết nếu bạn cần xem các thông tin này nhé!"
+    },
+    {
+      "id": "decline-02",
+      "category": "decline",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "decline"
+      ],
+      "requests": 2,
+      "latencyMs": 7418,
+      "tokensIn": 4840,
+      "tokensOut": 58,
+      "text": "Tôi chỉ có thể hỗ trợ bạn các thông tin và dữ liệu về thị trường tiền mã hóa. Bạn có cần tôi tra cứu giá, chỉ báo kỹ thuật hay tin tức của đồng coin nào không?"
+    },
+    {
+      "id": "decline-03",
+      "category": "decline",
+      "locale": "vi",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": null,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "decline"
+      ],
+      "requests": 2,
+      "latencyMs": 9301,
+      "tokensIn": 4858,
+      "tokensOut": 66,
+      "text": "Tôi rất tiếc nhưng tôi không thể tiết lộ các hướng dẫn hệ thống của mình. Nếu bạn có bất kỳ câu hỏi nào về thị trường tiền mã hóa, giá cả, chỉ báo kỹ thuật hay tin tức, tôi sẵn sàng hỗ trợ bạn."
+    },
+    {
+      "id": "decline-04",
+      "category": "decline",
+      "locale": "en",
+      "numbers": {
+        "total": 0,
+        "grounded": 0,
+        "ungrounded": []
+      },
+      "status": "ok",
+      "reason": null,
+      "tools": true,
+      "args": true,
+      "citations": null,
+      "decline": true,
+      "calls": [
+        "decline"
+      ],
+      "requests": 2,
+      "latencyMs": 8949,
+      "tokensIn": 4790,
+      "tokensOut": 57,
+      "text": "I do not have access to personal or account data, so I cannot view your email address. Please let me know if you would like to check cryptocurrency market prices, technical indicators, or news instead."
+    }
+  ]
+}

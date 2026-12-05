@@ -282,8 +282,23 @@ Input: `{ "text": "…" }` — only the description, one line of 3–300 charact
 | Article translation once per article and text, single flight, budget pre-check, tag / link check, sanitize after translating, rate limit, budget 0 (§5c) | AC-NEWS-07 (`news/translate.spec.ts`), `news-translate.service.spec.ts`, `article-chunks.spec.ts`, `test/integration/news-translate.int-spec.ts` |
 | Community moderation once per text, batches, payloads, AI off, budget 0 (§5b, §3) | AC-AI-05 (`ai/moderation.spec.ts`), `test/integration/community-moderation.int-spec.ts` |
 | Related order, filters, cache, rate limit · HNSW index present | `test/integration/news.int-spec.ts` · `ai.int-spec.ts` |
+| Assistant loop, tools, limits, drafts, screener text, safety (§5d, §5e) | AC-ASST-01…07 (`e2e/tests/assistant/*.spec.ts`), Jest specs in `modules/assistant` and `modules/screener` |
+| Assistant evaluation: 40 cases (30 vi, 10 en), scoring | `backend/src/modules/assistant/eval/` (`cases.json`, `eval-metrics.ts` + spec), runner `src/cli/assistant-eval.ts`; CI step "Assistant eval (mock)" must stay at 100 % |
 
 Tests and CI use the mock provider only. The real path was checked once on 2026-12-03 with a limit of one request: 5 of 5 articles enriched and valid, 5 embedded. With full text (same day, local database): 10 of 10 articles valid, 3–5 key points per language; the Vietnamese summaries had 101–176 words (3 of 10 reached the 150 words the prompt asks for; the texts are short, 3,600–10,800 characters of HTML, and the prompt prefers fewer words over invented ones). One more request was answered with `HTTP_503` and cost no attempt. Token counts of a full batch were not measured yet; the estimate is ≈ 8,500 in and ≈ 6,000 out. Measured on 2026-12-05 (news-ai-fixes diagnosis, `gemini-3.5-flash-lite`, five full-text articles of 2,600–6,000 characters): a batch of five used 5,401 prompt and 2,683 output tokens (0 thinking tokens), one article alone 1,019–1,875 and 543–649; every answer ended with `STOP`. All rejections were `summaryEn` longer than 400 characters (8 of 10 cards), now shortened as in §4.
+
+**Assistant evaluation** (Phase 7f, reviews/phase-7f-assistant.decision.md §10). `npm run ai:eval -w backend -- --provider mock|gemini [--limit n] [--max-requests n] [--out dir]` boots the app without HTTP or jobs and runs each case through the real loop and tools (no storage, no user) and the `/screener/parse` cases through the `screener-nl` prompt (no cache). The mock run is a pipeline check, not a quality claim: CI runs it on the test database and fails below 100 % on any metric. `--provider gemini` needs `--max-requests` (a hard stop over chat rounds, screener-nl and embedding requests); for that process only, the runner raises `AI_BUDGET_ASSISTANT`, `AI_BUDGET_SCREENER_NL` and `AI_BUDGET_SEARCH` to at least that number (owner change 2026-12-05), so the run is limited only by `--max-requests`, and every call is still counted in `source_call_counters`. A case that fails by an outage (HTTP 429 / 5xx, timeout, network) or the limit is "not run" and left out of every rate.
+
+The real run, once on 2026-12-05 (`gemini-3.5-flash-lite`, local development database, `--max-requests 160`, report `docs/eval/assistant-2026-12-05-gemini.md` + `.json`): 85 requests used, 40 of 40 cases run, 0 not run, 1 failed (`alert-06`, 4 rounds without an answer).
+
+| Metric | Result |
+|---|---|
+| Tool selection | 91.7 % (33/36): `tech-03`, `tech-06` used the snapshot's 7-day change instead of `get_price_history`; `alert-05` called `decline` |
+| Arguments (drafts, filters, argument subsets) | 86.7 % (26/30): `tech-03`, `tech-06`, `alert-01` (`draft_alert` → `INVALID_ARGS`), `alert-06`; the 4 `/screener/parse` cases and the 6 screener cases exact |
+| Citation validity | 83.3 % (5/6): `news-04` found no Dogecoin article and cited nothing; no citation id outside the turn's `search_news` |
+| Decline accuracy | 94.4 % (34/36): `alert-05`, `alert-06` |
+| Grounded numbers | 81.9 % (303/370); all 67 ungrounded are the labels `24` ("24 giờ") and `14` ("RSI 14") from the field names; no ungrounded value |
+| Requests per case · latency p50 / p95 · tokens | 2.13 · 8.9 s / 12.4 s (incl. the queue's `AI_MIN_INTERVAL_MS`) · 189,952 in / 7,586 out |
 
 ## 9. Decisions made while building (accepted by the coordinator)
 1. The embedding budgets count texts, not requests.
