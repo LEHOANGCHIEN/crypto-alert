@@ -1,7 +1,7 @@
 /** DI token of the LLM provider (`LLM_PROVIDER`: gemini | mock | off). Only `AiService` injects it (docs/AI.md §2). */
 export const LLM_PROVIDER = Symbol('LLM_PROVIDER');
 
-export const AI_TASKS = ['news-enrich', 'coin-translate', 'moderate'] as const;
+export const AI_TASKS = ['news-enrich', 'coin-translate', 'moderate', 'news-translate'] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 export type EmbedKind = 'document' | 'query';
 

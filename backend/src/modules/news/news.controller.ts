@@ -1,14 +1,18 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
-import { OptionalJwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AiSearchRateLimitGuard } from './ai-search-rate-limit.guard';
 import { NewsIdParamDto, NewsListQueryDto } from './dto/news.dto';
+import { NewsTranslateService } from './news-translate.service';
 import { NewsService } from './news.service';
 
-/** API.md §3.14 (public). Being logged in only changes how `q` is searched. */
+/** API.md §3.14 (public). Being logged in only changes how `q` is searched; translating an article needs a user. */
 @Controller('news')
 export class NewsController {
-  constructor(private readonly news: NewsService) {}
+  constructor(
+    private readonly news: NewsService,
+    private readonly translator: NewsTranslateService,
+  ) {}
 
   @Get()
   @UseGuards(OptionalJwtAuthGuard, AiSearchRateLimitGuard)
@@ -24,5 +28,12 @@ export class NewsController {
   @Get(':id')
   get(@Param() p: NewsIdParamDto) {
     return this.news.get(p.id);
+  }
+
+  @Post(':id/translate')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  translate(@Param() p: NewsIdParamDto, @CurrentUser() user: AuthUser) {
+    return this.translator.translate(p.id, user.id);
   }
 }

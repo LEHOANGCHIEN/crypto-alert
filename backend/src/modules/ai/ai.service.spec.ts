@@ -43,7 +43,7 @@ describe('AiService', () => {
     await expect(ai.embed(['one', 'two', 'three'], 'document')).resolves.toHaveLength(3);
     await ai.embed(['query'], 'query');
     expect(Object.fromEntries(counters.rows)).toEqual({ 'llm:coin-translate': 1, 'llm:embed': 3, 'llm:search': 1 });
-    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 1060, lastErrorCode: null });
+    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 1120, lastErrorCode: null });
     expect((await ai.status()).lastSuccessAt).not.toBeNull();
   });
 
@@ -57,8 +57,30 @@ describe('AiService', () => {
     expect((await ai.status()).status).toBe('ok');
     await ai.generate(REQ, SHAPE);
     await expect(ai.generate(REQ, SHAPE)).rejects.toMatchObject({ code: 'BUDGET_EXHAUSTED' });
-    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, embed: 3 });
+    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, 'news-translate': 0, embed: 3 });
     expect((await ai.status()).status).toBe('budget_exhausted');
+  });
+
+  it('generateAll reserves the budget of every request before the first one; the first failure ends the run', async () => {
+    const mock = new MockLlmProvider();
+    const { ai, counters } = setup(mock, { AI_BUDGET_NEWS_TRANSLATE: '3' });
+    const part = (html: string) => ({
+      req: { task: 'news-translate' as const, system: 's', input: JSON.stringify({ html }), schema: { type: 'string' as const }, maxOutputTokens: 10 },
+      validate: z.object({ html: z.string() }),
+    });
+    await expect(ai.generateAll([part('<p>a</p>'), part('<p>b</p>')])).resolves.toEqual([{ html: '<p>[vi] a</p>' }, { html: '<p>[vi] b</p>' }]);
+    expect(counters.rows.get('llm:news-translate')).toBe(2);
+    // 1 left, 2 needed: nothing is sent and nothing counted.
+    await expect(ai.generateAll([part('<p>c</p>'), part('<p>d</p>')])).rejects.toMatchObject({ code: 'BUDGET_EXHAUSTED' });
+    expect(counters.rows.get('llm:news-translate')).toBe(2);
+    expect(mock.calls().counts['news-translate']).toBe(2);
+    // A failure stops the run: the second request is never sent, its unit stays reserved.
+    ai.overrideBudget('llm:news-translate', 10);
+    mock.failNext('news-translate', 1, 'error');
+    await expect(ai.generateAll([part('<p>e</p>'), part('<p>f</p>')])).rejects.toMatchObject({ code: 'HTTP_400' });
+    expect(mock.calls().counts['news-translate']).toBe(3);
+    expect(counters.rows.get('llm:news-translate')).toBe(4);
+    await expect(ai.generateAll([part('<p>g</p>'), { ...part('<p>h</p>'), validate: z.object({ html: z.string().max(1) }) }])).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
   it('a budget of 0 switches only its own task off: nothing is called or counted and the status stays ok', async () => {

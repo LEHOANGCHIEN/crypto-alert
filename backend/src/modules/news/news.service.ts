@@ -10,6 +10,7 @@ import { SymbolRegistry } from '../market/symbol-registry';
 import { SourceError } from '../sources/source.types';
 import type { NewsListQueryDto, NewsSentimentName } from './dto/news.dto';
 import { NewsContentService } from './news-content.service';
+import { NewsTranslateService, validTranslation } from './news-translate.service';
 import { decodeCursor, encodeCursor, type NewsCursor } from './news-cursor';
 import { NewsVectorRepository, type NewsFilter } from './news-vector.repository';
 import { NEWS_FEEDS, NEWS_PROVIDER, type NewsProvider } from './news.types';
@@ -37,6 +38,9 @@ export type NewsList = { items: NewsListItem[]; nextCursor: string | null; searc
 export type NewsArticleView = NewsListItem & {
   contentStatus: 'pending' | 'ok' | 'unavailable' | 'failed';
   contentHtml: string | null;
+  /** Only a translation of exactly `contentHtml` (reviews/news-translate.decision.md). */
+  contentHtmlVi: string | null;
+  translatable: boolean;
   keyPoints: { vi: string[]; en: string[] };
   related: NewsItem[];
 };
@@ -57,7 +61,7 @@ const SELECT = {
 } satisfies Prisma.NewsArticleSelect;
 type Row = Prisma.NewsArticleGetPayload<{ select: typeof SELECT }>;
 /** Only the article page reads the full text. */
-const ARTICLE_SELECT = { ...SELECT, contentStatus: true, contentHtml: true, keyPointsVi: true, keyPointsEn: true } satisfies Prisma.NewsArticleSelect;
+const ARTICLE_SELECT = { ...SELECT, contentStatus: true, contentHtml: true, contentHtmlVi: true, contentViHash: true, keyPointsVi: true, keyPointsEn: true } satisfies Prisma.NewsArticleSelect;
 
 const NEWEST_FIRST = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies Prisma.NewsArticleOrderByWithRelationInput[];
 const SOURCE_NAMES = new Map(NEWS_FEEDS.map((f) => [f.id, f.name]));
@@ -83,7 +87,7 @@ function toItem(r: Row): NewsItem {
 }
 const toListItem = (r: Row): NewsListItem => ({ ...toItem(r), sourceSummary: r.sourceSummary });
 
-/** API.md §3.14. Reads the DB only; the one exception is the cached query embedding of a logged-in search. */
+/** API.md §3.14. Reads the DB only; the one exception is the cached query embedding of a logged-in search (translations: `NewsTranslateService`). */
 @Injectable()
 export class NewsService {
   constructor(
@@ -94,6 +98,7 @@ export class NewsService {
     private readonly catalog: CatalogService,
     @Inject(NEWS_PROVIDER) private readonly provider: NewsProvider,
     private readonly content: NewsContentService,
+    private readonly translator: NewsTranslateService,
   ) {}
 
   sources(): { id: string; name: string }[] {
@@ -132,6 +137,8 @@ export class NewsService {
       ...toListItem(row),
       contentStatus: withheld ? 'unavailable' : (row.contentStatus.toLowerCase() as NewsArticleView['contentStatus']),
       contentHtml: withheld ? null : row.contentHtml,
+      contentHtmlVi: withheld ? null : validTranslation(row),
+      translatable: this.translator.isTranslatable(row.contentStatus),
       keyPoints: { vi: row.keyPointsVi, en: row.keyPointsEn },
       related: (await this.byIds(await this.vectors.related(row, RELATED_MAX))).map(toItem),
     };

@@ -2,7 +2,7 @@ import { SourceError } from '../sources/source.types';
 import { INVALID_RESPONSE, parseLlmJson } from './llm-json';
 import { EMBEDDING_DIMENSIONS, type AiTask, type EmbedKind, type GenerateRequest, type LlmProvider } from './llm-provider.interface';
 
-export const MOCK_FAIL_MODES = ['invalid-json', 'error', 'rate-limit', 'unknown-coin', 'too-long', 'html'] as const;
+export const MOCK_FAIL_MODES = ['invalid-json', 'error', 'rate-limit', 'unknown-coin', 'too-long', 'html', 'link'] as const;
 export type MockFailMode = (typeof MOCK_FAIL_MODES)[number];
 export type MockCallKind = AiTask | 'embed';
 export const MOCK_PAYLOADS_MAX = 50;
@@ -52,7 +52,19 @@ function moderate(item: { id: number; text: string }, mode: MockFailMode | null)
   return { id: item.id, verdict: 'allow', categories: [] };
 }
 
-const noCalls = (): Record<MockCallKind, number> => ({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, embed: 0 });
+const noCalls = (): Record<MockCallKind, number> => ({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 0 });
+
+/**
+ * `news-translate`: "[vi] " before every text node that is not only white space; tags and attributes unchanged. `html` adds a tag,
+ * `link` changes the first address, `too-long` drops every tag: answers that must not be stored.
+ */
+export function mockTranslateHtml(html: string, mode: MockFailMode | null): string {
+  const translated = html.split(/(<[^>]*>)/).map((part) => (part.startsWith('<') || part.trim() === '' ? part : part.replace(/^(\s*)/, '$1[vi] '))).join('');
+  if (mode === 'html') return `<b>[vi]</b>${translated}`;
+  if (mode === 'link') return translated.replace(/href="([^"]*)"/, 'href="$1-changed"');
+  if (mode === 'too-long') return translated.replace(/<[^>]*>/g, '');
+  return translated;
+}
 
 /** FNV-1a: a fixed position in the 768 dimensions for every word. */
 function slot(word: string): number {
@@ -101,6 +113,8 @@ export class MockLlmProvider implements LlmProvider {
         return { items: (input as { id: number; text: string }[]).map((i) => moderate(i, mode)) };
       case 'coin-translate':
         return this.translate(input as { text: string }, mode);
+      case 'news-translate':
+        return { html: mockTranslateHtml((input as { html: string }).html, mode) };
     }
   }
 

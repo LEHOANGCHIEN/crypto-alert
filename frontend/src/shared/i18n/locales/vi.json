@@ -107,6 +107,7 @@
     "ALERT_NOT_FOUND": "Không tìm thấy cảnh báo này.",
     "NOTIFICATION_NOT_FOUND": "Không tìm thấy thông báo này.",
     "NEWS_NOT_FOUND": "Không tìm thấy bài viết này.",
+    "NEWS_NOT_TRANSLATABLE": "Bài này hiện không thể dịch.",
     "EMAIL_TAKEN": "Email này đã được đăng ký.",
     "PASSWORD_ALREADY_SET": "Tài khoản này đã có mật khẩu. Hãy dùng chức năng đổi mật khẩu.",
     "PASSWORD_NOT_SET": "Tài khoản này chưa có mật khẩu. Hãy đặt mật khẩu trước.",
@@ -120,6 +121,8 @@
     "INTERNAL_ERROR": "Máy chủ gặp lỗi, vui lòng thử lại sau.",
     "MARKET_DATA_UNAVAILABLE": "Dữ liệu thị trường tạm thời không khả dụng.",
     "SOURCE_UNAVAILABLE": "Dữ liệu này tạm thời không khả dụng.",
+    "AI_UNAVAILABLE": "Dịch vụ dịch đang bận, vui lòng thử lại sau",
+    "AI_BUDGET_EXHAUSTED": "Hôm nay đã hết lượt dịch, vui lòng thử lại vào ngày mai",
     "SUBSCRIPTION_LIMIT_REACHED": "Đã đạt giới hạn theo dõi biểu đồ cùng lúc.",
     "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại.",
     "EMAIL_TOKEN_INVALID": "Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu một liên kết mới.",
@@ -1239,7 +1242,15 @@
     "emptyCoin": "Chưa có tin nào về coin này.",
     "homeTitle": "Tin mới",
     "latestTitle": "Tin mới nhất",
-    "viewAll": "Xem tất cả tin"
+    "viewAll": "Xem tất cả tin",
+    "translate": {
+      "originalFrom": "Nguyên văn tiếng Anh từ {{source}}",
+      "button": "Dịch bài này sang tiếng Việt",
+      "pending": "Đang dịch…",
+      "note": "Bản dịch tự động bằng AI, có thể chưa chính xác",
+      "showOriginal": "Xem nguyên văn",
+      "showTranslation": "Xem bản dịch"
+    }
   },
   "community": {
     "retry": "Thử lại",

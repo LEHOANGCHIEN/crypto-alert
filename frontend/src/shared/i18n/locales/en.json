@@ -107,6 +107,7 @@
     "ALERT_NOT_FOUND": "This alert was not found.",
     "NOTIFICATION_NOT_FOUND": "This notification was not found.",
     "NEWS_NOT_FOUND": "This article was not found.",
+    "NEWS_NOT_TRANSLATABLE": "This article cannot be translated right now.",
     "EMAIL_TAKEN": "This email is already registered.",
     "PASSWORD_ALREADY_SET": "This account already has a password. Use change password instead.",
     "PASSWORD_NOT_SET": "This account has no password yet. Set a password first.",
@@ -120,6 +121,8 @@
     "INTERNAL_ERROR": "The server ran into a problem, please try again later.",
     "MARKET_DATA_UNAVAILABLE": "Market data is temporarily unavailable.",
     "SOURCE_UNAVAILABLE": "This data is temporarily unavailable.",
+    "AI_UNAVAILABLE": "The translation service is busy, please try again later",
+    "AI_BUDGET_EXHAUSTED": "No translations are left for today, please try again tomorrow",
     "SUBSCRIPTION_LIMIT_REACHED": "The limit of simultaneous chart subscriptions was reached.",
     "UNKNOWN": "Something went wrong, please try again.",
     "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
@@ -1239,7 +1242,15 @@
     "emptyCoin": "No news about this coin yet.",
     "homeTitle": "Latest news",
     "latestTitle": "Latest news",
-    "viewAll": "View all news"
+    "viewAll": "View all news",
+    "translate": {
+      "originalFrom": "Original English text from {{source}}",
+      "button": "Translate this article into Vietnamese",
+      "pending": "Translating…",
+      "note": "Automatic AI translation, may be inaccurate",
+      "showOriginal": "Show the original",
+      "showTranslation": "Show the translation"
+    }
   },
   "community": {
     "retry": "Try again",

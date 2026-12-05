@@ -447,6 +447,10 @@ model NewsArticle {
   contentStatus    NewsContentStatus           @default(PENDING) @map("content_status")
   contentAttempts  Int                         @default(0) @map("content_attempts") @db.SmallInt
   contentFetchedAt DateTime?                   @map("content_fetched_at") @db.Timestamptz(3)
+  contentHtmlVi    String?                     @map("content_html_vi")
+  contentViHash    String?                     @map("content_vi_hash") @db.Char(64)
+  contentViModel   String?                     @map("content_vi_model") @db.VarChar(100)
+  contentViAt      DateTime?                   @map("content_vi_at") @db.Timestamptz(3)
   coins            NewsArticleCoin[]
 
   @@index([publishedAt(sort: Desc)])

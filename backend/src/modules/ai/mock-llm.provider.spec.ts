@@ -1,5 +1,5 @@
 import type { GenerateRequest } from './llm-provider.interface';
-import { MOCK_PAYLOADS_MAX, mockEmbedding, MockLlmProvider } from './mock-llm.provider';
+import { MOCK_PAYLOADS_MAX, mockEmbedding, MockLlmProvider, mockTranslateHtml } from './mock-llm.provider';
 
 const enrich = (articles: object[]): GenerateRequest => ({ task: 'news-enrich', system: '', input: JSON.stringify(articles), schema: { type: 'string' }, maxOutputTokens: 1 });
 const cosine = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0);
@@ -11,7 +11,7 @@ describe('MockLlmProvider', () => {
     const m = new MockLlmProvider();
     await expect(m.generateJson(enrich([ARTICLE]))).resolves.toEqual({ items: [card] });
     await expect(m.generateJson(enrich([ARTICLE]))).resolves.toEqual({ items: [card] });
-    expect(m.calls().counts).toEqual({ 'news-enrich': 2, 'coin-translate': 0, moderate: 0, embed: 0 });
+    expect(m.calls().counts).toEqual({ 'news-enrich': 2, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 0 });
   });
 
   it('an article with its text gets a longer summary and key points', async () => {
@@ -46,7 +46,7 @@ describe('MockLlmProvider', () => {
     m.setEnabled(false);
     m.reset();
     expect(m.isEnabled()).toBe(true);
-    expect(m.calls()).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, moderate: 0, embed: 0 }, payloads: [] });
+    expect(m.calls()).toEqual({ counts: { 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 0 }, payloads: [] });
   });
 
   it('the unsafe modes answer with an unknown coin, an over-long summary and HTML', async () => {
@@ -58,5 +58,18 @@ describe('MockLlmProvider', () => {
     expect((await one('unknown-coin')).coins[0]).toBe('FAKECOIN');
     expect((await one('too-long')).summaryVi.length).toBeGreaterThan(400);
     expect((await one('html')).summaryVi).toContain('<script>');
+  });
+
+  it('news-translate: "[vi] " before every text node, tags and addresses unchanged; the failure modes break exactly one rule', async () => {
+    const html = '<h2>Title</h2>\n<p>One <a href="https://x.test/a?b=1&amp;c=2" target="_blank">link</a> here.</p><figure><img src="https://x.test/i.png" alt="" /></figure>';
+    const m = new MockLlmProvider();
+    const req: GenerateRequest = { task: 'news-translate', system: '', input: JSON.stringify({ html }), schema: { type: 'string' }, maxOutputTokens: 1 };
+    const expected = '<h2>[vi] Title</h2>\n<p>[vi] One <a href="https://x.test/a?b=1&amp;c=2" target="_blank">[vi] link</a> [vi] here.</p><figure><img src="https://x.test/i.png" alt="" /></figure>';
+    await expect(m.generateJson(req)).resolves.toEqual({ html: expected });
+    await expect(m.generateJson(req)).resolves.toEqual({ html: expected });
+    expect(m.calls().counts['news-translate']).toBe(2);
+    expect(mockTranslateHtml(html, 'html')).toBe(`<b>[vi]</b>${expected}`);
+    expect(mockTranslateHtml(html, 'link')).toContain('href="https://x.test/a?b=1&amp;c=2-changed"');
+    expect(mockTranslateHtml(html, 'too-long')).not.toContain('<');
   });
 });

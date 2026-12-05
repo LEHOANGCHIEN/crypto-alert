@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env';
 import { AiModule } from '../ai/ai.module';
 import { AuthModule } from '../auth/auth.module';
+import { RateLimitModule } from '../rate-limit/rate-limit.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { MockSourceControl } from '../sources/mock-source-control';
 import { ARTICLE_PAGE_PROVIDER, type ArticlePageProvider } from './article-page.types';
@@ -12,6 +13,7 @@ import { NewsEnrichService } from './news-enrich.service';
 import { NewsIngestService } from './news-ingest.service';
 import { NewsVectorRepository } from './news-vector.repository';
 import { NewsController } from './news.controller';
+import { NewsTranslateService } from './news-translate.service';
 import { NewsService } from './news.service';
 import { NEWS_PROVIDER, type NewsProvider } from './news.types';
 import { MockArticleProvider } from './providers/mock/mock-article.provider';
@@ -21,7 +23,7 @@ import { RssNewsProvider } from './providers/rss/rss.provider';
 import { WebArticleProvider } from './providers/web/web-article.provider';
 
 @Module({
-  imports: [AiModule, AuthModule, CatalogModule],
+  imports: [AiModule, AuthModule, CatalogModule, RateLimitModule],
   controllers: [NewsController],
   providers: [
     NewsIngestService,
@@ -30,6 +32,7 @@ import { WebArticleProvider } from './providers/web/web-article.provider';
     NewsEmbedService,
     NewsVectorRepository,
     NewsService,
+    NewsTranslateService,
     {
       provide: NEWS_PROVIDER,
       inject: [ConfigService, MockSourceControl],

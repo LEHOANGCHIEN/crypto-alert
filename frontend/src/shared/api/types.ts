@@ -211,6 +211,10 @@ export type NewsArticle = NewsListItem & {
   contentStatus: 'pending' | 'ok' | 'unavailable' | 'failed';
   /** Sanitized by our server, set only with `contentStatus: 'ok'`. */
   contentHtml: string | null;
+  /** The stored Vietnamese translation of exactly `contentHtml` (sanitized the same way), else null. */
+  contentHtmlVi: string | null;
+  /** The translate button may be shown (full text, AI and its budget on). */
+  translatable: boolean;
   /** 3–5 per language when the AI read the full text, else empty. */
   keyPoints: { vi: string[]; en: string[] };
   related: NewsItem[];

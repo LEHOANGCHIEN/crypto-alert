@@ -263,6 +263,10 @@ Seed: no change (no sample data in the real market-data tables).
 | content_status | news_content_status (`PENDING`,`OK`,`UNAVAILABLE`,`FAILED`) | NOT NULL, default `PENDING` |
 | content_attempts | smallint | NOT NULL, default 0 (page requests, ≤ 2; 0 when the text came with the feed) |
 | content_fetched_at | timestamptz(3) | NULL until the first attempt |
+| content_html_vi | text | NULL (Vietnamese translation of `content_html`, made on demand by `POST /news/:id/translate`, sanitized like `content_html`) |
+| content_vi_hash | char(64) | NULL (SHA-256 of the `content_html` that was translated; the translation is valid only while it equals SHA-256 of the current `content_html`) |
+| content_vi_model | varchar(100) | NULL |
+| content_vi_at | timestamptz(3) | NULL |
 
 ### news_article_coins (Phase 7d)
 | Column | Type | Constraints |
@@ -758,6 +762,10 @@ model NewsArticle {
   contentStatus    NewsContentStatus           @default(PENDING) @map("content_status")
   contentAttempts  Int                         @default(0) @map("content_attempts") @db.SmallInt
   contentFetchedAt DateTime?                   @map("content_fetched_at") @db.Timestamptz(3)
+  contentHtmlVi    String?                     @map("content_html_vi")
+  contentViHash    String?                     @map("content_vi_hash") @db.Char(64)
+  contentViModel   String?                     @map("content_vi_model") @db.VarChar(100)
+  contentViAt      DateTime?                   @map("content_vi_at") @db.Timestamptz(3)
   coins            NewsArticleCoin[]
 
   @@index([publishedAt(sort: Desc)])
@@ -1073,6 +1081,9 @@ CREATE INDEX "news_articles_embedding_hnsw_idx" ON "news_articles"            --
 `phase7e_community` (Prisma-generated with `--create-only`, plus hand-written parts): the enums and tables above, `users.username` / `users.bio`, the new `notification_type` values (added but not used in the same migration) and `notifications.dedupe_key`.
 - **Username backfill** (hand-written; between the comments `-- backfill:start` and `-- backfill:end`, which the integration test uses): the column is added as NULL, every existing user gets a name from `display_name` with the rules of API.md §3.2 (`normalize(…, NFD)`, so the database encoding must be **UTF8**), duplicates and reserved names get `_<id>`, then `NOT NULL`, the format CHECK and the UNIQUE index follow. `backend/src/modules/users/username.ts` has the same steps for new users.
 - **CHECK constraints** (hand-written, Prisma does not model them): `users_username_format`, `ideas_body_length`, `ideas_counts`, `idea_images_mime`, `idea_images_size`, `minds_body_length`, `minds_counts`, `comments_body_length`, `comments_one_target`, `likes_one_target`, `follows_not_self`, `reports_one_target`.
+
+### 3.11 News translation migration (v0.7.5.3)
+`news_translate` (Prisma-generated, no hand-written SQL): the four nullable `content_*vi*` columns of `news_articles` (reviews/news-translate.decision.md). Nothing is backfilled; retention is unchanged (the translation is deleted with its article). `npm run news:resanitize` also cleans `content_html_vi` and, when that translation was valid for the old `content_html`, moves `content_vi_hash` to the hash of the cleaned text.
 
 ## 4. Relations
 

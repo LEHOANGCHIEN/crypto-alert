@@ -165,7 +165,7 @@ flowchart LR
   Q["logged-in GET /news?q="] --> C[(ai_query_cache)]
   Q -. "only a query not in the cache" .-> AI
 ```
-1. **Once-only rule:** every AI output is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Page views read the DB; they never call the LLM.
+1. **Once-only rule:** every AI output is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Page views read the DB; they never call the LLM. Exceptions: the query embedding of a logged-in user's search (cached), and `POST /news/:id/translate` (v0.7.5.3), an explicit click that translates an article at most once per full text (docs/AI.md §1, §5c).
 2. The only AI call inside a request is the embedding of a logged-in user's search text that is not in `ai_query_cache` yet (budget, own rate limit, keyword fallback).
 3. Every step degrades on its own: a failing feed does not stop the others; without a readable article page the source summary and the link are shown; without AI an article shows its source summary; without embeddings there is no "Related news" and search is by keyword.
 4. `news-retention` (daily) deletes articles older than 180 days and cached queries older than 30 days.
@@ -372,6 +372,7 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `AI_BUDGET_MODERATE` | `100` | Generation requests per UTC day for the moderation of community content (7e) |
 | `AI_BUDGET_EMBED` | `500` | Article texts embedded per UTC day |
 | `AI_BUDGET_SEARCH` | `200` | Search texts embedded per UTC day |
+| `AI_BUDGET_NEWS_TRANSLATE` | `60` | Generation requests per UTC day for article translations on demand (`POST /news/:id/translate`, one request per chunk of ≤ 6,000 characters; 0 = no translate button) — v0.7.5.3 |
 | `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
 | `AI_EMBED_MIN_INTERVAL_MS` | `1000` | Minimum time between two embedding requests; tests/CI: `0` |
 | `NEWS_PROVIDER` | `rss` | `rss` \| `mock`; `mock` in tests/CI; refused when `NODE_ENV=production` |

@@ -9,7 +9,7 @@ import { errorText } from '../../shared/i18n/errorText';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
-import { ArticleBody } from './ArticleBody';
+import { ArticleText } from './ArticleText';
 import { CoinChips } from './CoinChips';
 import { newsText } from './lib/text';
 import { NewsItemRow } from './NewsItemRow';
@@ -145,7 +145,7 @@ function Article({ article }: { article: NewsArticle }) {
           <h2 id="news-article-title" className="text-price font-bold text-text">
             {t('news.article')}
           </h2>
-          <ArticleBody html={body} />
+          <ArticleText article={article} html={body} />
           <p data-testid="news-attribution" className="mt-2 max-w-article border-t border-border pt-4 text-meta text-text-muted">
             {t('news.attribution', { source: article.sourceName })}{' '}
             <a href={article.url} target="_blank" rel="noopener noreferrer nofollow" data-testid="news-original-link" className="text-accent hover:underline">

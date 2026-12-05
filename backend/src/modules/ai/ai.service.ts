@@ -10,8 +10,8 @@ import { LLM_PROVIDER, type EmbedKind, type GenerateRequest, type LlmProvider } 
 import { MinIntervalQueue } from './min-interval-queue';
 import { MockLlmProvider } from './mock-llm.provider';
 
-/** Rows of `source_call_counters`: the first three count requests, the last two count embedded texts (docs/AI.md §3). */
-export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:moderate', 'llm:embed', 'llm:search'] as const;
+/** Rows of `source_call_counters`: `llm:embed` and `llm:search` count embedded texts, the others count requests (docs/AI.md §3). */
+export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:moderate', 'llm:embed', 'llm:search', 'llm:news-translate'] as const;
 export type AiBudgetKey = (typeof AI_BUDGET_KEYS)[number];
 
 export const AI_OFF = 'AI_OFF';
@@ -65,6 +65,7 @@ export class AiService implements OnModuleInit {
       'llm:moderate': config.get('AI_BUDGET_MODERATE', { infer: true }),
       'llm:embed': config.get('AI_BUDGET_EMBED', { infer: true }),
       'llm:search': config.get('AI_BUDGET_SEARCH', { infer: true }),
+      'llm:news-translate': config.get('AI_BUDGET_NEWS_TRANSLATE', { infer: true }),
     };
     this.generateQueue = new MinIntervalQueue(config.get('AI_MIN_INTERVAL_MS', { infer: true }));
     this.embedQueue = new MinIntervalQueue(config.get('AI_EMBED_MIN_INTERVAL_MS', { infer: true }));
@@ -87,18 +88,37 @@ export class AiService implements OnModuleInit {
 
   /** One generation request (budget: 1 request of the task). The answer has the shape of `validate`, or the call failed. */
   async generate<T>(req: GenerateRequest, validate: z.ZodType<T>): Promise<T> {
-    return this.call(req.task, `llm:${req.task}`, 1, this.generateQueue, async () => {
-      const parsed = validate.safeParse(await this.provider.generateJson<unknown>(req));
-      if (!parsed.success) throw new SourceError(INVALID_RESPONSE);
-      return parsed.data;
+    return this.call(req.task, `llm:${req.task}`, 1, () => this.generateQueue.run(() => this.validated(req, validate)));
+  }
+
+  private async validated<T>(req: GenerateRequest, validate: z.ZodType<T>): Promise<T> {
+    const parsed = validate.safeParse(await this.provider.generateJson<unknown>(req));
+    if (!parsed.success) throw new SourceError(INVALID_RESPONSE);
+    return parsed.data;
+  }
+
+  /**
+   * Several generation requests of one task that only make sense together: the budget of all of them is reserved at once before the
+   * first is sent (not enough left → `BUDGET_EXHAUSTED`, nothing spent). They are sent one after the other; the first failure ends
+   * the run and the units reserved for the rest stay counted, like any reserved call that fails.
+   */
+  async generateAll<T>(items: { req: GenerateRequest; validate: z.ZodType<T> }[]): Promise<T[]> {
+    if (items.length === 0) return [];
+    const task = items[0].req.task;
+    if (items.some((i) => i.req.task !== task)) throw new Error('generateAll: one task per call');
+    return this.call(task, `llm:${task}`, items.length, async () => {
+      const answers: T[] = [];
+      // Each request waits its own turn: the requests-per-minute limit holds between them, and other tasks may go in between.
+      for (const { req, validate } of items) answers.push(await this.generateQueue.run(() => this.validated(req, validate)));
+      return answers;
     });
   }
 
   /** One embedding request (budget: one unit per text). */
   async embed(texts: string[], kind: EmbedKind): Promise<number[][]> {
     if (texts.length === 0) return [];
-    return this.call(kind === 'query' ? 'search' : 'embed', kind === 'query' ? 'llm:search' : 'llm:embed', texts.length, this.embedQueue, async () =>
-      assertEmbeddings(await this.provider.embed(texts, kind), texts.length),
+    return this.call(kind === 'query' ? 'search' : 'embed', kind === 'query' ? 'llm:search' : 'llm:embed', texts.length, () =>
+      this.embedQueue.run(async () => assertEmbeddings(await this.provider.embed(texts, kind), texts.length)),
     );
   }
 
@@ -145,12 +165,13 @@ export class AiService implements OnModuleInit {
     return this.overrides.get(key) ?? this.budgets[key];
   }
 
-  private async call<T>(task: string, key: AiBudgetKey, units: number, queue: MinIntervalQueue, run: () => Promise<T>): Promise<T> {
+  /** `run` waits in the queue itself. */
+  private async call<T>(task: string, key: AiBudgetKey, units: number, run: () => Promise<T>): Promise<T> {
     if (!this.isEnabled(key)) throw new SourceError(AI_OFF);
     if (!(await this.counters.tryIncrement(key, utcDay(), this.limit(key), units))) throw new SourceError(AI_BUDGET_EXHAUSTED);
     let result = 'ok';
     try {
-      const value = await queue.run(run);
+      const value = await run();
       this.lastSuccessAt = new Date().toISOString();
       this.lastErrorCode = null;
       return value;
