@@ -130,7 +130,8 @@ export class NewsTranslateService {
       if (code === AI_OFF) throw new AppError('NEWS_NOT_TRANSLATABLE');
       throw new AppError(code === AI_BUDGET_EXHAUSTED ? 'AI_BUDGET_EXHAUSTED' : 'AI_UNAVAILABLE');
     }
-    const vi = sanitizeArticle(joinTranslation(plan, answers.map((a) => a.html)), { url: row.url, title: row.title, sourceName: SOURCE_NAMES.get(row.source) ?? row.source });
+    const titleViKnown = row.titleVi ?? answers[0].title; // a header line with the Vietnamese title is dropped like the English one
+    const vi = sanitizeArticle(joinTranslation(plan, answers.map((a) => a.html)), { url: row.url, title: row.title, sourceName: SOURCE_NAMES.get(row.source) ?? row.source, titleVi: titleViKnown });
     // Only for the text that was translated: a job or a re-sanitizing run may have changed it meanwhile.
     const { count } = await tx.newsArticle.updateMany({
       where: { id: row.id, contentHtml: html },

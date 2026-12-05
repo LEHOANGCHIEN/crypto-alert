@@ -188,6 +188,14 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 | sma50, sma200, high_52w, low_52w | decimal(24,8) | NULL |
 | rating, ma_rating, osc_rating | tech_rating (`STRONG_SELL`,`SELL`,`NEUTRAL`,`BUY`,`STRONG_BUY`) | NULL (fewer than 50 candles → all null) |
 
+### app_markers (v0.7.5.4 — one-time maintenance tasks)
+| Column | Type | Constraints |
+|---|---|---|
+| key | varchar(100) | PK (`maintenance:resanitize-2026-12-05`: the stored article texts were cleaned with the header rule of reviews/news-ai-fixes.decision.md §4) |
+| done_at | timestamptz(3) | NOT NULL, default now() |
+
+Written by the server after a complete run of that task; never truncated by `POST /test/reset`. Seed: none.
+
 ### source_call_counters (Phase 7b — daily CoinGecko budget guard)
 | Column | Type | Constraints |
 |---|---|---|
@@ -687,6 +695,14 @@ model DerivativesDaily {
   @@map("derivatives_daily")
 }
 
+/// One-time maintenance tasks that ran on this database, e.g. `maintenance:resanitize-2026-12-05` (news-ai-fixes §4).
+model AppMarker {
+  key    String   @id @db.VarChar(100)
+  doneAt DateTime @default(now()) @map("done_at") @db.Timestamptz(3)
+
+  @@map("app_markers")
+}
+
 model SourceCallCounter {
   source String   @db.VarChar(30)
   day    DateTime @db.Date
@@ -1087,13 +1103,15 @@ CREATE INDEX "news_articles_embedding_hnsw_idx" ON "news_articles"            --
 ### 3.11 News translation migration (v0.7.5.3)
 `news_translate` (Prisma-generated, no hand-written SQL): the four nullable `content_*vi*` columns of `news_articles` (reviews/news-translate.decision.md). Nothing is backfilled; retention is unchanged (the translation is deleted with its article). `npm run news:resanitize` also cleans `content_html_vi` and, when that translation was valid for the old `content_html`, moves `content_vi_hash` to the hash of the cleaned text.
 
-### 3.12 News AI fixes migration (v0.7.5.4)
+### 3.12 News AI fixes migrations (v0.7.5.4)
 `news_ai_last_error` (reviews/news-ai-fixes.decision.md §2): adds `news_articles.ai_last_error` VARCHAR(60) NULL, then a one-time recovery, hand-written:
 ```sql
 UPDATE "news_articles" SET "ai_status" = 'PENDING', "ai_attempts" = 0, "ai_last_error" = NULL
 WHERE "ai_status" = 'FAILED' AND "published_at" > now() - interval '14 days';
 ```
 (tested in `test/integration/news-ai-recovery.int-spec.ts`). Locally it touched 41 rows.
+
+`app_markers` (Prisma-generated): the table `app_markers` (key, done_at). Startup task `NewsMaintenanceService` runs `resanitizeArticles` once per database (marker `maintenance:resanitize-2026-12-05`), which also moves `content_vi_hash` of a valid translation, as `npm run news:resanitize` does.
 
 ## 4. Relations
 

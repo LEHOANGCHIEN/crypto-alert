@@ -9,7 +9,8 @@ export const ARTICLE_HTML_MAX = 200_000;
 /** What the AI reads of an article (decision 7d §13.5). */
 export const AI_TEXT_MAX = 6_000;
 
-export type ArticleContext = { url: string; title: string; sourceName: string };
+/** `titleVi`: also a known title, for the Vietnamese translation of an article (news-ai-fixes §4). */
+export type ArticleContext = { url: string; title: string; sourceName: string; titleVi?: string | null };
 
 const TAGS = ['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'strong', 'em', 'b', 'i', 'a', 'img', 'figure', 'figcaption', 'br', 'hr', 'pre', 'code'];
 /** Elements that go together with their text; every other unknown element is only unwrapped. */
@@ -57,10 +58,40 @@ function dropTail(html: string): string {
 const PROMO = /<(h[234])>Did you know\?<\/\1>\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>\s*/g;
 const dropPromos = (html: string): string => html.replace(PROMO, (box, _tag, text: string) => (/Decrypt Money Account/i.test(htmlToText(text)) ? '' : box));
 
+/** One leading piece of a block: white space, a line break, an image, a link or an emphasis with its text, or plain text. */
+const LEADING_NODE = /^(?:\s+|<br \/>|<img [^>]*\/>|<a [^>]*>(?:(?!<\/a>)[\s\S])*<\/a>|<(strong|em|b|i)>(?:(?!<\/\1>)[\s\S])*<\/\1>|[^<]+)/;
+
+/**
+ * A publisher's header inside the first block (news-ai-fixes §4: "Bitcoin Magazine" link, line break, cover image, line break,
+ * the title again as a link): its leading pieces whose text is the source name or the title go, with the line breaks around them;
+ * images stay. Stops at the first other piece, so a title later in the text is kept.
+ */
+function dropLeadingHeader(html: string, known: Set<string>): string {
+  const m = FIRST_BLOCK.exec(html);
+  if (!m) return html;
+  const images: string[] = [];
+  let inner = m[2];
+  let dropped = false;
+  for (let piece = LEADING_NODE.exec(inner); piece; piece = LEADING_NODE.exec(inner)) {
+    const node = piece[0];
+    if (node.startsWith('<img')) images.push(node);
+    else if (node.trim() !== '' && node !== '<br />') {
+      if (!known.has(normalizeTitle(htmlToText(node)))) break;
+      dropped = true;
+    }
+    inner = inner.slice(node.length);
+  }
+  if (!dropped) return html;
+  const rest = inner.trim();
+  const body = [images.join(''), rest].filter((part) => part !== '').join('<br />\n');
+  const gap = /\s*$/.exec(m[0])![0]; // the white space after the block, as it was
+  return `<${m[1]}>${body}</${m[1]}>${gap}${html.slice(m[0].length)}`.trim();
+}
+
 /** The page shows the title and the source above the text: not again as its first lines. Nor the WordPress footer line. */
-function dropRepeats(html: string, { title, sourceName }: ArticleContext): string {
-  const known = new Set([title, sourceName, `${sourceName} ${title}`].map(normalizeTitle));
-  let rest = html;
+function dropRepeats(html: string, { title, sourceName, titleVi }: ArticleContext): string {
+  const known = new Set([title, sourceName, `${sourceName} ${title}`, ...(titleVi ? [titleVi] : [])].map(normalizeTitle));
+  let rest = dropLeadingHeader(html, known);
   for (let m = FIRST_BLOCK.exec(rest); m && !m[2].includes('<img') && known.has(normalizeTitle(htmlToText(m[2]))); m = FIRST_BLOCK.exec(rest)) rest = rest.slice(m[0].length);
   const last = LAST_PARAGRAPH.exec(rest);
   return last && WORDPRESS_FOOTER.test(htmlToText(last[1])) ? rest.slice(0, last.index).trim() : rest;

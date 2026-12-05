@@ -13,8 +13,12 @@ const FEED_URL = 'https://www.coindesk.com/mock/bitcoin-report';
 const BLOCKED_URL = 'https://www.coindesk.com/mock/blocked-article';
 const FEED_TITLE = 'Bitcoin report: miners keep their coins';
 const PARAGRAPH = 'Bitcoin miners kept most of their coins this week, and the report explains why the costs of power matter more than the price.';
-/** Hostile on purpose: every part that could run sets `window.hacked`. */
-const FEED_HTML = `<p><a href="https://www.coindesk.com">CoinDesk</a></p><h1>${FEED_TITLE}</h1>
+const COVER = 'https://www.coindesk.com/images/cover.png';
+/**
+ * Hostile on purpose: every part that could run sets `window.hacked`. Starts with the publisher header of article 235
+ * (news-ai-fixes §4): source link, line break, cover image, line break, the title again as a link.
+ */
+const FEED_HTML = `<p><a href="https://www.coindesk.com">CoinDesk</a><br>\n<img src="/images/cover.png" alt=""><br>\n<a href="${FEED_URL}">${FEED_TITLE}</a></p>
 <script>window.hacked=1</script><style>body{display:none}</style>
 <p onclick="window.hacked=1" style="position:fixed">First paragraph of the feed. ${PARAGRAPH}</p>
 <figure><img src="/images/miners.png" onerror="window.hacked=1" onload="window.hacked=1" alt="Miners"><figcaption>Machines in a hall</figcaption></figure>
@@ -55,9 +59,9 @@ test('AC-NEWS-06 article full text is fetched once, sanitized and shown', async 
   });
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  for (const [a, coin, texts, image, link, title] of [
-    [fromFeed, 'BTCUSDT', ['First paragraph of the feed.', 'Why it matters', 'Last paragraph of the feed.'], 'https://www.coindesk.com/images/miners.png', 'https://www.coindesk.com/research/report', FEED_TITLE],
-    [fromPage, 'ETHUSDT', ['The Ethereum network upgrade passed', 'What changes for users', 'Both were solved without a restart'], 'https://www.coindesk.com/mock/pages/validators.jpg', 'https://www.coindesk.com/mock/pages/roadmap', 'Ethereum network upgrade passes its final test'],
+  for (const [a, coin, texts, srcs, link, title] of [
+    [fromFeed, 'BTCUSDT', ['First paragraph of the feed.', 'Why it matters', 'Last paragraph of the feed.'], [COVER, 'https://www.coindesk.com/images/miners.png'], 'https://www.coindesk.com/research/report', FEED_TITLE],
+    [fromPage, 'ETHUSDT', ['The Ethereum network upgrade passed', 'What changes for users', 'Both were solved without a restart'], ['https://www.coindesk.com/mock/pages/validators.jpg'], 'https://www.coindesk.com/mock/pages/roadmap', 'Ethereum network upgrade passes its final test'],
   ] as const) {
     await page.goto(`/news/${a.id}`);
     const root = page.getByTestId('page-news-article');
@@ -72,6 +76,7 @@ test('AC-NEWS-06 article full text is fetched once, sanitized and shown', async 
     await expect(root.getByRole('heading', { name: 'Nội dung bài viết' })).toBeVisible();
     for (const text of texts) await expect(body).toContainText(text);
     await expect(body).not.toContainText(title); // not repeated below the headline
+    await expect(body).not.toContainText('CoinDesk'); // nor the source name of a publisher header
     await expect(root.getByTestId('news-attribution')).toHaveText('Nguồn: CoinDesk. Bản quyền nội dung thuộc về nguồn gốc. Xem bài gốc trên CoinDesk ↗');
     const original = root.getByTestId('news-original-link');
     await expect(original).toHaveAttribute('href', a.url);
@@ -84,15 +89,19 @@ test('AC-NEWS-06 article full text is fetched once, sanitized and shown', async 
     for (const part of order) tops.push((await part.boundingBox())!.y);
     expect(tops).toEqual([...tops].sort((x, y) => x - y));
 
-    // Images and links.
-    const img = body.locator('img');
-    await expect(img).toHaveCount(1);
-    await expect(img).toHaveAttribute('src', image);
-    await expect(img).toHaveAttribute('loading', 'lazy');
-    await expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(1);
-    expect(images.find((i) => i.url === image)).toEqual({ url: image, referer: undefined });
+    // Images (the cover image of a publisher header stays, first) and links.
+    const imgs = body.locator('img');
+    await expect(imgs).toHaveCount(srcs.length);
+    for (const [i, image] of srcs.entries()) {
+      const img = imgs.nth(i);
+      await expect(img).toHaveAttribute('src', image);
+      await expect(img).toHaveAttribute('loading', 'lazy');
+      await expect(img).toHaveAttribute('referrerpolicy', 'no-referrer');
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(1);
+      expect(images.find((x) => x.url === image)).toEqual({ url: image, referer: undefined });
+    }
+    if (a === fromFeed) await expect(body.locator(':scope > *').first()).toHaveText(''); // the header block keeps only its image
     const links = body.locator('a');
     await expect(links).toHaveCount(1); // the javascript: link is plain text
     await expect(links).toHaveAttribute('href', link);

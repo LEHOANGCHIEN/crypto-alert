@@ -371,6 +371,14 @@ model DerivativesDaily {
   @@map("derivatives_daily")
 }
 
+/// One-time maintenance tasks that ran on this database, e.g. `maintenance:resanitize-2026-12-05` (news-ai-fixes §4).
+model AppMarker {
+  key    String   @id @db.VarChar(100)
+  doneAt DateTime @default(now()) @map("done_at") @db.Timestamptz(3)
+
+  @@map("app_markers")
+}
+
 model SourceCallCounter {
   source String   @db.VarChar(30)
   day    DateTime @db.Date
