@@ -1532,7 +1532,7 @@
       "title": "Confirm the alert",
       "ABOVE": "Above",
       "BELOW": "Below",
-      "current": "Current price {{price}}",
+      "atDraft": "Price when drafted: {{price}}",
       "count": "You have {{count}}/{{limit}} alerts",
       "create": "Create",
       "cancel": "Cancel",
@@ -1543,6 +1543,8 @@
     "screen": {
       "total_one": "{{count}} coin matches the filter",
       "total_other": "{{count}} coins match the filter",
+      "totalShown_one": "{{count}} coin matches · showing {{shown}}",
+      "totalShown_other": "{{count}} coins match · showing {{shown}}",
       "dataAt": "Data at {{time}}",
       "open": "Open in Screener",
       "coin": "Coin",

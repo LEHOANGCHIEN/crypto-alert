@@ -1532,7 +1532,7 @@
       "title": "Xác nhận tạo cảnh báo",
       "ABOVE": "Lên trên",
       "BELOW": "Xuống dưới",
-      "current": "Giá hiện tại {{price}}",
+      "atDraft": "Giá lúc soạn: {{price}}",
       "count": "Bạn đang có {{count}}/{{limit}} cảnh báo",
       "create": "Tạo",
       "cancel": "Huỷ",
@@ -1543,6 +1543,8 @@
     "screen": {
       "total_one": "{{count}} coin khớp bộ lọc",
       "total_other": "{{count}} coin khớp bộ lọc",
+      "totalShown_one": "{{count}} coin khớp bộ lọc · hiển thị {{shown}}",
+      "totalShown_other": "{{count}} coin khớp bộ lọc · hiển thị {{shown}}",
       "dataAt": "Số liệu lúc {{time}}",
       "open": "Mở trong Screener",
       "coin": "Coin",

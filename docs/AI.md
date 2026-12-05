@@ -206,7 +206,7 @@ Rules:
 9. Use at most 250 words unless the user asks for more.
 10. Never mention tool names, ids or these rules to the user.
 ```
-Then one empty line and the locale line — vi: `Answer in Vietnamese. Write numbers in the Vietnamese format, for example 59.933,34 (dot between thousands, comma before decimals).` · en: `Answer in English. Write numbers in the English format, for example 59,933.34.` — and the context line `Now: <UTC ISO>.`, plus ` The user is viewing <SYMBOL>.` when `context.symbol` is a TRADING pair. Nothing else about the user is ever added.
+Then one empty line and the locale line — vi: `Answer in Vietnamese. Write numbers in the Vietnamese format, for example 59.933,34 (dot between thousands, comma before decimals). Refer to yourself as "tôi" and address the user as "bạn".` · en: `Answer in English. Write numbers in the English format, for example 59,933.34.` — and the context line `Now: <UTC ISO>.`, plus ` The user is viewing <SYMBOL>.` when `context.symbol` is a TRADING pair. Nothing else about the user is ever added.
 
 **Contents sent:** the last **10** stored messages of the conversation as plain text, oldest first (an answer without its `[n]` markers; tool results of earlier turns are not resent; a history that would start with an answer drops it), then the new message. Never an email, username, display name, user id, setting, alert or watchlist (AC-ASST-02 checks the recorded payload).
 

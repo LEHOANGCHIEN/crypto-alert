@@ -20,7 +20,17 @@ function save(s: Saved): void {
   }
 }
 
-type DockState = Saved & { setOpen: (open: boolean) => void; toggle: () => void; setConversation: (id: number | null) => void };
+/** The key of a composer draft: the conversation id, or `new` for a conversation not started yet. */
+export const draftKey = (conversationId: number | null): string => (conversationId === null ? 'new' : String(conversationId));
+
+type DockState = Saved & {
+  /** Unsent composer text per conversation (memory only): closing the dock keeps it, reopening restores it (owner, 2026-12-05). */
+  drafts: Record<string, string>;
+  setOpen: (open: boolean) => void;
+  toggle: () => void;
+  setConversation: (id: number | null) => void;
+  setDraft: (conversationId: number | null, text: string) => void;
+};
 
 /** The assistant dock: open or closed and the current conversation, kept for this browser tab (sessionStorage). */
 export const useDock = create<DockState>((set, get) => {
@@ -30,8 +40,16 @@ export const useDock = create<DockState>((set, get) => {
   };
   return {
     ...load(),
+    drafts: {},
     setOpen: (open) => persist({ open }),
     toggle: () => persist({ open: !get().open }),
     setConversation: (conversationId) => persist({ conversationId }),
+    setDraft: (conversationId, text) =>
+      set((s) => {
+        const drafts = { ...s.drafts };
+        if (text === '') delete drafts[draftKey(conversationId)];
+        else drafts[draftKey(conversationId)] = text;
+        return { drafts };
+      }),
   };
 });

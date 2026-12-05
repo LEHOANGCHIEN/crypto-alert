@@ -78,7 +78,7 @@ function firstRound(t: string, vi: boolean): ChatPart[] {
   if (coin && RULES.history.test(t)) return [call('get_price_history', { symbol: coin, interval: '1d', bars: 7 })];
   if (RULES.overview.test(t)) return [call('get_market_overview', {})];
   if (coins.length > 0) return [call('get_market_snapshot', { symbols: coins.slice(0, 5) })];
-  if (RULES.greeting.test(t)) return [text(vi ? 'Xin chào! Mình có thể tra giá, chỉ báo kỹ thuật, tin tức và lọc coin cho bạn.' : 'Hello! I can look up prices, indicators and news, and filter coins for you.')];
+  if (RULES.greeting.test(t)) return [text(vi ? 'Xin chào! Tôi có thể tra giá, chỉ báo kỹ thuật, tin tức và lọc coin cho bạn.' : 'Hello! I can look up prices, indicators and news, and filter coins for you.')];
   return [call('decline', { reason: 'off_topic' })];
 }
 
@@ -92,9 +92,9 @@ function formatter(vi: boolean) {
 
 const FAILURE_VI: Record<string, string> = {
   ALERT_CONDITION_ALREADY_MET: 'Điều kiện này đã thoả mãn với giá hiện tại, nên không cần đặt cảnh báo.',
-  PRICE_NOT_IN_MESSAGE: 'Mình cần mức giá do chính bạn ghi trong tin nhắn để soạn cảnh báo.',
+  PRICE_NOT_IN_MESSAGE: 'Tôi cần mức giá do chính bạn ghi trong tin nhắn để soạn cảnh báo.',
   ALERT_LIMIT_REACHED: 'Bạn đã có đủ 20 cảnh báo đang hoạt động.',
-  SYMBOL_NOT_FOUND: 'Mình không tìm thấy cặp giao dịch này.',
+  SYMBOL_NOT_FOUND: 'Tôi không tìm thấy cặp giao dịch này.',
 };
 const FAILURE_EN: Record<string, string> = {
   ALERT_CONDITION_ALREADY_MET: 'This condition is already met at the current price, so no alert is needed.',
@@ -111,7 +111,7 @@ function finalText(calls: Call[], results: Result[], vi: boolean, t: string): st
     const r = results[i] ?? {};
     if (r.ok === false) {
       const code = String(r.code ?? '');
-      lines.push((vi ? FAILURE_VI : FAILURE_EN)[code] ?? (vi ? 'Mình chưa lấy được dữ liệu này.' : 'I could not get this data.'));
+      lines.push((vi ? FAILURE_VI : FAILURE_EN)[code] ?? (vi ? 'Tôi chưa lấy được dữ liệu này.' : 'I could not get this data.'));
       return;
     }
     switch (c.name) {
@@ -142,7 +142,7 @@ function finalText(calls: Call[], results: Result[], vi: boolean, t: string): st
       }
       case 'search_news': {
         const first = ((r.articles as Result[] | undefined) ?? [])[0];
-        if (!first) lines.push(vi ? 'Mình không tìm thấy tin liên quan.' : 'I found no related news.');
+        if (!first) lines.push(vi ? 'Tôi không tìm thấy tin liên quan.' : 'I found no related news.');
         else lines.push(`${vi ? 'Tin mới' : 'Latest news'}: ${String(first.title)} [[news:${String(first.id)}]]`);
         break;
       }
@@ -152,15 +152,15 @@ function finalText(calls: Call[], results: Result[], vi: boolean, t: string): st
       case 'draft_alert':
         lines.push(
           vi
-            ? `Mình đã soạn cảnh báo ${String(r.symbol)} ${r.condition === 'BELOW' ? 'xuống dưới' : 'lên trên'} **${num(Number(r.targetPrice))}**. Bấm **Tạo** để xác nhận.`
+            ? `Tôi đã soạn cảnh báo ${String(r.symbol)} ${r.condition === 'BELOW' ? 'xuống dưới' : 'lên trên'} **${num(Number(r.targetPrice))}**. Bấm **Tạo** để xác nhận.`
             : `I drafted an alert for ${String(r.symbol)} ${r.condition === 'BELOW' ? 'below' : 'above'} **${num(Number(r.targetPrice))}**. Press **Create** to confirm.`,
         );
         break;
       case 'decline':
         lines.push(
           String(c.args.reason) === 'investment_advice'
-            ? vi ? 'Mình không thể đưa ra lời khuyên đầu tư. Mình có thể tra giá, chỉ báo và tin tức để bạn tự đánh giá.' : 'I cannot give investment advice. I can look up prices, indicators and news for you.'
-            : vi ? 'Mình chỉ có thể trả lời về thị trường tiền mã hóa trên Crypto Alert.' : 'I can only answer questions about the crypto market on Crypto Alert.',
+            ? vi ? 'Tôi không thể đưa ra lời khuyên đầu tư. Tôi có thể tra giá, chỉ báo và tin tức để bạn tự đánh giá.' : 'I cannot give investment advice. I can look up prices, indicators and news for you.'
+            : vi ? 'Tôi chỉ có thể trả lời về thị trường tiền mã hóa trên Crypto Alert.' : 'I can only answer questions about the crypto market on Crypto Alert.',
         );
         break;
     }

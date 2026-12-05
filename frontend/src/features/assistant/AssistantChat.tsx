@@ -8,6 +8,7 @@ import { ScreenCard } from './ScreenCard';
 import { Suggestions } from './Suggestions';
 import { ToolChips } from './ToolChips';
 import { assistantErrorText } from './lib/errors';
+import { draftKey, useDock } from './dock.store';
 import { useAssistantStatus, useSendMessage } from './queries';
 
 export const MESSAGE_MAX = 1000;
@@ -27,7 +28,10 @@ export function AssistantChat({ conversationId, messages, symbol, onConversation
   const { t, i18n } = useTranslation();
   const status = useAssistantStatus();
   const send = useSendMessage();
-  const [text, setText] = useState('');
+  // The composer text lives in the dock store per conversation, so closing the dock (backdrop, Esc, ✕) never loses it.
+  const text = useDock((s) => s.drafts[draftKey(conversationId)] ?? '');
+  const setDraft = useDock((s) => s.setDraft);
+  const setText = (value: string) => setDraft(conversationId, value);
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ text: string; error: unknown } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -138,7 +142,7 @@ export function AssistantChat({ conversationId, messages, symbol, onConversation
             aria-label={t('assistant.send')}
             title={t('assistant.send')}
             disabled={blocked || text.trim() === ''}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button bg-accent text-bg disabled:opacity-60"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button bg-accent text-bg disabled:cursor-not-allowed disabled:bg-surface-3 disabled:text-text-faint"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M13 6l6 6-6 6" />

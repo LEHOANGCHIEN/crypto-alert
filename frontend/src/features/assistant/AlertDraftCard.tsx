@@ -28,7 +28,7 @@ export function AlertDraftCard({ messageId, conversationId, action }: { messageI
       <p data-testid="assistant-alert-summary" className="font-mono text-body text-text">
         {`${action.symbol} · ${t(`assistant.alert.${action.condition}`)} · ${fmt.amount(action.targetPrice)}`}
       </p>
-      <p className="text-meta text-text-muted">{t('assistant.alert.current', { price: fmt.amount(action.priceAtDraft) })}</p>
+      <p className="text-meta text-text-muted">{t('assistant.alert.atDraft', { price: fmt.amount(action.priceAtDraft) })}</p>
       {action.status === 'pending' && (
         <>
           {active !== undefined && (

@@ -5,13 +5,23 @@ import { useFormat } from '../../shared/format/useFormat';
 import { Change } from '../../shared/ui/Change';
 import { screenPath } from './lib/screenPath';
 
-/** The result of `screen_coins`: up to 10 rows from our screener and a link to the same filter on /screener. */
+/** The market-cap cells: hidden on phones (viewport < 480 px). */
+const CAP_CELL = 'hidden min-[480px]:table-cell';
+
+/**
+ * The result of `screen_coins`: up to 10 rows from our screener and a link to the same filter on /screener.
+ * Below 480 px of viewport the market-cap column is left out so the table never scrolls sideways (owner, design gate 2026-12-05).
+ */
 export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: string | null }) {
   const { t } = useTranslation();
   const fmt = useFormat();
+  const rows = action.rows.slice(0, 10);
+  const title = rows.length < action.total ? t('assistant.screen.totalShown', { count: action.total, shown: rows.length }) : t('assistant.screen.total', { count: action.total });
   return (
     <section data-testid="assistant-screen-card" className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-      <p className="text-body font-semibold text-text">{t('assistant.screen.total', { count: action.total })}</p>
+      <p data-testid="assistant-screen-title" className="text-body font-semibold text-text">
+        {title}
+      </p>
       <div className="overflow-x-auto">
         <table className="w-full text-meta">
           <thead>
@@ -19,11 +29,13 @@ export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: s
               <th scope="col" className="py-1 pr-2 font-medium">{t('assistant.screen.coin')}</th>
               <th scope="col" className="py-1 pr-2 text-right font-medium">{t('assistant.screen.price')}</th>
               <th scope="col" className="py-1 pr-2 text-right font-medium">{t('assistant.screen.change')}</th>
-              <th scope="col" className="py-1 text-right font-medium">{t('assistant.screen.cap')}</th>
+              <th scope="col" data-testid="assistant-screen-cap" className={`${CAP_CELL} py-1 text-right font-medium`}>
+                {t('assistant.screen.cap')}
+              </th>
             </tr>
           </thead>
           <tbody>
-            {action.rows.slice(0, 10).map((r) => (
+            {rows.map((r) => (
               <tr key={r.symbol} data-testid="assistant-screen-row" data-symbol={r.symbol} className="border-t border-border">
                 <td className="py-1 pr-2">
                   <Link to={`/symbols/${r.symbol}`} className="font-semibold text-text hover:underline">
@@ -34,7 +46,7 @@ export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: s
                 <td className="py-1 pr-2 text-right">
                   <Change value={r.change24hPct} />
                 </td>
-                <td className="whitespace-nowrap py-1 text-right font-mono text-text-muted">{r.marketCapUsd === null ? '—' : fmt.usd(r.marketCapUsd)}</td>
+                <td className={`${CAP_CELL} whitespace-nowrap py-1 text-right font-mono text-text-muted`}>{r.marketCapUsd === null ? '—' : fmt.usd(r.marketCapUsd)}</td>
               </tr>
             ))}
           </tbody>
