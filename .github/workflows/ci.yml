@@ -70,6 +70,14 @@ jobs:
         run: npm run test
       - name: Integration tests
         run: npm run test:integration
+      # Phase 7f: the assistant evaluation on the mock provider (pipeline check, not a quality claim); fails below 100 %.
+      # It resets the test database like POST /test/reset; the report goes to the runner's temp folder, not into the repo.
+      - name: Assistant eval (mock)
+        run: npm run ai:eval -w backend -- --provider mock --out "$RUNNER_TEMP/eval"
+        env:
+          NODE_ENV: test
+          MARKET_DATA_PROVIDER: mock
+          ENABLE_TEST_ENDPOINTS: 'true'
       - run: npm run build
 
       - name: Cache Playwright browsers

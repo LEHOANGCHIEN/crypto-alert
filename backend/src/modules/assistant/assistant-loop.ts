@@ -42,6 +42,8 @@ export type TurnInput = {
 
 export type TurnResult = {
   text: string;
+  /** The model's final text before post-processing (never stored or returned; the evaluation checks its citation markers). */
+  raw: string;
   citations: StoredCitation[];
   toolCalls: StoredToolCall[];
   outcomes: ToolOutcome[];
@@ -116,6 +118,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
       const times = outcomes.filter((o) => o.ok && o.at !== null).map((o) => o.at as string);
       return {
         text,
+        raw,
         citations,
         toolCalls: outcomes.map((o) => ({ name: o.name, args: o.args, ok: o.ok, ...(o.code === null ? {} : { code: o.code }) })),
         outcomes,
