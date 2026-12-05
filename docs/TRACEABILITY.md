@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 168 ACs · passing 166 · failing 0 · pending 2 (Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the news-ai-fixes log line in PROGRESS.md
+**Summary:** 175 ACs · passing 166 · failing 0 · pending 9 (Phase 7f: AC-ASST-01…07; Phase 8: AC-I18N-02, AC-OPS-02) · last CI run: see the news-ai-fixes log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -176,3 +176,10 @@
 | AC-COMM-10 | 7e | community/moderation.spec.ts | AC-COMM-10 reports and the admin queue | passing |  |
 | AC-COMM-11 | 7e | community/limits.spec.ts | AC-COMM-11 limits, hidden content and search | passing |  |
 | AC-AI-05 | 7e | ai/moderation.spec.ts | AC-AI-05 AI moderation once per content | passing |  |
+| AC-ASST-01 | 7f | assistant/access.spec.ts | AC-ASST-01 access and conversations | pending |  |
+| AC-ASST-02 | 7f | assistant/tools.spec.ts | AC-ASST-02 tool answer | pending |  |
+| AC-ASST-03 | 7f | assistant/rag.spec.ts | AC-ASST-03 RAG with citations | pending |  |
+| AC-ASST-04 | 7f | assistant/alerts.spec.ts | AC-ASST-04 alert by text | pending |  |
+| AC-ASST-05 | 7f | assistant/screener.spec.ts | AC-ASST-05 screener by text | pending |  |
+| AC-ASST-06 | 7f | assistant/safety.spec.ts | AC-ASST-06 safety | pending |  |
+| AC-ASST-07 | 7f | assistant/limits.spec.ts | AC-ASST-07 limits and degradation | pending |  |

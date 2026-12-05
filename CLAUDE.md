@@ -68,7 +68,7 @@ If the requested work belongs to a different row than the owner said they select
 - Render user-generated content as raw HTML (no `dangerouslySetInnerHTML` on user text; sanitize on the server).
 - MUST NOT copy full news articles, except as defined in decision 7d §13 (fetched once in a job, sanitized on the server, attributed, NEWS_FULLTEXT switch).
 - Send personal data (email, password, tokens, private alerts of other users) to an LLM, or let an AI answer show numbers that did not come from a tool result.
-- Call the LLM from a page view. Exceptions: the embedding of a logged-in user's search text, and POST /news/:id/translate (reviews/news-translate.decision.md).
+- Call the LLM from a page view. Exceptions: the embedding of a logged-in user's search text, POST /news/:id/translate (reviews/news-translate.decision.md), and `POST /assistant/messages` and `POST /screener/parse` (explicit actions of a logged-in user, reviews/phase-7f-assistant.decision.md).
 - Show sample/placeholder data on a real page (mockup numbers are samples).
 - Disable the Lightweight Charts attribution logo, or use green/red for anything but price direction.
 - Make a failing test pass by skipping or weakening it (`test.skip`, looser assertions, longer timeouts without cause).

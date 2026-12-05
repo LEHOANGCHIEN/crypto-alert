@@ -25,7 +25,7 @@
 | 7c4 | Interface + settings (header, menus, rem type scale, `/settings`, hero video, `/watchlist`) | `phase-7c4-ui-settings` | Sonnet 5.5 + High | v0.7.3.3 | done |
 | 7d | News + AI base | `phase-7d-news-ai` | Opus 5.5 + High | v0.7.4 | merged |
 | 7e | Community | `phase-7e-community` | Opus 5.5 + High | v0.7.5 | done |
-| 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | — | not started |
+| 7f | AI assistant | `phase-7f-assistant` | Opus 5.5 + High | v0.7.6 | in progress |
 | 8 | Release (former Phase 7) | `phase-8-release` | Sonnet 5.5 + Medium | — | not started |
 
 Schedule: see reviews/phase-7a-foundation.decision.md §2 (dates not fixed).
@@ -450,7 +450,23 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 ---
 
 ## Phase 7f — AI assistant
-Checklist and ACs: added by reviews/phase-7f-*.decision.md.
+**Settings before starting:** Opus 5.5 + High · Plan mode ON · source of truth: `reviews/phase-7f-assistant.decision.md` (wins over older docs for this phase, incl. the 7f row of `reviews/phase-7a-foundation.decision.md` §2; shared rules in 7a, AI rules in `reviews/phase-7d-news-ai.decision.md` §0/§2 and docs/AI.md §1–§3, §7) · tag `v0.7.6`
+**ACs:** AC-ASST-01…07 (new) · edited: AC-UI-09
+**Owner actions needed:** decision §15 (before the merge: `pg_dump` backup of the Railway Postgres; merge smoke with the coordinator)
+
+- [x] Doc edits §11 + this decision (`docs: open phase 7f assistant`)
+- [ ] Migration `phase7f_assistant` + `assistant` module skeleton, budgets/keys, queue priority, `chat` in the provider interface (gemini, mock, off) + Gemini function-calling request/response mapping with unit tests
+- [ ] Tools (§3) + screener vocabulary port + `search_news` RAG
+- [ ] Assistant service: loop, limits, prompt, post-processing, storage, `POST /assistant/messages`, conversations API, `/assistant/status`
+- [ ] Alert drafts + confirm/dismiss (§5)
+- [ ] `POST /screener/parse` + cache + `/screener` text field (§6)
+- [ ] Frontend dock, `/assistant`, answer parser, cards, header/chart/menu entries → **screenshots + stop for owner approval**
+- [ ] Privacy/FAQ text, test endpoints, mock rules
+- [ ] Playwright AC-ASST-01…07; full regression; TRACEABILITY; CONTEXT test ids
+- [ ] Eval set + runner + CI mock step; real run once (`--max-requests 160`), report committed, AI.md §8 numbers; log line
+
+**Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §14
+**Log:**
 
 ---
 

@@ -201,4 +201,4 @@ Tests and CI use the mock provider only. The real path was checked once on 2026-
 The English fallback label of a coin description keeps the existing key `originalEnglish`. The privacy page (`/legal/privacy`) says what is sent to the Gemini API and that no account data is.
 
 ## 10. What Phase 7f adds
-Assistant (chat with tools), RAG answers over the stored news, key facts, signal explanations, natural-language screener, evaluation set. They use the same `AiService`, budgets and rules; new tasks get their own budget key.
+Assistant (chat with Gemini function calling over our own tools), RAG answers over the stored news, alert drafts by text (created only by the user's click), natural-language screener, evaluation set (reviews/phase-7f-assistant.decision.md). They use the same `AiService`, budgets and rules; new tasks get their own budget key. Not built: key facts, signal explanations, streaming (owner 2026-12-05).
