@@ -649,7 +649,9 @@
       "q4": "How do price alerts work?",
       "a4": "You set an \"above\" or \"below\" price. When the price reaches it, the app sends one in-app notification, once. There are no emails or messages.",
       "q5": "Is this investment advice?",
-      "a5": "No. The information is for reference only."
+      "a5": "No. The information is for reference only.",
+      "q6": "What can the AI assistant do?",
+      "a6": "The assistant (requires login) answers questions about the crypto market with the app's own data: prices, technical indicators, derivatives, the market overview and news with cited sources. It can also filter coins from a description in words and draft price alerts; an alert is only created when you press “Create”. The assistant gives no investment advice and does not read your account data. Each account can ask up to 30 questions per day."
     },
     "contact": {
       "title": "Contact",
@@ -685,7 +687,8 @@
       "p5": "Public news text and coin descriptions are processed with the Google Gemini API to translate and summarise them. When you are signed in and use the news search, the search text is sent to Google Gemini to find related articles. No account data (email, name, alerts, watchlist) is ever sent. Pictures in news articles are loaded by your browser directly from the publisher's servers or the image hosts it uses, so these servers can see your IP address.",
       "p6": "The text of ideas, minds and comments is sent to Google Gemini for moderation. Only the text is sent, without the chart picture, username, display name or email.",
       "p7": "One sign-in cookie (refresh_token, httpOnly) keeps you signed in for up to 7 days; see the Cookie policy.",
-      "p8": "To delete your account and data, get in touch through the Contact page."
+      "p8": "To delete your account and data, get in touch through the Contact page.",
+      "p9": "AI assistant (requires login): when you send a question, the app sends Google Gemini the question text, at most the last 10 messages of that conversation, and market data and news retrieved by the app's own tools. Account data (email, name, settings, alerts, watchlist) is never sent. Conversations are stored in your account, at most 50 (the oldest one is deleted beyond that), and you can delete them at any time on the AI assistant page. The text you type into the filter description field on the Screener page is also sent to Google Gemini; the resulting filter is kept for up to 30 days for reuse and is not linked to your account."
     },
     "cookies": {
       "title": "Cookie policy",

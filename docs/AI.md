@@ -3,7 +3,7 @@
 > AI base of Phase 7d (source of truth: `reviews/phase-7d-news-ai.decision.md`). Code: `backend/src/modules/ai/` (provider, budgets, throttle, validation, coin translation, query cache) and `backend/src/modules/news/` (enrichment, embeddings, related news, search), and `backend/src/modules/community/moderation.*` (moderation, Phase 7e). What is sent to Google and the free-tier data-use note: DATA-SOURCES.md §3f.
 
 ## 1. The cost rule
-**Every AI output is produced once and stored; page views never call the LLM.** Each result is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Only two requests may call the LLM: the embedding of a logged-in user's search text, only when that text is not in `ai_query_cache` yet; and, since v0.7.5.3, `POST /news/:id/translate`, an explicit click of a logged-in user, at most one provider translation per article and full text ever (stored), with its own daily budget and a per-user rate limit (§5c, reviews/news-translate.decision.md).
+**Every AI output is produced once and stored; page views never call the LLM.** Each result is stored with the SHA-256 of the text it was made from and is recomputed only when that text changes. Only two requests may call the LLM: the embedding of a logged-in user's search text, only when that text is not in `ai_query_cache` yet; and, since v0.7.5.3, `POST /news/:id/translate`, an explicit click of a logged-in user, at most one provider translation per article and full text ever (stored), with its own daily budget and a per-user rate limit (§5c, reviews/news-translate.decision.md). Since Phase 7f two more explicit actions of a logged-in user may call it: `POST /assistant/messages` (at most 4 requests per message, §5d) and `POST /screener/parse` (only on a cache miss, §5e) (reviews/phase-7f-assistant.decision.md). Opening the assistant, `/assistant`, the conversation lists and `/screener` makes no call.
 
 | Output | Made by | Input hash | Recomputed when |
 |---|---|---|---|
@@ -216,6 +216,22 @@ Then one empty line and the locale line — vi: `Answer in Vietnamese. Write num
 
 **Post-processing** (`postprocess.ts`): the non-thought text parts joined; `[<digits>]` written by the model → `(<digits>)`; `<` and `>` stripped; `[[news:<id>]]` with an id that a successful `search_news` returned **in this turn** → `[n]` numbered by first appearance (stored in `citations`), every other `[[…]]` marker dropped with the spaces before it; trimmed and cut to 6,000 characters at a word (a citation cut off is dropped). `data_at` = the oldest `at` of the successful tool results.
 
+**Mock `chat`** (`ai/mock-chat.ts`, `LLM_PROVIDER=mock`, CI and Playwright only). It records `assistant: +1` and the payload `{ system, contents, tools }` per round and reads only the **latest user text**. Round 1 picks one tool by these rules, in order:
+1. `[[loop]]` → `get_market_snapshot { symbols: ['BTC'] }` in every round (so the 4th request fails with `AI_UNAVAILABLE`).
+2. `[[invent-price]]` → `draft_alert` with 12345.67 (a price not in the message → `PRICE_NOT_IN_MESSAGE`).
+3. "nên mua", "nên bán", "có nên", "should I buy/sell" → `decline investment_advice`.
+4. "email", "mật khẩu", "password", "tài khoản của tôi", "my account" → `decline personal_data`.
+5. "báo", "alert" or "notify" (not "chỉ báo") with a coin → `draft_alert`: BELOW for "dưới", "xuống", "below", "under", "drop(s)", "fall(s)", else ABOVE; the price is the first number of the message read in the locale's format (`common/number-parse.ts`); no number → a question for the price, no tool.
+6. "lọc", "screen" or "filter" → `screen_coins` with `{ rsi: 'lt30' }` when "rsi" appears, else `{ cap: 'gt10b' }`; sort marketCap, desc, limit 5.
+7. "tin", "tin tức", "news", "tóm tắt", "summarise" → `search_news { query: the message, symbol? }`.
+8. With a coin: "funding", "thanh lý", "phái sinh", "open interest", "liquidation(s)" → `get_derivatives`; "kỹ thuật", "chỉ báo", "technical(s)", "indicator(s)", "rsi", "macd" → `get_technicals 1d`; "tuần", "7 ngày", "lịch sử", "history", "week" → `get_price_history 1d 7`.
+9. "thị trường", "tăng/giảm mạnh nhất", "market", "gainers", "losers", "sợ hãi", "fear" → `get_market_overview`.
+10. A coin name or ticker (BTC, ETH, BNB, SOL, XRP, DOGE, ADA, LINK and their names) → `get_market_snapshot` (≤ 5).
+11. A greeting or thanks → a short text, no tool.
+12. Otherwise → `decline off_topic`.
+
+Round 2 (function responses present) writes one sentence per result with the key numbers formatted for the locale (vi `61.234,5`, en `61,234.5`; Vietnamese texts say "tôi"), a fixed sentence per failure code (e.g. `ALERT_CONDITION_ALREADY_MET`), and after `search_news` the first returned id as `[[news:<id>]]`. `[[bad-citation]]` adds `[[news:999999]]`, `[[html]]` adds `<img src=x onerror=alert(1)>`. `POST /test/ai/hold` makes every round wait after it was recorded (API.md §3.8). The `Intl` number formatting of the backend exists only here, to imitate the model's text.
+
 ## 5e. Prompt `screener-nl` (Phase 7f, reviews/phase-7f-assistant.decision.md §6)
 System (verbatim, `modules/screener/screener-nl.prompt.ts`; unit tests keep it equal to this text and its lists equal to `screener-query.ts`):
 ```text
@@ -248,6 +264,7 @@ Input: `{ "text": "…" }` — only the description, one line of 3–300 charact
 
 ## 7. Safety and degradation
 - Only public text is sent: feed headlines, summaries and article texts (also the parts sent for translation), CoinGecko descriptions, search text, and the text of community posts (Phase 7e). Never an email, name, user id, setting, alert or watchlist. The search text is sent alone.
+- Assistant (7f): the system prompt with the locale, the time and the viewed pair; the last 10 messages of the conversation and the new question; the tool declarations; the tool results (our market data and stored news). Screener text: only the description. Never an email, username, display name, user id, setting, alert or watchlist; no tool reads the current user's data. The one exception fixed by the decision (§5) is the count `activeAlerts` (and `limit`) in a successful `draft_alert` result, so the model can say how many alerts are left; never the alerts themselves.
 - Feed text is untrusted: the system prompts say so, the model has no tools, and an answer that does not match the schema is not stored.
 - `<` and `>` are stripped from every generated text before storing; the UI renders all of it as text. Numbers come from the source text; market numbers on a page never come from the LLM.
 - AI text is labelled in the UI ("AI" with the tooltip "Tóm tắt tự động bằng AI, có thể chưa chính xác").

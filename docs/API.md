@@ -470,6 +470,12 @@ Community users (Phase 7e):
 | `POST /test/users/role` | `{ email: string, role: Role }` | `{ ok: true }` | Sets the role; it reaches the access token with the next login or refresh. Unknown email → `USER_NOT_FOUND` |
 | `POST /test/users/verify-email` | `{ email: string }` | `{ ok: true }` | Marks the address as verified without an email |
 
+Assistant (Phase 7f):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `POST /test/assistant/seed` | `{ email: string, count: number (1–50) }` | `{ conversationId: number }` | Stores one new conversation of that user with `count` question/answer pairs created now (they count towards the 30 per UTC day, e.g. for `RATE_LIMITED` in AC-ASST-07); no AI call. Unknown email → `USER_NOT_FOUND` |
+
 `POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs. Phase 7e: also empties every community table (`ideas`, `idea_images`, `minds`, `comments`, `likes`, `follows`, `community_votes`, `reports`) and the `community-*` rate-limit buckets; there is no community content after a reset.
 
 ### 3.9 Catalog — `/api/v1/catalog` (public; reads the DB / memory only, never calls a source inside a request)

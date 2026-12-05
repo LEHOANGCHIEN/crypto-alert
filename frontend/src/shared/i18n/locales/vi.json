@@ -649,7 +649,9 @@
       "q4": "Cảnh báo giá hoạt động thế nào?",
       "a4": "Bạn đặt mức giá “vượt lên” hoặc “xuống dưới”. Khi giá chạm mức đó, ứng dụng gửi một thông báo trong ứng dụng, một lần duy nhất. Không có email hay tin nhắn.",
       "q5": "Đây có phải lời khuyên đầu tư không?",
-      "a5": "Không. Thông tin chỉ mang tính tham khảo."
+      "a5": "Không. Thông tin chỉ mang tính tham khảo.",
+      "q6": "Trợ lý AI làm được gì?",
+      "a6": "Trợ lý (cần đăng nhập) trả lời câu hỏi về thị trường tiền mã hóa bằng dữ liệu của chính ứng dụng: giá, chỉ báo kỹ thuật, phái sinh, tổng quan thị trường và tin tức có trích dẫn nguồn. Trợ lý cũng lọc coin theo mô tả bằng lời và soạn sẵn cảnh báo giá; cảnh báo chỉ được tạo khi bạn bấm “Tạo”. Trợ lý không đưa ra lời khuyên đầu tư và không đọc dữ liệu tài khoản của bạn. Mỗi tài khoản được hỏi tối đa 30 lần mỗi ngày."
     },
     "contact": {
       "title": "Liên hệ",
@@ -685,7 +687,8 @@
       "p5": "Nội dung tin tức công khai và mô tả coin được xử lý bằng Google Gemini API để dịch và tóm tắt. Khi bạn đăng nhập và dùng ô tìm kiếm tin tức, nội dung tìm kiếm được gửi đến Google Gemini để tìm các bài liên quan. Dữ liệu tài khoản (email, tên, cảnh báo, danh sách theo dõi) không bao giờ được gửi đi. Ảnh trong bài tin tức được trình duyệt của bạn tải trực tiếp từ máy chủ của nguồn tin hoặc dịch vụ lưu ảnh mà nguồn tin dùng, nên các máy chủ này có thể thấy địa chỉ IP của bạn.",
       "p6": "Phần chữ của ý tưởng, minds và bình luận được gửi đến Google Gemini để kiểm duyệt. Chỉ gửi phần chữ, không kèm ảnh biểu đồ, tên người dùng, tên hiển thị hay email.",
       "p7": "Một cookie đăng nhập (refresh_token, httpOnly) được dùng để giữ phiên đăng nhập tối đa 7 ngày; xem trang Chính sách cookie.",
-      "p8": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ."
+      "p8": "Để xóa tài khoản và dữ liệu, hãy liên hệ qua trang Liên hệ.",
+      "p9": "Trợ lý AI (cần đăng nhập): khi bạn gửi một câu hỏi, ứng dụng gửi đến Google Gemini nội dung câu hỏi, tối đa 10 tin nhắn gần nhất của cuộc trò chuyện đó và dữ liệu thị trường, tin tức do các công cụ của ứng dụng lấy ra. Dữ liệu tài khoản (email, tên, cài đặt, cảnh báo, danh sách theo dõi) không bao giờ được gửi. Cuộc trò chuyện được lưu trong tài khoản của bạn, tối đa 50 cuộc (vượt quá thì cuộc cũ nhất bị xoá), và bạn có thể xoá bất cứ lúc nào trên trang Trợ lý AI. Nội dung bạn gõ vào ô mô tả bộ lọc trên trang Screener cũng được gửi đến Google Gemini; bộ lọc tìm được lưu tối đa 30 ngày để dùng lại và không gắn với tài khoản của bạn."
     },
     "cookies": {
       "title": "Chính sách cookie",
