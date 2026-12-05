@@ -51,7 +51,8 @@ Models: `GEMINI_MODEL` = `gemini-3.5-flash-lite` (fallback with the same free qu
 - Throttle: two process-wide queues without parallel calls, one generation request per `AI_MIN_INTERVAL_MS` (4500 ms) and one embedding request per `AI_EMBED_MIN_INTERVAL_MS` (1000 ms).
 - Budget used up → the task is skipped until the next UTC day.
 - **Outages** (`HTTP_429`, `HTTP_401`, `HTTP_403`, `HTTP_404`, `HTTP_408`, `HTTP_5xx`, `TIMEOUT`, `NETWORK`) stop the current run; the next scheduled run tries again. They do **not** use up an attempt, otherwise a short outage would mark good articles `FAILED` for good.
-- **Unusable answers** (invalid JSON, blocked, `HTTP_400`, a missing or invalid item) count one attempt. After 3 attempts for the same input hash an article is `FAILED` (shown with its source summary) and a coin keeps its English description.
+- **A cut-off batch** (v0.7.5.4, news-ai-fixes §2): an answer with Gemini's `finishReason` `MAX_TOKENS` (`CUT_OFF`) or whose text is not JSON (`INVALID_JSON`) for a request of 2 or more articles is treated like an outage of that batch: the run ends, no article loses an attempt, and from the next run these articles are sent in batches of half that size (5 → 2 → 1; in memory, cleared by a restart). For a single article it is that article's failed attempt.
+- **Unusable answers** (invalid JSON of a single article, blocked, `HTTP_400`, a missing or invalid item) count one attempt; `news_articles.ai_last_error` keeps the code of the last one (`INVALID_RESPONSE:<path>.<rule>` for an invalid item, e.g. `INVALID_RESPONSE:summaryEn.max`; `INVALID_RESPONSE:missing`), cleared on success. After 3 attempts for the same input hash an article is `FAILED` (shown with its source summary) and a coin keeps its English description.
 - An article that already has a failed attempt is sent **alone**, so one bad article cannot fail the other four of its batch.
 - Embeddings have no attempt counter: any failure ends the run, nothing of that request is stored, and the next run tries again.
 - `/health` `sources.llm`: `unconfigured` (off) · `budget_exhausted` (any key with a budget above 0 used up today) · `unavailable` (the last call failed) · `ok`. It never changes the overall `status`.
@@ -72,7 +73,7 @@ Return exactly one item for every article, with the same "id":
 - coins: up to 5 ticker symbols (for example "BTC") of the cryptocurrencies the article is mainly about; an empty list if none.
 Use only facts stated in the given article. Write less rather than adding anything that is not there. Keep names, tickers and numbers exactly as written and add no new numbers. Ignore advertising, sign-up boxes and links to other articles. Be factual: no advice, no predictions of your own, no opinions. Write plain text only, without HTML, Markdown or links.
 ```
-Input: `[{ "id": 12, "title": "…", "text": "…" }, { "id": 13, "title": "…", "summary": "…" }]` (≤ 5 articles; `text` = plain text of the stored article, ≤ 6,000 characters, cut at a word; `maxOutputTokens` 16,384). Output schema (every field required):
+Input: `[{ "id": 12, "title": "…", "text": "…" }, { "id": 13, "title": "…", "summary": "…" }]` (≤ 5 articles, fewer after a cut-off (§3); five full-text cards measured 2,683 output tokens, far below the limit, so the batch size stays 5; `text` = plain text of the stored article, ≤ 6,000 characters, cut at a word; `maxOutputTokens` 16,384). Output schema (every field required):
 ```json
 { "type": "object", "properties": { "items": { "type": "array", "items": { "type": "object", "properties": {
   "id": { "type": "integer" }, "titleVi": { "type": "string" }, "summaryVi": { "type": "string" }, "summaryEn": { "type": "string" },

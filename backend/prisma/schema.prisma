@@ -431,6 +431,7 @@ model NewsArticle {
   contentHash      String                      @map("content_hash") @db.Char(64)
   aiStatus         NewsAiStatus                @default(PENDING) @map("ai_status")
   aiAttempts       Int                         @default(0) @map("ai_attempts") @db.SmallInt
+  aiLastError      String?                     @map("ai_last_error") @db.VarChar(60)
   aiInputHash      String?                     @map("ai_input_hash") @db.Char(64)
   aiContentHash    String?                     @map("ai_content_hash") @db.Char(64)
   titleVi          String?                     @map("title_vi") @db.VarChar(400)

@@ -88,16 +88,38 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
 
     it('an unusable answer costs each article of the batch one attempt; then they are sent alone; three times = FAILED', async () => {
       await only(item(1), item(2));
-      await post('ai/fail-next', { task: 'news-enrich', count: 2 });
+      await post('ai/fail-next', { task: 'news-enrich', count: 2, mode: 'too-long' }); // news-ai-fixes: not JSON at all is now a cut-off batch
       expect(await enrich()).toEqual({ enriched: 0, failed: 2, requests: 1, stoppedBy: null });
-      expect((await rows()).map((r) => [r.aiStatus, r.aiAttempts])).toEqual([['PENDING', 1], ['PENDING', 1]]);
+      expect((await rows()).map((r) => [r.aiStatus, r.aiAttempts, r.aiLastError])).toEqual([['PENDING', 1, 'INVALID_RESPONSE:summaryVi.max'], ['PENDING', 1, 'INVALID_RESPONSE:summaryVi.max']]);
       expect(await enrich()).toMatchObject({ enriched: 1, failed: 1, requests: 2 }); // one request each
-      await post('ai/fail-next', { task: 'news-enrich', count: 1, mode: 'too-long' });
+      await post('ai/fail-next', { task: 'news-enrich', count: 1, mode: 'invalid-json' }); // alone: the article's own attempt
       expect(await enrich()).toMatchObject({ failed: 1 });
-      expect((await rows()).map((r) => [r.aiStatus, r.aiAttempts])).toEqual([['FAILED', 3], ['DONE', 2]]);
+      expect((await rows()).map((r) => [r.aiStatus, r.aiAttempts, r.aiLastError])).toEqual([['FAILED', 3, 'INVALID_JSON'], ['DONE', 2, null]]);
       expect(await enrich()).toMatchObject({ requests: 0 });
       const [failed] = (await list()).items;
       expect(failed).toMatchObject({ title: 'Headline number 1', titleVi: null, summaryVi: null, summaryEn: null, sentiment: null, coins: [], sourceSummary: 'Text 1.' });
+    });
+
+    it('a cut-off or non-JSON answer of a batch costs no attempt; its articles go in halved batches, alone it is an attempt (news-ai-fixes §2)', async () => {
+      await only(...[1, 2, 3, 4, 5, 6, 7].map((n) => item(n)));
+      const sizes = async (from: number) => (await calls()).payloads.slice(from).map((p) => (JSON.parse(p.input) as object[]).length);
+      const byTitle = async (n: number) => (await prisma.newsArticle.findFirstOrThrow({ where: { title: `Headline number ${n}` } }))!;
+      await post('ai/fail-next', { task: 'news-enrich', count: 1, mode: 'cut-off' });
+      expect(await enrich()).toEqual({ enriched: 0, failed: 0, requests: 1, stoppedBy: 'CUT_OFF' }); // [1–5] cut off, [6, 7] not sent
+      expect((await rows()).every((r) => r.aiStatus === 'PENDING' && r.aiAttempts === 0 && r.aiLastError === null)).toBe(true);
+      await post('ai/fail-next', { task: 'news-enrich', count: 1, mode: 'invalid-json' });
+      expect(await enrich()).toEqual({ enriched: 0, failed: 0, requests: 1, stoppedBy: 'INVALID_JSON' }); // [6, 7] first: still a batch of five
+      expect((await rows()).every((r) => r.aiAttempts === 0)).toBe(true);
+      expect(await enrich()).toEqual({ enriched: 7, failed: 0, requests: 5, stoppedBy: null });
+      expect(await sizes(0)).toEqual([5, 2, 2, 2, 1, 1, 1]); // [1–5] → 2 + 2 + 1, [6, 7] → 1 + 1
+
+      await only(item(8), item(9));
+      await post('ai/fail-next', { task: 'news-enrich', count: 2, mode: 'cut-off' });
+      expect(await enrich()).toEqual({ enriched: 0, failed: 0, requests: 1, stoppedBy: 'CUT_OFF' });
+      expect(await enrich()).toEqual({ enriched: 1, failed: 1, requests: 2, stoppedBy: null }); // alone: the article's attempt, the run goes on
+      expect([(await byTitle(8)).aiAttempts, (await byTitle(8)).aiLastError, (await byTitle(9)).aiStatus]).toEqual([1, 'CUT_OFF', 'DONE']);
+      expect(await enrich()).toMatchObject({ enriched: 1 });
+      expect(await byTitle(8)).toMatchObject({ aiStatus: 'DONE', aiAttempts: 2, aiLastError: null }); // cleared on success
     });
 
     it('an outage, a used-up budget or AI off end the run without using up an attempt', async () => {

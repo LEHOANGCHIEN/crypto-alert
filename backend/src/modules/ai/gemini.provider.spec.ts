@@ -78,10 +78,17 @@ describe('GeminiProvider', () => {
   });
 
   it.each([
-    ['cut off', { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"a":1}' }] } }] }],
+    ['cut off', { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"a":1}' }] } }] }, 'CUT_OFF'],
+    ['not JSON', answer('Sorry, I cannot'), 'INVALID_JSON'],
+    ['empty text', answer(''), 'INVALID_JSON'],
+    ['half an answer', answer('{"items": [{"id": 1'), 'INVALID_JSON'],
+  ])('%s → %s (news-ai-fixes §2)', async (_name, body, code) => {
+    await expect(setup(200, body).provider.generateJson(REQ)).rejects.toMatchObject({ code });
+  });
+
+  it.each([
     ['blocked prompt (no candidate)', { promptFeedback: { blockReason: 'SAFETY' } }],
-    ['not JSON', answer('Sorry, I cannot')],
-    ['empty text', answer('')],
+    ['blocked answer', { candidates: [{ finishReason: 'SAFETY', content: { parts: [{ text: '{"a":1}' }] } }] }],
     ['body is not JSON', '<html>'],
     ['body is null', 'null'],
   ])('%s → INVALID_RESPONSE', async (_name, body) => {

@@ -36,7 +36,9 @@ describe('MockLlmProvider', () => {
   it('fails the requested number of times, then works; keeps the last payloads; reset clears everything', async () => {
     const m = new MockLlmProvider();
     m.failNext('news-enrich', 1, 'invalid-json');
-    await expect(m.generateJson(enrich([ARTICLE]))).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    await expect(m.generateJson(enrich([ARTICLE]))).rejects.toMatchObject({ code: 'INVALID_JSON' });
+    m.failNext('news-enrich', 1, 'cut-off');
+    await expect(m.generateJson(enrich([ARTICLE]))).rejects.toMatchObject({ code: 'CUT_OFF' });
     m.failNext('embed', 1, 'rate-limit');
     await expect(m.embed(['x'], 'query')).rejects.toMatchObject({ code: 'HTTP_429' });
     await expect(m.embed(['x y'], 'query')).resolves.toHaveLength(1);

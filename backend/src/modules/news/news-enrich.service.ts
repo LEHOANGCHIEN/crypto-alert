@@ -1,17 +1,23 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { aiFailure, AiService } from '../ai/ai.service';
 import { batches } from '../ai/batches';
+import { CUT_OFF, INVALID_JSON } from '../ai/llm-json';
 import { CatalogService } from '../catalog/catalog.service';
 import { SourceError } from '../sources/source.types';
+import { TestResetRegistry } from '../sources/test-reset.registry';
 import { aiText } from './article-html';
 import { NewsContentService } from './news-content.service';
-import { NewsEnrichAnswer, newsEnrichRequest, validCards, type EnrichInput, type NewsCard } from './news-enrich.prompt';
+import { checkCards, NewsEnrichAnswer, newsEnrichRequest, type EnrichInput, type NewsCard } from './news-enrich.prompt';
 
 export const ENRICH_PER_RUN = 20;
 export const ENRICH_BATCH = 5;
 export const ENRICH_MAX_ATTEMPTS = 3;
+/** `ai_last_error` VARCHAR(60). */
+export const AI_LAST_ERROR_MAX = 60;
+/** An answer of a batch that is cut off or not JSON at all says nothing about its articles (news-ai-fixes §2). */
+const CUT_OFF_CODES = new Set([CUT_OFF, INVALID_JSON]);
 /** An article waits this long for its full text before the publisher's summary is used. */
 export const FULL_TEXT_WAIT_MS = 30 * 60_000;
 
@@ -22,7 +28,17 @@ const inputOf = (a: Due): EnrichInput => (a.contentHtml === null ? { id: a.id, t
 /** The article as it was when it was sent: nothing is written once the text the AI read has changed. */
 const unchanged = (a: Due) => (a.aiInputHash === null ? { id: a.id, aiInputHash: null, contentHash: a.contentHash } : { id: a.id, aiInputHash: a.aiInputHash });
 
-export const enrichBatches = <T extends { aiAttempts: number }>(due: T[]): T[][] => batches(due, ENRICH_BATCH, (a) => a.aiAttempts);
+/**
+ * New articles in requests of five, except those whose last batch was cut off: they go in requests of the smaller size they were
+ * given (half of that batch, down to 1). Articles with a failed attempt go alone, last.
+ */
+export function enrichBatches<T extends { id: number; aiAttempts: number }>(due: T[], sizes: ReadonlyMap<number, number> = new Map()): T[][] {
+  const size = (a: T) => (a.aiAttempts > 0 ? 1 : (sizes.get(a.id) ?? ENRICH_BATCH));
+  const bySize = new Map<number, T[]>();
+  for (const a of due.filter((a) => a.aiAttempts === 0)) bySize.set(size(a), [...(bySize.get(size(a)) ?? []), a]);
+  const fresh = [...bySize].sort(([a], [b]) => b - a).flatMap(([n, group]) => batches(group, n, () => 0));
+  return [...fresh, ...due.filter((a) => a.aiAttempts > 0).map((a) => [a])];
+}
 
 /** Ticker or CoinGecko id (any case) → CoinGecko id, only for coins with a Binance USDT pair. A ticker wins over an id. */
 export function coinIndex(coins: Iterable<{ coingeckoId: string; symbol: string; marketCapRank: number | null }>): Map<string, string> {
@@ -32,15 +48,22 @@ export function coinIndex(coins: Iterable<{ coingeckoId: string; symbol: string;
 
 /** Vietnamese title, vi/en summary, key points, sentiment and coins of every article, produced once per text (docs/AI.md §4). */
 @Injectable()
-export class NewsEnrichService {
+export class NewsEnrichService implements OnModuleInit {
   private readonly log = new Logger('NewsEnrich');
+  /** Article id → the batch size it gets after a cut-off answer (in memory: a restart only means one more cut-off). */
+  private readonly batchSizes = new Map<number, number>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly catalog: CatalogService,
     private readonly content: NewsContentService,
+    private readonly resets: TestResetRegistry,
   ) {}
+
+  onModuleInit(): void {
+    this.resets.register(async () => this.batchSizes.clear()); // `POST /test/reset` starts ids from 1 again
+  }
 
   /** Newest first: waiting articles, and finished ones whose text no longer has the hash the result was made from. Not while the full text is still on its way. */
   due(limit: number): Promise<Due[]> {
@@ -57,11 +80,15 @@ export class NewsEnrichService {
     return this.ai.isEnabled('llm:news-enrich') && (await this.due(1)).length > 0;
   }
 
-  /** Job `ai-news-enrich`. An outage or a used-up budget ends the run and costs no article an attempt. */
+  /**
+   * Job `ai-news-enrich`. An outage or a used-up budget ends the run and costs no article an attempt. So does a batch whose answer
+   * was cut off or is not JSON: its articles are sent in batches of half the size from the next run on (down to 1, where it is the
+   * article's own failed attempt).
+   */
   async run(): Promise<EnrichRun> {
     const result: EnrichRun = { enriched: 0, failed: 0, requests: 0, stoppedBy: null };
     if (!this.ai.isEnabled('llm:news-enrich')) return result;
-    const due = enrichBatches(await this.due(ENRICH_PER_RUN));
+    const due = enrichBatches(await this.due(ENRICH_PER_RUN), this.batchSizes);
     if (due.length === 0) return result;
     const coins = coinIndex((await this.catalog.byBinanceSymbol()).values());
     for (const batch of due) {
@@ -69,12 +96,12 @@ export class NewsEnrichService {
       try {
         const answer = await this.ai.generate(newsEnrichRequest(sent), NewsEnrichAnswer);
         result.requests += 1;
-        const cards = validCards(answer.items, sent);
+        const cards = checkCards(answer.items, sent);
         for (const article of batch) {
-          const card = cards.get(article.id);
-          if (card) await this.save(article, card, coins);
-          else await this.countFailure(article);
-          result[card ? 'enriched' : 'failed'] += 1;
+          const card = cards.get(article.id)!;
+          if (typeof card === 'string') await this.countFailure(article, card);
+          else await this.save(article, card, coins);
+          result[typeof card === 'string' ? 'failed' : 'enriched'] += 1;
         }
       } catch (e) {
         if (!(e instanceof SourceError)) throw e; // a database error is not an attempt
@@ -84,7 +111,12 @@ export class NewsEnrichService {
           break;
         }
         result.requests += 1;
-        for (const article of batch) await this.countFailure(article);
+        if (CUT_OFF_CODES.has(failure.code) && batch.length > 1) {
+          for (const article of batch) this.batchSizes.set(article.id, Math.max(1, Math.floor(batch.length / 2)));
+          result.stoppedBy = failure.code;
+          break;
+        }
+        for (const article of batch) await this.countFailure(article, failure.code);
         result.failed += batch.length;
       }
     }
@@ -93,6 +125,7 @@ export class NewsEnrichService {
   }
 
   private async save(article: Due, card: NewsCard, coins: Map<string, string>): Promise<void> {
+    this.batchSizes.delete(article.id);
     const ids = [...new Set(card.coins.flatMap((c) => coins.get(c.trim().toLowerCase()) ?? []))];
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.newsArticle.updateMany({
@@ -101,6 +134,7 @@ export class NewsEnrichService {
           aiStatus: 'DONE',
           aiAttempts: article.aiAttempts + 1,
           aiContentHash: article.aiInputHash ?? article.contentHash,
+          aiLastError: null,
           titleVi: card.titleVi,
           summaryVi: card.summaryVi,
           summaryEn: card.summaryEn,
@@ -117,11 +151,13 @@ export class NewsEnrichService {
     });
   }
 
-  private async countFailure(article: Due): Promise<void> {
+  /** One failed attempt; `code` (+ validation path) stays in `ai_last_error` until the article is enriched. */
+  private async countFailure(article: Due, code: string): Promise<void> {
     const aiAttempts = article.aiAttempts + 1;
+    this.batchSizes.delete(article.id);
     await this.prisma.newsArticle.updateMany({
       where: unchanged(article),
-      data: { aiAttempts, aiStatus: aiAttempts >= ENRICH_MAX_ATTEMPTS ? 'FAILED' : 'PENDING' },
+      data: { aiAttempts, aiStatus: aiAttempts >= ENRICH_MAX_ATTEMPTS ? 'FAILED' : 'PENDING', aiLastError: code.slice(0, AI_LAST_ERROR_MAX) },
     });
   }
 }

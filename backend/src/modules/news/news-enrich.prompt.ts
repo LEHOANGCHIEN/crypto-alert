@@ -80,15 +80,31 @@ export type NewsCard = z.infer<typeof FullTextCard>;
 /** The answer as a whole; its items are checked one by one, so a bad one only costs its own article an attempt. */
 export const NewsEnrichAnswer = z.object({ items: z.array(z.unknown()) });
 
-/** The valid cards by article id, each checked by what was sent for it. Ids that were not sent are ignored; the first valid card of an id wins. */
-export function validCards(items: unknown[], sent: readonly EnrichInput[]): Map<number, NewsCard> {
+const RULES: Record<string, string> = { too_big: 'max', too_small: 'min', invalid_type: 'type', invalid_value: 'enum' };
+
+/** `INVALID_RESPONSE:<path>.<rule>` of the first problem (`summaryEn.max`, `keyPointsVi.2.max`, `sentiment.enum`), for `ai_last_error`. */
+export const issueCode = (issue: z.core.$ZodIssue): string => `INVALID_RESPONSE:${[...issue.path.map(String), RULES[issue.code] ?? issue.code].join('.')}`;
+/** An article the answer had no item for. */
+export const MISSING_ITEM = 'INVALID_RESPONSE:missing';
+
+/**
+ * Every sent article → its valid card, or why it has none (`issueCode` / `MISSING_ITEM`). Each item is checked by what was sent
+ * for it; ids that were not sent are ignored; the first valid card of an id wins.
+ */
+export function checkCards(items: unknown[], sent: readonly EnrichInput[]): Map<number, NewsCard | string> {
   const inputs = new Map(sent.map((a) => [a.id, a]));
-  const cards = new Map<number, NewsCard>();
+  const result = new Map<number, NewsCard | string>(sent.map((a) => [a.id, MISSING_ITEM]));
   for (const item of items) {
     const input = inputs.get((item as { id?: number } | null)?.id ?? Number.NaN);
-    if (!input || cards.has(input.id)) continue;
+    if (!input || typeof result.get(input.id) !== 'string') continue;
     const parsed = ('text' in input ? FullTextCard : SummaryCard).safeParse(item);
-    if (parsed.success) cards.set(input.id, parsed.data);
+    if (parsed.success) result.set(input.id, parsed.data);
+    else if (result.get(input.id) === MISSING_ITEM) result.set(input.id, issueCode(parsed.error.issues[0]));
   }
-  return cards;
+  return result;
+}
+
+/** The valid cards by article id. */
+export function validCards(items: unknown[], sent: readonly EnrichInput[]): Map<number, NewsCard> {
+  return new Map([...checkCards(items, sent)].filter((e): e is [number, NewsCard] => typeof e[1] !== 'string'));
 }

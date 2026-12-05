@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { SourceError } from '../sources/source.types';
-import { INVALID_RESPONSE, parseLlmJson } from './llm-json';
+import { CUT_OFF, INVALID_RESPONSE, parseAnswerJson, parseLlmJson } from './llm-json';
 import { EMBEDDING_DIMENSIONS, type EmbedKind, type GenerateRequest, type JsonSchema, type LlmProvider } from './llm-provider.interface';
 
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
@@ -68,11 +68,12 @@ export class GeminiProvider implements LlmProvider {
     });
     const usage = answer.usageMetadata;
     if (usage) this.log.log(JSON.stringify({ task: req.task, promptTokens: usage.promptTokenCount ?? null, outputTokens: usage.candidatesTokenCount ?? null, totalTokens: usage.totalTokenCount ?? null }));
-    // No candidate = the prompt was blocked; another finish reason = cut off or blocked: the text is not usable.
+    // No candidate = the prompt was blocked; MAX_TOKENS = cut off; another finish reason = blocked: the text is not usable.
     const candidate = answer.candidates?.[0];
+    if (candidate?.finishReason === 'MAX_TOKENS') throw new SourceError(CUT_OFF);
     if (candidate?.finishReason !== 'STOP') throw new SourceError(INVALID_RESPONSE);
     const text = (candidate.content?.parts ?? []).filter((p) => p.thought !== true && typeof p.text === 'string').map((p) => p.text as string).join('');
-    return parseLlmJson<T>(text);
+    return parseAnswerJson<T>(text);
   }
 
   async embed(texts: string[], kind: EmbedKind): Promise<number[][]> {
