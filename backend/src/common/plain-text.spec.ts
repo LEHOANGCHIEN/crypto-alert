@@ -1,4 +1,4 @@
-import { cutAtWord, decodeEntities, htmlToText, stripAngleBrackets } from './plain-text';
+import { clampAtBoundary, cutAtWord, decodeEntities, htmlToText, stripAngleBrackets } from './plain-text';
 
 describe('plain text', () => {
   it('htmlToText removes tags and script bodies and decodes entities exactly once', () => {
@@ -20,4 +20,16 @@ describe('plain text', () => {
     for (let max = 5; max < 40; max++) expect(cutAtWord('The quick brown fox jumps over the lazy dog today', max).length).toBeLessThanOrEqual(max);
   });
   it('stripAngleBrackets', () => expect(stripAngleBrackets(' <b>Bold</b> 5 > 3 ')).toBe('bBold/b 5  3'));
+  it('clampAtBoundary keeps the whole sentences that fit, else ends at a word; much too long or without an end stays as it was', () => {
+    const text = 'Bitcoin rose 5% on Monday. Traders bought the dip. ETFs saw inflows of $1.2B as well.';
+    expect(clampAtBoundary(text, 100)).toBe(text);
+    expect(clampAtBoundary(text, 60)).toBe('Bitcoin rose 5% on Monday. Traders bought the dip.');
+    expect(clampAtBoundary('He said “it is over.” Then the market moved on quickly', 40)).toBe('He said “it is over.”');
+    expect(clampAtBoundary('one two three four five six seven eight', 30)).toBe('one two three four five six…');
+    expect(clampAtBoundary('A. one two three four five six seven', 30)).toBe('A. one two three four five…'); // a sentence end before half the limit is too short
+    expect(clampAtBoundary('x'.repeat(50), 30)).toBe('x'.repeat(50));
+    expect(clampAtBoundary(`${text} ${text}`, 40)).toBe(`${text} ${text}`); // more than twice the limit
+    expect(clampAtBoundary('Version 1.5 is live and fine and good', 30)).toBe('Version 1.5 is live and fine…'); // no sentence end inside numbers
+    for (let max = 10; max < 90; max++) expect(clampAtBoundary(text, max).length <= max || clampAtBoundary(text, max) === text).toBe(true);
+  });
 });

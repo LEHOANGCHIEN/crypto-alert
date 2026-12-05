@@ -11,6 +11,7 @@ import { NewsContentService } from './news-content.service';
 import { NewsEmbedService } from './news-embed.service';
 import { NewsEnrichService } from './news-enrich.service';
 import { NewsIngestService } from './news-ingest.service';
+import { NewsMaintenanceService } from './news-maintenance.service';
 import { NewsVectorRepository } from './news-vector.repository';
 import { NewsController } from './news.controller';
 import { NewsTranslateService } from './news-translate.service';
@@ -33,6 +34,7 @@ import { WebArticleProvider } from './providers/web/web-article.provider';
     NewsVectorRepository,
     NewsService,
     NewsTranslateService,
+    NewsMaintenanceService,
     {
       provide: NEWS_PROVIDER,
       inject: [ConfigService, MockSourceControl],

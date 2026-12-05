@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COIN_TRANSLATE_SYSTEM } from '../ai/coin-translate.prompt';
 import { decodeCursor, encodeCursor } from './news-cursor';
-import { NEWS_ENRICH_SYSTEM, NewsEnrichAnswer, newsEnrichRequest, validCards } from './news-enrich.prompt';
+import { checkCards, MISSING_ITEM, NEWS_ENRICH_SYSTEM, NewsEnrichAnswer, newsEnrichRequest, validCards } from './news-enrich.prompt';
 import { coinIndex, enrichBatches } from './news-enrich.service';
 
 const card = (over: object = {}) => ({ id: 1, titleVi: 'Tiêu đề', summaryVi: 'Tóm tắt.', summaryEn: 'Summary.', keyPointsVi: [] as string[], keyPointsEn: [] as string[], sentiment: 'NEUTRAL', coins: ['BTC'], ...over });
@@ -47,6 +47,37 @@ describe('news-enrich answer', () => {
     expect(valid(long({ keyPointsVi: ['<b>a</b>\n1', 'b', 'c'] }))!.keyPointsVi[0]).toBe('ba/b 1');
   });
 
+  it('a slightly long text is shortened at a sentence end before it is checked (diagnosis: summaryEn of 406–534 characters)', () => {
+    const sentence = 'Bitcoin treasury firm bought another 154 BTC this week, its first purchase of the year. ';
+    const en = sentence.repeat(5).trim(); // 444 characters
+    const c = validCards([card({ summaryEn: en })], [short(1)]).get(1)!;
+    expect(c.summaryEn).toBe(sentence.repeat(4).trim());
+    const vi = validCards([card({ summaryVi: `${'từ '.repeat(140)}cuối` })], [short(1)]).get(1)!.summaryVi; // 424, no sentence end
+    expect(vi.length).toBeLessThanOrEqual(400);
+    expect(vi.endsWith('từ…')).toBe(true);
+    expect(validCards([card({ summaryEn: sentence.repeat(10) })], [short(1)]).size).toBe(0); // more than twice the limit
+  });
+
+  it('says per article why it has no card: first issue as path + rule, or a missing item', () => {
+    const points = (n: number) => Array.from({ length: n }, (_, i) => `Point ${i}`);
+    const full = (id: number, over: object = {}) => card({ id, summaryVi: 'Tóm tắt.', keyPointsVi: points(3), keyPointsEn: points(3), ...over });
+    const sent = [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, title: 'T', text: 'Text' }));
+    const result = checkCards(
+      [full(1), full(2, { summaryEn: 'x'.repeat(401) }), full(3, { keyPointsVi: ['a', 'b', 'x'.repeat(251)] }), full(4, { sentiment: 'BULLISH' }), full(5, { keyPointsEn: points(2) }), full(6, { titleVi: 7 })],
+      sent,
+    );
+    expect([...result].map(([id, c]) => [id, typeof c === 'string' ? c : 'card'])).toEqual([
+      [1, 'card'],
+      [2, 'INVALID_RESPONSE:summaryEn.max'],
+      [3, 'INVALID_RESPONSE:keyPointsVi.2.max'],
+      [4, 'INVALID_RESPONSE:sentiment.enum'],
+      [5, 'INVALID_RESPONSE:keyPointsEn.min'],
+      [6, 'INVALID_RESPONSE:titleVi.type'],
+      [7, MISSING_ITEM],
+    ]);
+    expect(checkCards([full(1, { summaryEn: 'x'.repeat(401) }), full(1)], sent.slice(0, 1)).get(1)).toEqual(full(1)); // a later valid item wins
+  });
+
   it('an article sent with its summary only keeps the short limit and no key points', () => {
     expect(validCards([card({ summaryVi: 'x'.repeat(401) })], [short(1)]).size).toBe(0);
     expect(validCards([card({ keyPointsVi: ['invented'], keyPointsEn: 'x' })], [short(1)]).get(1)).toEqual(card());
@@ -64,6 +95,12 @@ describe('enrichment rules', () => {
     const due = [1, 0, 0, 0, 0, 0, 0, 2].map((aiAttempts, id) => ({ id, aiAttempts }));
     expect(enrichBatches(due).map((b) => b.map((a) => a.id))).toEqual([[1, 2, 3, 4, 5], [6], [0], [7]]);
     expect(enrichBatches([])).toEqual([]);
+  });
+
+  it('after a cut-off answer its articles go in batches of the halved size, the others still in fives', () => {
+    const due = [0, 1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, aiAttempts: id === 7 ? 1 : 0 }));
+    const sizes = new Map([[1, 2], [2, 2], [3, 2], [4, 1], [5, 1]]); // prettier-ignore
+    expect(enrichBatches(due, sizes).map((b) => b.map((a) => a.id))).toEqual([[0, 6], [1, 2], [3], [4], [5], [7]]);
   });
 
   it('coins are found by ticker or id; a ticker wins over an id, the better rank over a shared ticker', () => {

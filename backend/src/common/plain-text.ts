@@ -42,3 +42,18 @@ export function cutAtWord(text: string, max: number): string {
   const space = /\s/.test(text[max - 1]) ? head.length : head.lastIndexOf(' ');
   return `${(space > max / 2 ? head.slice(0, space) : head.replace(/[\ud800-\udbff]$/, '')).trimEnd()}…`;
 }
+
+/**
+ * A text at most twice too long, shortened to `max` characters at a natural end: after the last whole sentence that keeps at least
+ * half of `max`, else at the last space in the second half with "…". Anything else (much too long, or no such end) is returned as it
+ * was, so a length check still refuses it: a model's slightly long summary is kept, a run-away or broken one is not.
+ */
+export function clampAtBoundary(text: string, max: number): string {
+  if (text.length <= max || text.length > 2 * max) return text;
+  let sentenceEnd = -1;
+  for (const m of text.slice(0, max).matchAll(/[.!?…]["'”’)]?(?=\s)/g)) sentenceEnd = m.index + m[0].length;
+  if (sentenceEnd >= max / 2) return text.slice(0, sentenceEnd);
+  const head = text.slice(0, max - 1);
+  const space = head.lastIndexOf(' ');
+  return space >= max / 2 ? `${head.slice(0, space).trimEnd()}…` : text;
+}

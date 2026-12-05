@@ -8,7 +8,7 @@ import { minutesAgo, setFeed } from '../../helpers/news';
 import { resetApp } from '../../helpers/reset';
 import { appToast } from '../../helpers/toast';
 
-type Article = { id: number; url: string; contentStatus: string; contentHtml: string | null; contentHtmlVi: string | null; translatable: boolean };
+type Article = { id: number; url: string; titleVi: string | null; contentStatus: string; contentHtml: string | null; contentHtmlVi: string | null; translatable: boolean };
 
 const REPORT = 'https://www.coindesk.com/research/miners-report';
 const PARAGRAPH = 'Bitcoin miners kept most of their coins this week, and the report explains why the cost of power matters more than the price.';
@@ -119,7 +119,7 @@ test('AC-NEWS-07 article translated on demand once', async ({ page, request, bro
   await expect(guest.getByTestId('news-article-body').locator('p').first()).toHaveText(`[vi] ${PARAGRAPH}`);
   await guestContext.close();
   const bob = await ApiUser.create('Bob Reader');
-  expect(await bob.ok<{ contentHtmlVi: string }>('POST', `/news/${a}/translate`)).toEqual({ contentHtmlVi: stored.contentHtmlVi });
+  expect(await bob.ok<{ contentHtmlVi: string }>('POST', `/news/${a}/translate`)).toEqual({ contentHtmlVi: stored.contentHtmlVi, titleVi: `[vi] ${ITEMS[0].title}` });
   expect(await translateCalls(request)).toBe(1);
 
   // Two users clicking the same new article at the same time share one translation.
@@ -142,16 +142,37 @@ test('AC-NEWS-07 article translated on demand once', async ({ page, request, bro
     await showsOriginal();
   }
 
+  // An article without a Vietnamese title yet (not enriched): the same single call translates the title too (news-ai-fixes §3);
+  // the headline changes without loading the page again, and the title is stored.
+  const d = { title: 'Miners sell fewer coins than last year', link: 'https://www.coindesk.com/mock/translate-d', topic: 'Selling' };
+  await setFeed(request, 'coindesk', [...ITEMS, d].map((it, i) => ({ title: it.title, link: it.link, description: 'Short summary.', content: content(it.topic), publishedAt: minutesAgo(10 + i) })));
+  for (const job of ['news-ingest', 'news-content']) await runJob(request, job);
+  const dId = (await api<{ items: { id: number; url: string }[] }>(request, '/news')).items.find((x) => x.url === d.link)!.id;
+  expect(await article(dId)).toMatchObject({ titleVi: null, translatable: true });
+  const headline = root.locator('h1[data-testid="news-headline"]');
+  await page.goto(`/news/${dId}`);
+  await expect(headline).toHaveText(d.title);
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 2));
+  await button.click();
+  await showsTranslation();
+  await expect(headline).toHaveText(`[vi] ${d.title}`);
+  await expect(root.getByTestId('news-original-title')).toHaveText(d.title);
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(2);
+  expect(await translateCalls(request)).toBe(5);
+  const titled = (await aiCalls(request)).payloads.filter((p) => p.task === 'news-translate').at(-1)!;
+  expect(JSON.parse(titled.input)).toEqual({ title: d.title, html: (await article(dId)).contentHtml });
+  expect((await article(dId)).titleVi).toBe(`[vi] ${d.title}`);
+
   // Budget 0: no button, the source label stays; the API refuses too. Stored translations stay in use.
   await setAiBudget(request, 'llm:news-translate', 0);
-  await page.reload();
+  await page.goto(`/news/${c}`); // the untranslated article (the page is on the translated one now)
   await showsOriginal();
   await expect(button).toHaveCount(0);
   expect((await article(c)).translatable).toBe(false);
   expect(await errorCode(await carol.send('POST', `/news/${c}/translate`), 409)).toBe('NEWS_NOT_TRANSLATABLE');
   await page.goto(`/news/${a}`);
   await showsTranslation();
-  expect(await translateCalls(request)).toBe(4);
+  expect(await translateCalls(request)).toBe(5);
 
   // English UI: unchanged (the original, no label, no button, no toggle).
   await setLanguage(page, 'en');

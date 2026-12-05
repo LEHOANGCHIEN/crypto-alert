@@ -40,6 +40,39 @@ describe('sanitizeArticle', () => {
     expect(clean('<p>A <img src="https://x.test/a.png" alt="&quot; onerror=&quot;x()"></p>')).toBe(`<p>A <img src="https://x.test/a.png" alt="&quot; onerror=&quot;x()" ${IMG} /></p>`);
   });
 
+  describe('a publisher header inside the first block (news-ai-fixes §4, the shape of article 235)', () => {
+    const SRC = 'https://x.test/cover.jpg';
+    const header = (title: string) =>
+      `<p><a href="https://x.test/">Example News</a><br />\n<img src="${SRC}" alt="" /><br />\n<a href="https://x.test/news/one">${title}</a></p>\n<p>Bitcoin rose on Monday.</p>`;
+    const cover = `<img src="${SRC}" alt="" ${IMG} />`;
+
+    it('source link, line breaks and title link go; the cover image stays; a second run changes nothing', () => {
+      const out = clean(header('Bitcoin Climbs — What Now'));
+      expect(out).toBe(`<p>${cover}</p>\n<p>Bitcoin rose on Monday.</p>`);
+      expect(clean(out)).toBe(out);
+      expect(clean('<p>Example News<br /><strong>Bitcoin climbs: what now?</strong><br />The first sentence.</p>')).toBe('<p>The first sentence.</p>');
+      expect(clean(`<p><img src="${SRC}"><br><a href="/one">Bitcoin climbs: what now?</a><br>More text here.</p>`)).toBe(`<p>${cover}<br />\nMore text here.</p>`);
+    });
+
+    it('a body without that header is unchanged', () => {
+      const body = `<p><a href="https://x.test/">Example Research</a> found that miners kept their coins.<br />${cover}</p>\n<p>Bitcoin rose.</p>`;
+      expect(clean(body)).toBe(body.replace(`href="https://x.test/"`, `href="https://x.test/" ${LINK}`));
+      expect(clean(`<p>${cover}<br />Miners kept their coins.</p>`)).toBe(`<p>${cover}<br />Miners kept their coins.</p>`);
+    });
+
+    it('the title later in the text is kept: only leading pieces of the first block are looked at', () => {
+      expect(clean('<p>Miners kept their coins. <a href="https://x.test/one">Bitcoin climbs: what now?</a></p><p><a href="https://x.test/">Example News</a></p>')).toBe(
+        `<p>Miners kept their coins. <a href="https://x.test/one" ${LINK}>Bitcoin climbs: what now?</a></p><p><a href="https://x.test/" ${LINK}>Example News</a></p>`,
+      );
+    });
+
+    it('the Vietnamese text matches its Vietnamese title too', () => {
+      const vi = '<p><a href="https://x.test/">Example News</a><br /><a href="https://x.test/news/one">Bitcoin tăng: tiếp theo là gì?</a></p><p>[vi] Text.</p>';
+      expect(sanitizeArticle(vi, { ...context, titleVi: 'Bitcoin tăng – tiếp theo là gì' })).toBe('<p>[vi] Text.</p>');
+      expect(sanitizeArticle(vi, context)).toBe(`<p><a href="https://x.test/news/one" ${LINK}>Bitcoin tăng: tiếp theo là gì?</a></p><p>[vi] Text.</p>`); // not that title: kept
+    });
+  });
+
   it('does not repeat the source and the title, drops the WordPress line and a newsletter box at the end', () => {
     expect(clean('<div><p><a href="https://x.test">Example News</a></p>\n<h1>Bitcoin climbs – what now</h1>\n<p>Text.</p></div>')).toBe('<p>Text.</p>');
     expect(clean('<p>Example News Bitcoin climbs: what now?</p><p>Text.</p>')).toBe('<p>Text.</p>');

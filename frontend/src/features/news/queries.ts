@@ -38,12 +38,12 @@ export const useNewsSources = () => useQuery({ queryKey: ['news', 'sources'], qu
 
 /**
  * `POST /news/:id/translate` (user). The server translates an article at most once per full text; the answer goes straight into the
- * cached article, so the page switches to Vietnamese without loading it again.
+ * cached article (with the Vietnamese title it may have set), so the page switches to Vietnamese without loading it again.
  */
 export function useTranslateArticle(id: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => request<{ contentHtmlVi: string }>('POST', `/news/${id}/translate`),
-    onSuccess: ({ contentHtmlVi }) => client.setQueryData<NewsArticle>(['news', 'article', id], (a) => (a ? { ...a, contentHtmlVi } : a)),
+    mutationFn: () => request<{ contentHtmlVi: string; titleVi: string | null }>('POST', `/news/${id}/translate`),
+    onSuccess: ({ contentHtmlVi, titleVi }) => client.setQueryData<NewsArticle>(['news', 'article', id], (a) => (a ? { ...a, contentHtmlVi, titleVi: titleVi ?? a.titleVi } : a)),
   });
 }

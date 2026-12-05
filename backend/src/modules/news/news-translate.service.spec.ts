@@ -14,20 +14,20 @@ import type { NewsContentService } from './news-content.service';
 import { NEWS_TRANSLATE_SYSTEM, newsTranslateRequest } from './news-translate.prompt';
 import { NewsTranslateService, TRANSLATIONS_PER_HOUR, validTranslation } from './news-translate.service';
 
-type Row = { id: number; url: string; title: string; source: string; contentStatus: 'OK' | 'PENDING'; contentHtml: string | null; contentHtmlVi: string | null; contentViHash: string | null; contentViModel?: string | null };
+type Row = { id: number; url: string; title: string; titleVi: string | null; source: string; contentStatus: 'OK' | 'PENDING'; contentHtml: string | null; contentHtmlVi: string | null; contentViHash: string | null; contentViModel?: string | null };
 
 const HTML = '<p>Bitcoin rose 5% to $100,000 on Monday.</p>\n<p>Read <a href="https://www.coindesk.com/r?a=1&amp;b=2" target="_blank" rel="noopener noreferrer nofollow">the report</a>.</p>';
-const article = (over: Partial<Row> = {}): Row => ({ id: 1, url: 'https://www.coindesk.com/a', title: 'T', source: 'coindesk', contentStatus: 'OK', contentHtml: HTML, contentHtmlVi: null, contentViHash: null, ...over });
+const article = (over: Partial<Row> = {}): Row => ({ id: 1, url: 'https://www.coindesk.com/a', title: 'T', titleVi: null, source: 'coindesk', contentStatus: 'OK', contentHtml: HTML, contentHtmlVi: null, contentViHash: null, ...over });
 
-/** The rows, `findUnique`, `updateMany` on (id, contentHtml), and a transaction that runs its callback with the same delegate. */
+/** The rows, `findUnique`, `updateMany` on equal fields (id, contentHtml / titleVi), and a transaction that runs its callback with the same delegate. */
 function fakePrisma(rows: Row[]) {
   const newsArticle = {
     findUnique: async ({ where }: { where: { id: number } }) => {
       const r = rows.find((x) => x.id === where.id);
       return r ? { ...r } : null;
     },
-    updateMany: async ({ where, data }: { where: { id: number; contentHtml: string }; data: Partial<Row> }) => {
-      const r = rows.find((x) => x.id === where.id && x.contentHtml === where.contentHtml);
+    updateMany: async ({ where, data }: { where: Partial<Row>; data: Partial<Row> }) => {
+      const r = rows.find((x) => Object.entries(where).every(([k, v]) => x[k as keyof Row] === v));
       if (r) Object.assign(r, data);
       return { count: r ? 1 : 0 };
     },
@@ -74,9 +74,40 @@ describe('NewsTranslateService', () => {
     expect(calls()).toBe(1);
     expect(counts.get('llm:news-translate')).toBe(1);
     // Stored and valid: no call, no budget.
-    await expect(service.translate(1, 8)).resolves.toEqual({ contentHtmlVi });
+    await expect(service.translate(1, 8)).resolves.toEqual({ contentHtmlVi, titleVi: '[vi] T' });
     expect(calls()).toBe(1);
     expect(counts.get('llm:news-translate')).toBe(1);
+  });
+
+  it('the first request also translates the title when there is none: same call, stored only while still empty (news-ai-fixes §3)', async () => {
+    const long = Array.from({ length: 2 }, (_, i) => `<p>${String(i).repeat(TRANSLATE_CHUNK_MAX - 100)}</p>`).join('');
+    const { service, mock, calls, rows } = setup([article({ title: 'Bitcoin <b>rises</b>', contentHtml: long }), article({ id: 2, titleVi: 'Tiêu đề có sẵn' })]);
+    await expect(service.translate(1, 7)).resolves.toMatchObject({ titleVi: '[vi] Bitcoin brises/b' });
+    expect(calls()).toBe(2); // two parts, no extra call for the title
+    const inputs = mock.calls().payloads.map((p) => Object.keys(JSON.parse(p.input) as object));
+    expect(inputs).toEqual([['title', 'html'], ['html']]);
+    expect(rows[0].titleVi).toBe('[vi] Bitcoin brises/b');
+    await expect(service.translate(2, 7)).resolves.toMatchObject({ titleVi: 'Tiêu đề có sẵn' });
+    expect(Object.keys(JSON.parse(mock.calls().payloads.at(-1)!.input) as object)).toEqual(['html']);
+    expect(rows[1].titleVi).toBe('Tiêu đề có sẵn');
+  });
+
+  it('a bad title is not stored, the translated text still is; a title the enrichment wrote meanwhile is kept', async () => {
+    for (const bad of ['', ' <> ', 'x'.repeat(201), 42]) {
+      const { service, mock, rows } = setup([article()]);
+      const real = mock.generateJson.bind(mock);
+      jest.spyOn(mock, 'generateJson').mockImplementation(async (req) => ({ ...(await real<object>(req)), title: bad }) as never);
+      await expect(service.translate(1, 7)).resolves.toMatchObject({ titleVi: null });
+      expect(rows[0]).toMatchObject({ titleVi: null, contentHtmlVi: expect.stringContaining('[vi] Bitcoin') });
+    }
+    const { service, mock, rows } = setup([article()]);
+    const real = mock.generateJson.bind(mock);
+    jest.spyOn(mock, 'generateJson').mockImplementation(async (req) => {
+      rows[0].titleVi = 'Tiêu đề của bản tóm tắt'; // the enrichment finished while the translation ran
+      return real(req);
+    });
+    await expect(service.translate(1, 7)).resolves.toMatchObject({ titleVi: 'Tiêu đề của bản tóm tắt' });
+    expect(rows[0].titleVi).toBe('Tiêu đề của bản tóm tắt');
   });
 
   it('single flight: two parallel requests for the same article make one provider call and get the same text', async () => {
@@ -160,6 +191,7 @@ describe('NewsTranslateService', () => {
     const req = newsTranslateRequest('<p>x</p>');
     expect(req).toMatchObject({ task: 'news-translate', system: NEWS_TRANSLATE_SYSTEM, schema: { type: 'object', properties: { html: { type: 'string' } } } });
     expect(JSON.parse(req.input)).toEqual({ html: '<p>x</p>' });
+    expect(newsTranslateRequest('<p>x</p>', 'Title')).toMatchObject({ input: '{"title":"Title","html":"<p>x</p>"}', schema: { properties: { title: { type: 'string' }, html: { type: 'string' } } } });
     expect(readFileSync(join(__dirname, '../../../../docs/AI.md'), 'utf8')).toContain(NEWS_TRANSLATE_SYSTEM);
   });
 });

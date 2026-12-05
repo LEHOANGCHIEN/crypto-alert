@@ -21,7 +21,7 @@ export async function resanitizeArticles(prisma: PrismaService): Promise<Resanit
       where: { id: { gt: lastId }, contentHtml: { not: null } },
       orderBy: { id: 'asc' },
       take: RESANITIZE_BATCH,
-      select: { id: true, url: true, title: true, source: true, contentHtml: true, contentHtmlVi: true, contentViHash: true },
+      select: { id: true, url: true, title: true, titleVi: true, source: true, contentHtml: true, contentHtmlVi: true, contentViHash: true },
     });
     if (rows.length === 0) return result;
     lastId = rows.at(-1)!.id;
@@ -30,7 +30,7 @@ export async function resanitizeArticles(prisma: PrismaService): Promise<Resanit
       const context = { url: row.url, title: row.title, sourceName: names.get(row.source) ?? row.source };
       const html = sanitizeArticle(row.contentHtml!, context);
       const valid = validTranslation(row);
-      const vi = valid === null ? null : sanitizeArticle(valid, context);
+      const vi = valid === null ? null : sanitizeArticle(valid, { ...context, titleVi: row.titleVi });
       if (html === row.contentHtml && vi === valid) continue;
       const translation = vi === null ? {} : { contentHtmlVi: vi, contentViHash: sha256(html) };
       // Only if nobody (a running server) wrote the texts meanwhile; the next run looks at it again.

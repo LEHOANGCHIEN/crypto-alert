@@ -5,7 +5,9 @@ import { NewsContentService } from '../../src/modules/news/news-content.service'
 import { NewsEnrichService } from '../../src/modules/news/news-enrich.service';
 import type { NewsArticleView } from '../../src/modules/news/news.service';
 import type { MockArticleProvider } from '../../src/modules/news/providers/mock/mock-article.provider';
+import { NewsMaintenanceService, RESANITIZE_MARKER } from '../../src/modules/news/news-maintenance.service';
 import { resanitizeArticles } from '../../src/modules/news/news-resanitize';
+import { sha256 } from '../../src/common/sha256';
 import { SourceError } from '../../src/modules/sources/source.types';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { createTestApp } from '../helpers/app';
@@ -225,6 +227,33 @@ describe('article full text (real test DB, mock feeds and pages)', () => {
     expect(await row(url)).toMatchObject({ contentHtml, aiStatus: 'DONE', summaryVi: before.summaryVi });
     expect((await sent()).requests).toBe(calls.requests);
     expect(await fetched()).toEqual(asked);
+  });
+
+  it('startup maintenance strips a stored publisher header once per database (marker), translation included, without AI or pages', async () => {
+    const url = 'https://www.coindesk.com/with';
+    await only(item('With text', url, { content: FEED_TEXT }));
+    await content();
+    const clean = (await row(url)).contentHtml!;
+    const header = (title: string) => `<p><a href="https://www.coindesk.com/">CoinDesk</a><br />\n<img src="https://www.coindesk.com/cover.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" /><br />\n<a href="${url}" target="_blank" rel="noopener noreferrer nofollow">${title}</a></p>\n`;
+    const cover = '<p><img src="https://www.coindesk.com/cover.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" /></p>\n';
+    const old = `${header('With text')}${clean}`; // as the older rules stored it
+    const oldVi = `${header('Có văn bản')}<p>[vi] Bản dịch.</p>`;
+    await prisma.newsArticle.update({ where: { url }, data: { contentHtml: old, titleVi: 'Có văn bản', contentHtmlVi: oldVi, contentViHash: sha256(old) } });
+    await prisma.appMarker.deleteMany({ where: { key: RESANITIZE_MARKER } });
+    const [before, calls, asked] = [await row(url), await sent(), await fetched()];
+    const maintenance = app.get(NewsMaintenanceService);
+
+    expect(await maintenance.runOnce()).toEqual({ checked: 1, changed: 1, skipped: 0 });
+    const after = await row(url);
+    expect(after).toEqual({ ...before, contentHtml: `${cover}${clean}`, contentHtmlVi: `${cover}<p>[vi] Bản dịch.</p>`, contentViHash: sha256(`${cover}${clean}`) });
+    expect(await prisma.appMarker.findUnique({ where: { key: RESANITIZE_MARKER } })).toMatchObject({ key: RESANITIZE_MARKER });
+
+    await prisma.newsArticle.update({ where: { url }, data: { contentHtml: old } });
+    expect(await maintenance.runOnce()).toBeNull(); // once per database
+    expect((await row(url)).contentHtml).toBe(old);
+    expect((await sent()).requests).toBe(calls.requests);
+    expect(await fetched()).toEqual(asked);
+    await prisma.appMarker.deleteMany({ where: { key: RESANITIZE_MARKER } });
   });
 
   it('NEWS_FULLTEXT=off: nothing is asked and a stored text is not served', async () => {

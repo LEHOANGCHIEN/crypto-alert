@@ -16,7 +16,7 @@ export async function aiCalls(request: APIRequestContext): Promise<AiCalls> {
 }
 
 export const setAiEnabled = (request: APIRequestContext, enabled: boolean) => post(request, 'ai/enabled', { enabled });
-export const failNextAi = (request: APIRequestContext, task: AiTask, count: number, mode?: 'invalid-json' | 'error' | 'rate-limit' | 'unknown-coin' | 'too-long' | 'html' | 'link') =>
+export const failNextAi = (request: APIRequestContext, task: AiTask, count: number, mode?: 'invalid-json' | 'error' | 'rate-limit' | 'unknown-coin' | 'too-long' | 'html' | 'link' | 'cut-off') =>
   post(request, 'ai/fail-next', { task, count, ...(mode ? { mode } : {}) });
 export const setAiBudget = (request: APIRequestContext, key: 'llm:news-enrich' | 'llm:coin-translate' | 'llm:moderate' | 'llm:embed' | 'llm:search' | 'llm:news-translate', limit: number) => post(request, 'ai/budget', { key, limit });
 export const setProfileDescription = (request: APIRequestContext, coingeckoId: string, description: string | null) => post(request, 'catalog/profile-description', { coingeckoId, description });

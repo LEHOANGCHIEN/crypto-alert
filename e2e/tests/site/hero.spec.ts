@@ -76,8 +76,8 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
 
   // en headline: no line with a single word.
   await setLanguage(page, 'en');
-  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before you decide');
-  expect(await headlineLines(page)).toEqual(['Understand the market', 'before you decide']);
+  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before every decision');
+  expect(await headlineLines(page)).toEqual(['Understand the market', 'before every decision']);
   for (const line of await headlineLines(page)) expect(line.split(' ').length, `line "${line}"`).toBeGreaterThan(1);
 
   // The video: attributes, poster and sources (app origin only; WebM first). Reduce motion is on for the whole e2e run:

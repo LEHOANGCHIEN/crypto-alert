@@ -124,7 +124,7 @@ test('AC-SITE-01 home shows hero, market summary and movers', async ({ page, req
 
   // English: translated tabs and headline.
   await setLanguage(page, 'en');
-  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before you decide');
+  await expect(page.getByTestId('home-title')).toHaveText('Understand the market before every decision');
   await expect(page.getByTestId('movers-tab-gainers')).toHaveText('Gainers');
   await expect(page.getByTestId('movers-tab-losers')).toHaveText('Losers');
   await expect(page.getByTestId('home-open-chart')).toHaveText('Open Supercharts');

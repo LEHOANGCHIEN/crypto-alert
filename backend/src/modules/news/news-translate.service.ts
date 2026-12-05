@@ -21,9 +21,11 @@ const HOUR = 60 * 60_000;
 export const TRANSLATE_TX_TIMEOUT_MS = 5 * 60_000;
 
 const SOURCE_NAMES = new Map(NEWS_FEEDS.map((f) => [f.id, f.name]));
-const ROW = { id: true, url: true, title: true, source: true, contentStatus: true, contentHtml: true, contentHtmlVi: true, contentViHash: true } satisfies Prisma.NewsArticleSelect;
+const ROW = { id: true, url: true, title: true, titleVi: true, source: true, contentStatus: true, contentHtml: true, contentHtmlVi: true, contentViHash: true } satisfies Prisma.NewsArticleSelect;
 type Row = Prisma.NewsArticleGetPayload<{ select: typeof ROW }>;
 type Db = Pick<PrismaService, 'newsArticle'>;
+/** `POST /news/:id/translate` → 200. */
+export type Translation = { contentHtmlVi: string; titleVi: string | null };
 
 /** The stored translation, only while it was made from exactly the current full text. */
 export const validTranslation = (row: { contentHtml: string | null; contentHtmlVi: string | null; contentViHash: string | null }): string | null =>
@@ -37,7 +39,7 @@ export const validTranslation = (row: { contentHtml: string | null; contentHtmlV
 @Injectable()
 export class NewsTranslateService {
   private readonly log = new Logger('NewsTranslate');
-  private readonly running = new Map<string, Promise<string>>();
+  private readonly running = new Map<string, Promise<Translation>>();
   /** One translation at a time in this process: the generate queue sends one request at a time anyway, and only one database connection waits. */
   private gate: Promise<unknown> = Promise.resolve();
 
@@ -53,13 +55,13 @@ export class NewsTranslateService {
     return contentStatus === 'OK' && this.content.isEnabled() && this.ai.isEnabled('llm:news-translate');
   }
 
-  async translate(id: number, userId: number): Promise<{ contentHtmlVi: string }> {
+  async translate(id: number, userId: number): Promise<Translation> {
     const row = await this.checked(this.prisma, id);
     const valid = validTranslation(row);
-    if (valid !== null) return { contentHtmlVi: valid };
+    if (valid !== null) return { contentHtmlVi: valid, titleVi: row.titleVi };
     const key = `${id}:${sha256(row.contentHtml!)}`;
     const running = this.running.get(key);
-    if (running) return { contentHtmlVi: await running };
+    if (running) return running;
 
     const { isBlocked, timeToExpire } = await this.limits.increment(`news-translate:${userId}`, HOUR, TRANSLATIONS_PER_HOUR);
     if (isBlocked) throw new AppError('RATE_LIMITED', undefined, timeToExpire);
@@ -68,7 +70,7 @@ export class NewsTranslateService {
       flight = this.oneAtATime(() => this.translateLocked(id)).finally(() => this.running.delete(key));
       this.running.set(key, flight);
     }
-    return { contentHtmlVi: await flight };
+    return flight;
   }
 
   private async checked(db: Db, id: number): Promise<Row> {
@@ -84,13 +86,14 @@ export class NewsTranslateService {
     return result;
   }
 
-  private async translateLocked(id: number): Promise<string> {
+  private async translateLocked(id: number): Promise<Translation> {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(${TRANSLATE_LOCK_NAMESPACE}::int, ${id}::int)`;
           const row = await this.checked(tx, id); // another instance may have translated it while we waited
-          return validTranslation(row) ?? (await this.translateRow(tx, row));
+          const valid = validTranslation(row);
+          return valid === null ? await this.translateRow(tx, row) : { contentHtmlVi: valid, titleVi: row.titleVi };
         },
         { timeout: TRANSLATE_TX_TIMEOUT_MS, maxWait: 10_000 },
       );
@@ -104,15 +107,22 @@ export class NewsTranslateService {
     }
   }
 
-  private async translateRow(tx: Db, row: Row): Promise<string> {
+  /** The first request also carries the title when the article has no Vietnamese title yet (news-ai-fixes §3): no extra call. */
+  private async translateRow(tx: Db, row: Row): Promise<Translation> {
     const html = row.contentHtml!;
     const plan = planTranslation(html);
     const parts = plan.parts.filter((p) => p.translate);
     if (parts.length === 0) throw new AppError('NEWS_NOT_TRANSLATABLE'); // nothing short enough to send
-    const summary = { task: 'news-translate', articleId: row.id, chunks: parts.length, keptEnglish: plan.parts.length - parts.length, rest: plan.rest !== '' };
-    let answers: { html: string }[];
+    const withTitle = row.titleVi === null;
+    const summary = { task: 'news-translate', articleId: row.id, chunks: parts.length, keptEnglish: plan.parts.length - parts.length, rest: plan.rest !== '', title: withTitle };
+    let answers: { html: string; title: string | null }[];
     try {
-      answers = await this.ai.generateAll(parts.map((p) => ({ req: newsTranslateRequest(p.html), validate: translatedPart(p.html) })));
+      answers = await this.ai.generateAll(
+        parts.map((p, i) => {
+          const title = withTitle && i === 0;
+          return { req: newsTranslateRequest(p.html, title ? row.title : undefined), validate: translatedPart(p.html, title) };
+        }),
+      );
     } catch (e) {
       if (!(e instanceof SourceError)) throw e;
       const code = errorCode(e);
@@ -120,13 +130,18 @@ export class NewsTranslateService {
       if (code === AI_OFF) throw new AppError('NEWS_NOT_TRANSLATABLE');
       throw new AppError(code === AI_BUDGET_EXHAUSTED ? 'AI_BUDGET_EXHAUSTED' : 'AI_UNAVAILABLE');
     }
-    const vi = sanitizeArticle(joinTranslation(plan, answers.map((a) => a.html)), { url: row.url, title: row.title, sourceName: SOURCE_NAMES.get(row.source) ?? row.source });
+    const titleViKnown = row.titleVi ?? answers[0].title; // a header line with the Vietnamese title is dropped like the English one
+    const vi = sanitizeArticle(joinTranslation(plan, answers.map((a) => a.html)), { url: row.url, title: row.title, sourceName: SOURCE_NAMES.get(row.source) ?? row.source, titleVi: titleViKnown });
     // Only for the text that was translated: a job or a re-sanitizing run may have changed it meanwhile.
     const { count } = await tx.newsArticle.updateMany({
       where: { id: row.id, contentHtml: html },
       data: { contentHtmlVi: vi, contentViHash: sha256(html), contentViModel: this.ai.model, contentViAt: new Date() },
     });
-    this.log.log(JSON.stringify({ ...summary, result: count === 1 ? 'ok' : 'changed' }));
-    return vi;
+    // Only while no title exists: a title of the enrichment wins, and a later enrichment may replace this one.
+    const title = answers[0].title;
+    const titled = title === null ? 0 : (await tx.newsArticle.updateMany({ where: { id: row.id, titleVi: null }, data: { titleVi: title } })).count;
+    this.log.log(JSON.stringify({ ...summary, result: count === 1 ? 'ok' : 'changed', titleStored: titled === 1 }));
+    const titleVi = titled === 1 ? title : ((await tx.newsArticle.findUnique({ where: { id: row.id }, select: { titleVi: true } }))?.titleVi ?? null);
+    return { contentHtmlVi: vi, titleVi };
   }
 }
