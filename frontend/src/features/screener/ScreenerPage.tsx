@@ -12,9 +12,10 @@ import { SourceUnavailable } from '../../shared/ui/SourceUnavailable';
 import { UpdatedAt } from '../../shared/ui/UpdatedAt';
 import { useScreener } from '../catalog/queries';
 import { ScreenerFilters } from './ScreenerFilters';
+import { ScreenerNlField } from './ScreenerNlField';
 import { ScreenerTable } from './ScreenerTable';
 import { TABS, type SortId } from './lib/columns';
-import { filterRows, hasFilters, isLowLiquidity, sortRows } from './lib/filters';
+import { filterRows, hasFilters, isLowLiquidity, sortRows, type Filters } from './lib/filters';
 import { overlayLive } from './lib/live';
 import { customize, nextSort, parseState, PRESET_IDS, titleKey, toSearchParams, withPreset } from './lib/state';
 
@@ -62,6 +63,7 @@ export function ScreenerPage() {
         </h1>
       </div>
 
+      <ScreenerNlField onApply={(q) => go(customize(state, { filters: q.filters as Filters, sort: q.sort as SortId, dir: q.dir }))} />
       <ScreenerFilters filters={state.filters} onChange={(filters) => go(customize(state, { filters }))} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">

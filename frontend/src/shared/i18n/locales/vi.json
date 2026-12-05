@@ -956,6 +956,14 @@
       "volMcap": "KL / Vốn hóa",
       "openInterest": "Open interest",
       "liquidations": "Thanh lý 24h"
+    },
+    "nl": {
+      "label": "Mô tả bộ lọc bằng lời",
+      "placeholder": "Mô tả bộ lọc bằng lời, ví dụ: vốn hoá trên 10 tỷ, RSI dưới 30",
+      "submit": "Lọc",
+      "working": "Đang lọc…",
+      "login": "Đăng nhập để dùng",
+      "unmatched": "Không lọc chính xác được: {{items}}"
     }
   },
   "heatmap": {

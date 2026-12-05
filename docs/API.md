@@ -502,6 +502,7 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | Method & path | Success | Errors |
 |---|---|---|
 | `GET /screener` | **200** `{ rows: ScreenerRow[]; updatedAt: string }` — one row per TRADING USDT pair; works even when every non-Binance source is down (their fields are `null`); cached in memory 30 s | `MARKET_DATA_UNAVAILABLE` |
+| `POST /screener/parse` (Phase 7f, **user**) — body `{ text: string (3–300 after cleaning, one line), locale: 'vi'\|'en' }` | **200** `ScreenerQuery` = `{ filters: ScreenerFilters, sort: string, dir: 'asc'\|'desc', unmatched: string[], cached: boolean }` — the description converted into exactly the URL values of `/screener` (never `cat`; `sort`/`dir` default `marketCap`/`desc`); `unmatched` lists, in the user's words, the conditions the values cannot express exactly (≤ 5 × 80 characters); a text seen before (same SHA-256 of the trimmed, lower-cased, whitespace-collapsed text) is answered from the cache with `cached: true`, without an AI call and without counting for the rate limit | `VALIDATION_ERROR`, `ASSISTANT_OFF` (AI off or `llm:screener-nl` budget 0), `RATE_LIMITED` (bucket `screener-parse`: 20 AI requests per user and hour, `Retry-After`), `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
 
 ### 3.13 Symbols — `/api/v1/symbols/:symbol` (public, Phase 7c)
 

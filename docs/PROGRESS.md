@@ -459,7 +459,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Tools (§3) + screener vocabulary port + `search_news` RAG
 - [x] Assistant service: loop, limits, prompt, post-processing, storage, `POST /assistant/messages`, conversations API, `/assistant/status`
 - [x] Alert drafts + confirm/dismiss (§5)
-- [ ] `POST /screener/parse` + cache + `/screener` text field (§6)
+- [x] `POST /screener/parse` + cache + `/screener` text field (§6)
 - [ ] Frontend dock, `/assistant`, answer parser, cards, header/chart/menu entries → **screenshots + stop for owner approval**
 - [ ] Privacy/FAQ text, test endpoints, mock rules
 - [ ] Playwright AC-ASST-01…07; full regression; TRACEABILITY; CONTEXT test ids

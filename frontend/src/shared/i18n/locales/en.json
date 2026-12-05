@@ -956,6 +956,14 @@
       "volMcap": "Volume / Mkt cap",
       "openInterest": "Open interest",
       "liquidations": "Liquidations 24h"
+    },
+    "nl": {
+      "label": "Describe the filter in words",
+      "placeholder": "Describe the filter in words, e.g. market cap above 10 billion, RSI below 30",
+      "submit": "Filter",
+      "working": "Filtering…",
+      "login": "Log in to use this",
+      "unmatched": "Not matched exactly: {{items}}"
     }
   },
   "heatmap": {
