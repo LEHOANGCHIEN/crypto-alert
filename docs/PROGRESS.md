@@ -455,7 +455,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 **Owner actions needed:** decision §15 (before the merge: `pg_dump` backup of the Railway Postgres; merge smoke with the coordinator)
 
 - [x] Doc edits §11 + this decision (`docs: open phase 7f assistant`)
-- [ ] Migration `phase7f_assistant` + `assistant` module skeleton, budgets/keys, queue priority, `chat` in the provider interface (gemini, mock, off) + Gemini function-calling request/response mapping with unit tests
+- [x] Migration `phase7f_assistant` + `assistant` module skeleton, budgets/keys, queue priority, `chat` in the provider interface (gemini, mock, off) + Gemini function-calling request/response mapping with unit tests
 - [ ] Tools (§3) + screener vocabulary port + `search_news` RAG
 - [ ] Assistant service: loop, limits, prompt, post-processing, storage, `POST /assistant/messages`, conversations API, `/assistant/status`
 - [ ] Alert drafts + confirm/dismiss (§5)

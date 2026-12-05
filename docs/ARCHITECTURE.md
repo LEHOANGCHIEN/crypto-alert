@@ -373,6 +373,8 @@ Layering (BE): controller (HTTP + DTO validation) → service (business rules, t
 | `AI_BUDGET_EMBED` | `500` | Article texts embedded per UTC day |
 | `AI_BUDGET_SEARCH` | `200` | Search texts embedded per UTC day |
 | `AI_BUDGET_NEWS_TRANSLATE` | `60` | Generation requests per UTC day for article translations on demand (`POST /news/:id/translate`, one request per chunk of ≤ 6,000 characters; 0 = no translate button) — v0.7.5.3 |
+| `AI_BUDGET_ASSISTANT` | `120` | Assistant model rounds per UTC day (`llm:assistant`; one message uses 1–4 rounds, each reserved before it is sent; 0 = assistant off, `ASSISTANT_OFF`) — 7f |
+| `AI_BUDGET_SCREENER_NL` | `40` | Screener text-filter requests per UTC day (`llm:screener-nl`, cache misses of `POST /screener/parse` only; 0 = field off) — 7f |
 | `AI_MIN_INTERVAL_MS` | `4500` | Minimum time between two generation requests (process-wide); tests/CI: `0` |
 | `AI_EMBED_MIN_INTERVAL_MS` | `1000` | Minimum time between two embedding requests; tests/CI: `0` |
 | `NEWS_PROVIDER` | `rss` | `rss` \| `mock`; `mock` in tests/CI; refused when `NODE_ENV=production` |

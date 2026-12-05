@@ -72,31 +72,32 @@ enum NotificationType {
 }
 
 model User {
-  id              Int             @id @default(autoincrement())
-  email           String          @unique @db.VarChar(254)
-  passwordHash    String?         @map("password_hash")
-  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
-  username        String          @unique @db.VarChar(20)
-  displayName     String          @map("display_name") @db.VarChar(50)
-  bio             String?         @db.VarChar(160)
-  role            UserRole        @default(user)
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  settings        UserSettings?
-  refreshTokens   RefreshToken[]
-  watchlistItems  WatchlistItem[]
-  alerts          Alert[]
-  notifications   Notification[]
-  identities      UserIdentity[]
-  emailTokens     EmailToken[]
-  ideas           Idea[]
-  minds           Mind[]
-  comments        Comment[]
-  likes           Like[]
-  following       Follow[]        @relation("Following")
-  followers       Follow[]        @relation("Followers")
-  votes           CommunityVote[]
-  reports         Report[]
+  id                     Int                     @id @default(autoincrement())
+  email                  String                  @unique @db.VarChar(254)
+  passwordHash           String?                 @map("password_hash")
+  emailVerifiedAt        DateTime?               @map("email_verified_at") @db.Timestamptz(3)
+  username               String                  @unique @db.VarChar(20)
+  displayName            String                  @map("display_name") @db.VarChar(50)
+  bio                    String?                 @db.VarChar(160)
+  role                   UserRole                @default(user)
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settings               UserSettings?
+  refreshTokens          RefreshToken[]
+  watchlistItems         WatchlistItem[]
+  alerts                 Alert[]
+  notifications          Notification[]
+  identities             UserIdentity[]
+  emailTokens            EmailToken[]
+  ideas                  Idea[]
+  minds                  Mind[]
+  comments               Comment[]
+  likes                  Like[]
+  following              Follow[]                @relation("Following")
+  followers              Follow[]                @relation("Followers")
+  votes                  CommunityVote[]
+  reports                Report[]
+  assistantConversations AssistantConversation[]
 
   @@map("users")
 }
@@ -708,4 +709,62 @@ model Report {
   @@unique([reporterId, mindId])
   @@unique([reporterId, commentId])
   @@map("reports")
+}
+
+// ─── Phase 7f — AI assistant (reviews/phase-7f-assistant.decision.md §1) ───
+
+enum AssistantRole {
+  USER
+  ASSISTANT
+}
+
+/// At most 50 per user: creating the 51st deletes the least recently updated one in the same transaction.
+model AssistantConversation {
+  id        Int                @id @default(autoincrement())
+  userId    Int                @map("user_id")
+  /// The first user message, one line, cut at a word.
+  title     String             @db.VarChar(80)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  AssistantMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("assistant_conversations")
+}
+
+/// A user message and its answer are inserted together, only after the answer succeeded.
+model AssistantMessage {
+  id             Int                   @id @default(autoincrement())
+  conversationId Int                   @map("conversation_id")
+  role           AssistantRole
+  text           String
+  /// `{ name, args, ok, code? }[]`, args as validated
+  toolCalls      Json                  @default("[]") @map("tool_calls")
+  /// `{ n, newsId }[]`
+  citations      Json                  @default("[]")
+  /// AlertDraftAction | ScreenAction (API.md §2)
+  action         Json?
+  /// Oldest data time of the tool results of this answer
+  dataAt         DateTime?             @map("data_at") @db.Timestamptz(3)
+  model          String?               @db.VarChar(60)
+  requests       Int                   @default(0) @db.SmallInt
+  tokensIn       Int?                  @map("tokens_in")
+  tokensOut      Int?                  @map("tokens_out")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, id])
+  @@map("assistant_messages")
+}
+
+/// One row per distinct description (SHA-256 of the trimmed, lower-cased, whitespace-collapsed text; the text is never stored).
+model ScreenerNlCache {
+  queryHash  String   @id @map("query_hash") @db.Char(64)
+  result     Json
+  model      String   @db.VarChar(60)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  @@map("screener_nl_cache")
 }

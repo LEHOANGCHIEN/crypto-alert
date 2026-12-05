@@ -41,7 +41,7 @@ test('AC-AI-01 every AI output is produced once', async ({ page, request }) => {
   // 48 articles, at most 5 per request: 20 + 20 + 8 per run = 4 + 4 + 2 requests; every text is embedded once.
   await prepareNews(request);
   const n = FIXTURES.length;
-  const produced = { 'news-enrich': Math.ceil(n / 5), 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: n };
+  const produced = { 'news-enrich': Math.ceil(n / 5), 'coin-translate': 0, moderate: 0, 'news-translate': 0, assistant: 0, 'screener-nl': 0, embed: n };
   expect((await aiCalls(request)).counts).toEqual(produced);
   const before = (await api<List>(request, '/news?limit=50')).items;
   expect(before.filter((i) => i.titleVi !== null)).toHaveLength(n);
@@ -86,7 +86,7 @@ test('AC-AI-03 degradation without AI', async ({ page, request }) => {
   // AI off: the jobs do nothing and the pages show the publishers' words without any AI label.
   await setAiEnabled(request, false);
   await prepareNews(request);
-  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 0 });
+  expect((await aiCalls(request)).counts).toEqual({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, assistant: 0, 'screener-nl': 0, embed: 0 });
   expect(await llmStatus(request)).toBe('unconfigured');
   const plain = await newsItems(request);
   expect(plain).toHaveLength(FIXTURES.length);

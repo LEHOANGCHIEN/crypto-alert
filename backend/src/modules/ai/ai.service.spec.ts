@@ -43,7 +43,7 @@ describe('AiService', () => {
     await expect(ai.embed(['one', 'two', 'three'], 'document')).resolves.toHaveLength(3);
     await ai.embed(['query'], 'query');
     expect(Object.fromEntries(counters.rows)).toEqual({ 'llm:coin-translate': 1, 'llm:embed': 3, 'llm:search': 1 });
-    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 1120, lastErrorCode: null });
+    expect(await ai.status()).toMatchObject({ provider: 'mock', status: 'ok', callsToday: 5, dailyBudget: 1280, lastErrorCode: null });
     expect((await ai.status()).lastSuccessAt).not.toBeNull();
   });
 
@@ -57,7 +57,7 @@ describe('AiService', () => {
     expect((await ai.status()).status).toBe('ok');
     await ai.generate(REQ, SHAPE);
     await expect(ai.generate(REQ, SHAPE)).rejects.toMatchObject({ code: 'BUDGET_EXHAUSTED' });
-    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, 'news-translate': 0, embed: 3 });
+    expect(mock.calls().counts).toEqual({ 'news-enrich': 0, 'coin-translate': 1, moderate: 0, 'news-translate': 0, assistant: 0, 'screener-nl': 0, embed: 3 });
     expect((await ai.status()).status).toBe('budget_exhausted');
   });
 
@@ -111,7 +111,7 @@ describe('AiService', () => {
   });
 
   it('an answer of the wrong shape is INVALID_RESPONSE; the status recovers with the next good call', async () => {
-    const provider: LlmProvider = { name: 'mock', isEnabled: () => true, generateJson: jest.fn().mockResolvedValueOnce({ text: 5 }).mockResolvedValue({ text: 'ok' }), embed: jest.fn() };
+    const provider: LlmProvider = { name: 'mock', isEnabled: () => true, generateJson: jest.fn().mockResolvedValueOnce({ text: 5 }).mockResolvedValue({ text: 'ok' }), embed: jest.fn(), chat: jest.fn() };
     const { ai } = setup(provider);
     await expect(ai.generate(REQ, SHAPE)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
     expect(await ai.status()).toMatchObject({ status: 'unavailable', lastErrorCode: 'INVALID_RESPONSE' });
@@ -125,13 +125,13 @@ describe('AiService', () => {
     ['not a number', [new Array(768).fill(0.1), [...new Array(767).fill(0.1), Number.NaN]]],
     ['all zero', [new Array(768).fill(0.1), new Array(768).fill(0)]],
   ])('embeddings with %s are refused', async (_name, vectors) => {
-    const provider: LlmProvider = { name: 'mock', isEnabled: () => true, generateJson: jest.fn(), embed: async () => vectors };
+    const provider: LlmProvider = { name: 'mock', isEnabled: () => true, generateJson: jest.fn(), embed: async () => vectors, chat: jest.fn() };
     await expect(setup(provider).ai.embed(['a', 'b'], 'document')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
   it('thrown timeouts and network errors become short codes', async () => {
     const embed = jest.fn().mockRejectedValueOnce(Object.assign(new Error('t'), { name: 'TimeoutError' })).mockRejectedValueOnce(new TypeError('fetch failed'));
-    const { ai } = setup({ name: 'mock', isEnabled: () => true, generateJson: jest.fn(), embed });
+    const { ai } = setup({ name: 'mock', isEnabled: () => true, generateJson: jest.fn(), embed, chat: jest.fn() });
     await expect(ai.embed(['a'], 'query')).rejects.toMatchObject({ code: 'TIMEOUT' });
     await expect(ai.embed(['a'], 'query')).rejects.toMatchObject({ code: 'NETWORK' });
   });

@@ -20,14 +20,26 @@ A result is written only if the row still has the hash that was sent (an article
 
 ## 2. Provider
 ```ts
-export type AiTask = 'news-enrich' | 'coin-translate' | 'moderate' | 'news-translate';
+export type AiTask = 'news-enrich' | 'coin-translate' | 'moderate' | 'news-translate' | 'assistant' | 'screener-nl';
 export interface LlmProvider {
   readonly name: 'gemini' | 'mock' | 'off';
   isEnabled(): boolean;
-  generateJson<T>(req: { task: AiTask; system: string; input: string; schema: JsonSchema; maxOutputTokens: number }): Promise<T>;
+  generateJson<T>(req: { task: Exclude<AiTask, 'assistant'>; system: string; input: string; schema: JsonSchema; maxOutputTokens: number }): Promise<T>;
   embed(texts: string[], kind: 'document' | 'query'): Promise<number[][]>;
+  // Phase 7f: one round of function calling; `parts` are the model's parts exactly as received.
+  chat(req: { task: 'assistant'; system: string; contents: ChatContent[]; tools: ToolDeclaration[]; maxOutputTokens: number; deadline: number }): Promise<{ parts: ChatPart[]; finishReason: string; usage: { promptTokens: number | null; outputTokens: number | null } }>;
 }
 ```
+`JsonSchema` objects may list `required` (default: every property); the `screener-nl` schema uses it for optional keys.
+
+**Function calling (`chat`, Phase 7f, reviews/phase-7f-assistant.decision.md §3).** Gemini `generateContent` with `systemInstruction`, `contents`, `tools: [{ functionDeclarations }]`, `toolConfig.functionCallingConfig.mode = 'AUTO'`, `generationConfig { temperature: 0.2, maxOutputTokens: 2048 }`; timeout `min(60 s, deadline − now)`. A `ChatPart` is kept **verbatim**: the provider returns `candidate.content.parts` as parsed (every key, including `thoughtSignature`, `thought` parts and `id`), and the next round sends `{ role: 'model', parts }` back unchanged, followed by `{ role: 'user', parts: [{ functionResponse: { name, id?, response } }] }` (one part per call of that turn, in order; `id` copied from the call). Round 2 request, shape:
+```json
+{ "contents": [
+    { "role": "user",  "parts": [{ "text": "Giá BTC hiện tại thế nào?" }] },
+    { "role": "model", "parts": [{ "functionCall": { "name": "get_market_snapshot", "args": { "symbols": ["BTC"] } }, "thoughtSignature": "CiQB…" }] },
+    { "role": "user",  "parts": [{ "functionResponse": { "name": "get_market_snapshot", "response": { "at": "…", "items": [ … ] } } }] } ] }
+```
+`finishReason` `MAX_TOKENS` → `CUT_OFF`; any other reason than `STOP` (blocked, `MALFORMED_FUNCTION_CALL`) or no parts → `INVALID_RESPONSE`. Token counts are logged (`promptTokens`, `outputTokens`, `thoughtsTokens`), never text.
 | Provider | Behaviour |
 |---|---|
 | `gemini` | REST with Node `fetch`, no SDK. `generateContent` with `responseMimeType: application/json` + `responseSchema`, `temperature` 0.2; `batchEmbedContents` with `outputDimensionality` 768 and `taskType` `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`. Key in the header `x-goog-api-key`. Timeout 60 s for `generateContent` (five long cards are about 6,000 output tokens), 20 s for embeddings |
@@ -45,10 +57,13 @@ Models: `GEMINI_MODEL` = `gemini-3.5-flash-lite` (fallback with the same free qu
 | `llm:embed` | article **texts** embedded | `AI_BUDGET_EMBED` (500) |
 | `llm:search` | search **texts** embedded | `AI_BUDGET_SEARCH` (200) |
 | `llm:news-translate` | requests (one per chunk of an article) | `AI_BUDGET_NEWS_TRANSLATE` (60, v0.7.5.3) |
+| `llm:assistant` | requests (model rounds; a message uses 1–4, each reserved before it is sent) | `AI_BUDGET_ASSISTANT` (120, Phase 7f) |
+| `llm:screener-nl` | requests (cache misses of `POST /screener/parse`) | `AI_BUDGET_SCREENER_NL` (40, Phase 7f) |
 
 - **A budget of 0 switches its task off** (Phase 7e, every key): the job has no work, nothing is called or counted, and the key never makes the status `budget_exhausted`. Stored results stay in use. `POST /test/ai/budget` can set another value in tests.
 - `AiService` does, in this order: enabled? → reserve the budget (atomic) → wait in the queue → call → validate → record the status. A reserved call that fails stays counted.
 - Throttle: two process-wide queues without parallel calls, one generation request per `AI_MIN_INTERVAL_MS` (4500 ms) and one embedding request per `AI_EMBED_MIN_INTERVAL_MS` (1000 ms).
+- **Priority (Phase 7f):** the generation queue has two lanes. A waiting `assistant` or `screener-nl` request (an explicit action of a logged-in user) always starts before waiting job requests; a request that already started is never interrupted and there are never two at once. Jobs cannot starve the assistant: it waits for at most the one job request in flight (≤ 60 s) plus one interval. The assistant cannot starve the jobs: its lane is capped by its budgets (120 + 40 requests a day ≈ 12 minutes of queue time at 4.5 s) and per-user limits; job requests only wait, nothing is dropped. An assistant round whose deadline passed while it waited is not sent (`TIMEOUT`).
 - Budget used up → the task is skipped until the next UTC day.
 - **Outages** (`HTTP_429`, `HTTP_401`, `HTTP_403`, `HTTP_404`, `HTTP_408`, `HTTP_5xx`, `TIMEOUT`, `NETWORK`) stop the current run; the next scheduled run tries again. They do **not** use up an attempt, otherwise a short outage would mark good articles `FAILED` for good.
 - **A cut-off batch** (v0.7.5.4, news-ai-fixes §2): an answer with Gemini's `finishReason` `MAX_TOKENS` (`CUT_OFF`) or whose text is not JSON (`INVALID_JSON`) for a request of 2 or more articles is treated like an outage of that batch: the run ends, no article loses an attempt, and from the next run these articles are sent in batches of half that size (5 → 2 → 1; in memory, cleared by a restart). For a single article it is that article's failed attempt.

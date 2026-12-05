@@ -3,7 +3,7 @@ import { AppError } from '../../common/app-error';
 import { AiService } from '../ai/ai.service';
 import { LLM_PROVIDER, type LlmProvider } from '../ai/llm-provider.interface';
 import { MockLlmProvider } from '../ai/mock-llm.provider';
-import { AiBudgetDto, AiEnabledDto, AiFailNextDto } from './dto/ai-control.dto';
+import { AiBudgetDto, AiEnabledDto, AiFailNextDto, AiHoldDto } from './dto/ai-control.dto';
 
 /** The mock LLM of API.md §3.8 (Phase 7d). */
 @Controller('test/ai')
@@ -32,6 +32,12 @@ export class AiControlController {
   @Post('fail-next')
   failNext(@Body() body: AiFailNextDto) {
     this.mock().failNext(body.task, body.count, body.mode ?? 'invalid-json');
+    return { ok: true };
+  }
+
+  @Post('hold')
+  hold(@Body() body: AiHoldDto) {
+    this.mock().setHold(body.hold);
     return { ok: true };
   }
 

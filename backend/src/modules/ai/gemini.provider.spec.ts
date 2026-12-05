@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { GEMINI_EMBED_TIMEOUT_MS, GEMINI_GENERATE_TIMEOUT_MS, GeminiProvider } from './gemini.provider';
-import type { GenerateRequest } from './llm-provider.interface';
+import { GEMINI_CHAT_TIMEOUT_MS, GEMINI_EMBED_TIMEOUT_MS, GEMINI_GENERATE_TIMEOUT_MS, GeminiProvider, toGeminiSchema } from './gemini.provider';
+import type { ChatContent, ChatRequest, GenerateRequest, ToolDeclaration } from './llm-provider.interface';
 
 const REQ: GenerateRequest = {
   task: 'news-enrich',
@@ -117,6 +117,79 @@ describe('GeminiProvider', () => {
     expect(calls[0].url).toBe('https://generativelanguage.googleapis.com/v1beta/models/embed-model:batchEmbedContents');
     expect(JSON.parse(calls[0].init.body as string)).toEqual({
       requests: ['one', 'two'].map((text) => ({ model: 'models/embed-model', content: { parts: [{ text }] }, taskType, outputDimensionality: 768 })),
+    });
+  });
+  describe('chat (function calling, reviews/phase-7f-assistant.decision.md §3)', () => {
+    const TOOLS: ToolDeclaration[] = [
+      { name: 'get_market_snapshot', description: 'Prices', parameters: { type: 'OBJECT', properties: { symbols: { type: 'ARRAY', items: { type: 'STRING' }, minItems: 1, maxItems: 5 } }, required: ['symbols'] } },
+      { name: 'get_market_overview', description: 'Overview' },
+    ];
+    const USER: ChatContent = { role: 'user', parts: [{ text: 'Giá BTC hiện tại thế nào?' }] };
+    const chatReq = (contents: ChatContent[]): ChatRequest => ({ task: 'assistant', system: 'SYSTEM', contents, tools: TOOLS, maxOutputTokens: 2048, deadline: Date.now() + 120_000 });
+    /** What Gemini 3 returns for a function call: the signature sits next to `functionCall`, plus a key we do not know. */
+    const MODEL_PARTS = [{ functionCall: { name: 'get_market_snapshot', args: { symbols: ['BTC'] }, id: 'call-1' }, thoughtSignature: 'CiQBVKhc+/sig==', futureKey: { x: 1 } }];
+
+    it('round 1 posts tools, AUTO mode, temperature 0.2 and 2048 output tokens; the model parts come back verbatim', async () => {
+      const { calls, provider } = setup(200, { candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: MODEL_PARTS } }], usageMetadata: { promptTokenCount: 1830, candidatesTokenCount: 14, thoughtsTokenCount: 6 } });
+      const answer = await provider.chat(chatReq([USER]));
+      expect(answer).toEqual({ parts: MODEL_PARTS, finishReason: 'STOP', usage: { promptTokens: 1830, outputTokens: 20 } });
+      expect(calls[0].url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gen-model:generateContent');
+      expect(calls[0].init.headers).toEqual({ 'x-goog-api-key': 'test-key', 'content-type': 'application/json' });
+      expect(JSON.parse(calls[0].init.body as string)).toEqual({
+        systemInstruction: { parts: [{ text: 'SYSTEM' }] },
+        contents: [USER],
+        tools: [{ functionDeclarations: TOOLS }],
+        toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+        generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+      });
+      expect(JSON.parse(calls[0].init.body as string).tools[0].functionDeclarations[1]).not.toHaveProperty('parameters');
+    });
+
+    it('round 2 sends the model turn unchanged (thoughtSignature, id, unknown keys) and the function responses with the same id', async () => {
+      const first = setup(200, { candidates: [{ finishReason: 'STOP', content: { role: 'model', parts: MODEL_PARTS } }] });
+      const { parts } = await first.provider.chat(chatReq([USER]));
+      const round2: ChatContent[] = [
+        USER,
+        { role: 'model', parts },
+        { role: 'user', parts: [{ functionResponse: { name: 'get_market_snapshot', id: 'call-1', response: { at: '2026-12-05T00:00:00.000Z', items: [] } } }] },
+      ];
+      const second = setup(200, answer('Giá BTC là **61.234,5** USDT.'));
+      await expect(second.provider.chat(chatReq(round2))).resolves.toMatchObject({ parts: [{ text: 'Giá BTC là **61.234,5** USDT.' }] });
+      const sent = JSON.parse(second.calls[0].init.body as string) as { contents: ChatContent[] };
+      expect(sent.contents[1]).toEqual({ role: 'model', parts: MODEL_PARTS });
+      expect(JSON.stringify(sent.contents[1])).toContain('"thoughtSignature":"CiQBVKhc+/sig=="');
+      expect(sent.contents[2]).toEqual(round2[2]);
+    });
+
+    it.each([
+      ['cut off', { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'a' }] } }] }, 'CUT_OFF'],
+      ['malformed call', { candidates: [{ finishReason: 'MALFORMED_FUNCTION_CALL', content: { parts: [] } }] }, 'INVALID_RESPONSE'],
+      ['blocked', { promptFeedback: { blockReason: 'SAFETY' } }, 'INVALID_RESPONSE'],
+      ['no parts', { candidates: [{ finishReason: 'STOP', content: { parts: [] } }] }, 'INVALID_RESPONSE'],
+    ])('%s → %s', async (_name, body, code) => {
+      await expect(setup(200, body).provider.chat(chatReq([USER]))).rejects.toMatchObject({ code });
+    });
+
+    it('never waits past the deadline: a passed deadline is TIMEOUT without a request; the timeout is at most 60 s', async () => {
+      const { calls, provider } = setup(200, answer('x'));
+      await expect(provider.chat({ ...chatReq([USER]), deadline: Date.now() - 1 })).rejects.toMatchObject({ code: 'TIMEOUT' });
+      expect(calls).toHaveLength(0);
+      expect(GEMINI_CHAT_TIMEOUT_MS).toBe(60_000);
+    });
+
+    it('logs token counts only', async () => {
+      const { provider } = setup(200, answer('SECRET ANSWER'));
+      await provider.chat(chatReq([USER]));
+      expect(logged.join('\n')).not.toMatch(/SECRET|Giá BTC|SYSTEM|test-key/);
+    });
+  });
+
+  it('an object schema with `required` keeps the other properties optional (screener-nl)', () => {
+    expect(toGeminiSchema({ type: 'object', properties: { cap: { type: 'string', enum: ['gt10b'] }, rsi: { type: 'string' } }, required: [] })).toEqual({
+      type: 'OBJECT',
+      properties: { cap: { type: 'STRING', format: 'enum', enum: ['gt10b'] }, rsi: { type: 'STRING' } },
+      required: [],
+      propertyOrdering: ['cap', 'rsi'],
     });
   });
 });

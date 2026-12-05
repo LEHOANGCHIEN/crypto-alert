@@ -40,4 +40,47 @@ describe('MinIntervalQueue', () => {
     await expect(bad).rejects.toThrow('boom');
     await expect(good).resolves.toBe('ok');
   });
+  it('waiting high tasks start before waiting normal tasks; the running one is never interrupted (7f §7)', async () => {
+    const c = fakeClock();
+    const q = new MinIntervalQueue(4500, c.now, c.sleep);
+    const order: string[] = [];
+    let running = 0;
+    const task = (name: string) => async () => {
+      order.push(`${name}@${c.now()}`);
+      expect(++running).toBe(1);
+      await Promise.resolve();
+      c.advance(1000);
+      running -= 1;
+    };
+    const a = q.run(task('A'));
+    await Promise.resolve(); // A starts (alone in the queue)
+    const b = q.run(task('B'));
+    const h = q.run(task('H'), 'high');
+    const b2 = q.run(task('B2'));
+    const h2 = q.run(task('H2'), 'high');
+    await Promise.all([a, b, h, b2, h2]);
+    expect(order).toEqual(['A@0', 'H@4500', 'H2@9000', 'B@13500', 'B2@18000']);
+  });
+
+  it('tasks queued together: high first, then normal in arrival order', async () => {
+    const q = new MinIntervalQueue(0);
+    const order: string[] = [];
+    await Promise.all([q.run(async () => void order.push('N1')), q.run(async () => void order.push('H'), 'high'), q.run(async () => void order.push('N2'))]);
+    expect(order).toEqual(['H', 'N1', 'N2']);
+  });
+
+  it('a high task that arrives while a normal one runs is the next to start', async () => {
+    const c = fakeClock();
+    const q = new MinIntervalQueue(0, c.now, c.sleep);
+    const order: string[] = [];
+    let release!: () => void;
+    const first = q.run(() => new Promise<void>((r) => (release = () => (order.push('A'), r()))));
+    const later = q.run(async () => void order.push('B'));
+    await Promise.resolve();
+    await Promise.resolve();
+    const urgent = q.run(async () => void order.push('H'), 'high');
+    release();
+    await Promise.all([first, later, urgent]);
+    expect(order).toEqual(['A', 'H', 'B']);
+  });
 });

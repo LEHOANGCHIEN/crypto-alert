@@ -318,6 +318,15 @@ Seed: no news rows.
 
 Every foreign key is `ON DELETE CASCADE`. `like_count` and `comment_count` change in the same transaction as the row they count; `comment_count` counts `PUBLISHED` comments only.
 
+### Assistant tables (Phase 7f — reviews/phase-7f-assistant.decision.md §1)
+| Table | Columns | Constraints |
+|---|---|---|
+| assistant_conversations | id serial, user_id, title varchar(80) (the first user message, one line, cut at a word), created_at, updated_at | FK users ON DELETE CASCADE; index (user_id, updated_at DESC). At most **50** per user: creating the 51st deletes the least recently updated ones in the same transaction |
+| assistant_messages | id serial, conversation_id, role `assistant_role` (`USER`, `ASSISTANT`), text text (user ≤ 1000 chars; assistant ≤ 6000, stored after post-processing), tool_calls jsonb default `'[]'` (`{ name, args, ok, code? }[]`, args as validated), citations jsonb default `'[]'` (`{ n, newsId }[]`), action jsonb NULL (`AlertDraftAction` / `ScreenAction`, API.md §2), data_at timestamptz(3) NULL (oldest data time of the answer's tool results), model varchar(60) NULL, requests smallint default 0, tokens_in int NULL, tokens_out int NULL, created_at | FK assistant_conversations ON DELETE CASCADE; index (conversation_id, id). A user message and its answer are inserted together in one transaction, only after the answer succeeded; a failed message stores nothing |
+| screener_nl_cache | query_hash char(64) PK (SHA-256 of the trimmed, lower-cased, whitespace-collapsed description; the text is never stored), result jsonb (validated `ScreenerQuery` without `cached`), model varchar(60), created_at, last_used_at | Rows unused for 30 days are deleted by the daily job `news-retention` (with `ai_query_cache`) |
+
+The daily limit of 30 messages per user counts the stored `USER` rows of the user's conversations since UTC midnight.
+
 ## 3. Prisma schema (authoritative)
 
 ```prisma
@@ -395,31 +404,32 @@ enum NotificationType {
 }
 
 model User {
-  id              Int             @id @default(autoincrement())
-  email           String          @unique @db.VarChar(254)
-  passwordHash    String?         @map("password_hash")
-  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
-  username        String          @unique @db.VarChar(20)
-  displayName     String          @map("display_name") @db.VarChar(50)
-  bio             String?         @db.VarChar(160)
-  role            UserRole        @default(user)
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  settings        UserSettings?
-  refreshTokens   RefreshToken[]
-  watchlistItems  WatchlistItem[]
-  alerts          Alert[]
-  notifications   Notification[]
-  identities      UserIdentity[]
-  emailTokens     EmailToken[]
-  ideas           Idea[]
-  minds           Mind[]
-  comments        Comment[]
-  likes           Like[]
-  following       Follow[]        @relation("Following")
-  followers       Follow[]        @relation("Followers")
-  votes           CommunityVote[]
-  reports         Report[]
+  id                     Int                     @id @default(autoincrement())
+  email                  String                  @unique @db.VarChar(254)
+  passwordHash           String?                 @map("password_hash")
+  emailVerifiedAt        DateTime?               @map("email_verified_at") @db.Timestamptz(3)
+  username               String                  @unique @db.VarChar(20)
+  displayName            String                  @map("display_name") @db.VarChar(50)
+  bio                    String?                 @db.VarChar(160)
+  role                   UserRole                @default(user)
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settings               UserSettings?
+  refreshTokens          RefreshToken[]
+  watchlistItems         WatchlistItem[]
+  alerts                 Alert[]
+  notifications          Notification[]
+  identities             UserIdentity[]
+  emailTokens            EmailToken[]
+  ideas                  Idea[]
+  minds                  Mind[]
+  comments               Comment[]
+  likes                  Like[]
+  following              Follow[]                @relation("Following")
+  followers              Follow[]                @relation("Followers")
+  votes                  CommunityVote[]
+  reports                Report[]
+  assistantConversations AssistantConversation[]
 
   @@map("users")
 }
@@ -1033,6 +1043,64 @@ model Report {
   @@unique([reporterId, commentId])
   @@map("reports")
 }
+
+// ─── Phase 7f — AI assistant (reviews/phase-7f-assistant.decision.md §1) ───
+
+enum AssistantRole {
+  USER
+  ASSISTANT
+}
+
+/// At most 50 per user: creating the 51st deletes the least recently updated one in the same transaction.
+model AssistantConversation {
+  id        Int                @id @default(autoincrement())
+  userId    Int                @map("user_id")
+  /// The first user message, one line, cut at a word.
+  title     String             @db.VarChar(80)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  AssistantMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("assistant_conversations")
+}
+
+/// A user message and its answer are inserted together, only after the answer succeeded.
+model AssistantMessage {
+  id             Int                   @id @default(autoincrement())
+  conversationId Int                   @map("conversation_id")
+  role           AssistantRole
+  text           String
+  /// `{ name, args, ok, code? }[]`, args as validated
+  toolCalls      Json                  @default("[]") @map("tool_calls")
+  /// `{ n, newsId }[]`
+  citations      Json                  @default("[]")
+  /// AlertDraftAction | ScreenAction (API.md §2)
+  action         Json?
+  /// Oldest data time of the tool results of this answer
+  dataAt         DateTime?             @map("data_at") @db.Timestamptz(3)
+  model          String?               @db.VarChar(60)
+  requests       Int                   @default(0) @db.SmallInt
+  tokensIn       Int?                  @map("tokens_in")
+  tokensOut      Int?                  @map("tokens_out")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, id])
+  @@map("assistant_messages")
+}
+
+/// One row per distinct description (SHA-256 of the trimmed, lower-cased, whitespace-collapsed text; the text is never stored).
+model ScreenerNlCache {
+  queryHash  String   @id @map("query_hash") @db.Char(64)
+  result     Json
+  model      String   @db.VarChar(60)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  @@map("screener_nl_cache")
+}
 ```
 
 ### 3.1 Raw SQL appended to the `init` migration
@@ -1113,6 +1181,9 @@ WHERE "ai_status" = 'FAILED' AND "published_at" > now() - interval '14 days';
 
 `app_markers` (Prisma-generated): the table `app_markers` (key, done_at). Startup task `NewsMaintenanceService` runs `resanitizeArticles` once per database (marker `maintenance:resanitize-2026-12-05`), which also moves `content_vi_hash` of a valid translation, as `npm run news:resanitize` does.
 
+### 3.13 Phase 7f migration
+`phase7f_assistant` (Prisma-generated with `--create-only`, no hand-written SQL): the enum `AssistantRole`, the tables `assistant_conversations`, `assistant_messages` and `screener_nl_cache`, the indexes `assistant_conversations_user_id_updated_at_idx` (user_id, updated_at DESC) and `assistant_messages_conversation_id_id_idx`, both foreign keys `ON DELETE CASCADE`. Nothing is backfilled; the seed is unchanged (no demo conversations). `POST /test/reset` truncates the three tables.
+
 ## 4. Relations
 
 ```mermaid
@@ -1141,9 +1212,11 @@ erDiagram
   users ||--o{ follows : "follower / followee"
   users ||--o{ community_votes : ""
   users ||--o{ reports : "reports ideas, minds, comments"
+  users ||--o{ assistant_conversations : "AI assistant (Phase 7f)"
+  assistant_conversations ||--o{ assistant_messages : ""
 ```
 
-The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) and `ai_query_cache` (Phase 7d) have no relations: they are caches keyed by symbol / day / hash.
+The other Phase 7b market-data tables (`market_snapshots`, `fear_greed_daily`, `liquidation_buckets`, `indicator_snapshots`, `source_call_counters`) `ai_query_cache` (Phase 7d) and `screener_nl_cache` (Phase 7f) have no relations: they are caches keyed by symbol / day / hash.
 
 ## 5. Migration policy
 
