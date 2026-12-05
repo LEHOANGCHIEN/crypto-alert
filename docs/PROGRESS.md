@@ -461,8 +461,8 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Alert drafts + confirm/dismiss (§5)
 - [x] `POST /screener/parse` + cache + `/screener` text field (§6)
 - [x] Frontend dock, `/assistant`, answer parser, cards, header/chart/menu entries → **screenshots + stop for owner approval**
-- [ ] Privacy/FAQ text, test endpoints, mock rules
-- [ ] Playwright AC-ASST-01…07; full regression; TRACEABILITY; CONTEXT test ids
+- [x] Privacy/FAQ text, test endpoints, mock rules
+- [x] Playwright AC-ASST-01…07; full regression; TRACEABILITY; CONTEXT test ids
 - [ ] Eval set + runner + CI mock step; real run once (`--max-requests 160`), report committed, AI.md §8 numbers; log line
 
 **Review settings:** Opus 5.5 + High, fresh read-only session — "Check specifically": decision §14
