@@ -1,0 +1,681 @@
+{
+ "_doc": "Shared screener vocabulary fixture (reviews/phase-7f-assistant.decision.md §3). Expected values come from an independent oracle of the documented buckets (SPEC AC-SCR-02/03). Read by backend screener-query.spec.ts and frontend features/screener/lib/vocabulary.test.ts. Generator: one-off script in the 7f session, values checked by hand on the edges.",
+ "filterValues": {
+  "cap": [
+   "lt100m",
+   "100m-1b",
+   "1b-10b",
+   "gt10b",
+   "lt1b"
+  ],
+  "ch24": [
+   "gt10",
+   "gt5",
+   "gt0",
+   "lt0",
+   "ltm5",
+   "ltm10"
+  ],
+  "ch7d": [
+   "gt10",
+   "gt5",
+   "gt0",
+   "lt0",
+   "ltm5",
+   "ltm10"
+  ],
+  "price": [
+   "lt1",
+   "1-100",
+   "gt100"
+  ],
+  "vol": [
+   "gt1m",
+   "gt10m",
+   "gt100m"
+  ],
+  "rsi": [
+   "lt30",
+   "30-70",
+   "gt70"
+  ],
+  "funding": [
+   "lt0",
+   "gt0",
+   "extreme"
+  ],
+  "near": [
+   "high",
+   "low"
+  ]
+ },
+ "ratingValues": [
+  "STRONG_SELL",
+  "SELL",
+  "NEUTRAL",
+  "BUY",
+  "STRONG_BUY"
+ ],
+ "sortIds": [
+  "absChange24h",
+  "absFunding",
+  "category",
+  "change1y",
+  "change24h",
+  "change30d",
+  "change7d",
+  "circulating",
+  "coin",
+  "fdv",
+  "fromHigh52w",
+  "funding",
+  "high52w",
+  "liquidations",
+  "low52w",
+  "maRating",
+  "marketCap",
+  "maxSupply",
+  "openInterest",
+  "oscRating",
+  "price",
+  "rsi",
+  "sma200",
+  "sma50",
+  "techRating",
+  "volMcap",
+  "volume24h"
+ ],
+ "lowLiquidityUsdt": 100000,
+ "rows": [
+  {
+   "symbol": "BIGUSDT",
+   "baseAsset": "BIG",
+   "name": "BIGUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 60000,
+   "change24hPct": 12,
+   "quoteVolume": 2000000000.0,
+   "marketCapUsd": 1200000000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": 19000000.0,
+   "maxSupply": null,
+   "change7dPct": 6,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": 70000,
+   "low52w": 30000,
+   "rsi14": 72,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "STRONG_BUY",
+   "maRating": "STRONG_BUY",
+   "oscRating": null,
+   "fundingRate": 0.0001,
+   "openInterestUsd": 5000000000.0,
+   "liquidations24hUsd": 100000000.0
+  },
+  {
+   "symbol": "EDGEBUSDT",
+   "baseAsset": "EDGEB",
+   "name": "EDGEBUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 100,
+   "change24hPct": 10,
+   "quoteVolume": 100000000.0,
+   "marketCapUsd": 10000000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": 100000000.0,
+   "maxSupply": null,
+   "change7dPct": -5,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": 105,
+   "low52w": 50,
+   "rsi14": 70,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "BUY",
+   "maRating": "BUY",
+   "oscRating": null,
+   "fundingRate": 0.0005,
+   "openInterestUsd": 100000000.0,
+   "liquidations24hUsd": null
+  },
+  {
+   "symbol": "EDGECUSDT",
+   "baseAsset": "EDGEC",
+   "name": "EDGECUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 1,
+   "change24hPct": 5,
+   "quoteVolume": 1000000.0,
+   "marketCapUsd": 1000000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": 1000000000.0,
+   "maxSupply": null,
+   "change7dPct": -10,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": null,
+   "low52w": 0.96,
+   "rsi14": 30,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "NEUTRAL",
+   "maRating": "NEUTRAL",
+   "oscRating": null,
+   "fundingRate": -0.0005,
+   "openInterestUsd": null,
+   "liquidations24hUsd": null
+  },
+  {
+   "symbol": "SMALLUSDT",
+   "baseAsset": "SMALL",
+   "name": "SMALLUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 0.5,
+   "change24hPct": -5,
+   "quoteVolume": 10000000.0,
+   "marketCapUsd": 100000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": 200000000.0,
+   "maxSupply": null,
+   "change7dPct": null,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": 1,
+   "low52w": 0.4,
+   "rsi14": 29.9,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "SELL",
+   "maRating": "SELL",
+   "oscRating": null,
+   "fundingRate": null,
+   "openInterestUsd": null,
+   "liquidations24hUsd": null
+  },
+  {
+   "symbol": "TINYUSDT",
+   "baseAsset": "TINY",
+   "name": "TINYUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 0.01,
+   "change24hPct": -10.5,
+   "quoteVolume": 50000000.0,
+   "marketCapUsd": 99000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": null,
+   "maxSupply": null,
+   "change7dPct": 11,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": null,
+   "low52w": null,
+   "rsi14": null,
+   "sma50": null,
+   "sma200": null,
+   "techRating": null,
+   "maRating": null,
+   "oscRating": null,
+   "fundingRate": 0,
+   "openInterestUsd": null,
+   "liquidations24hUsd": 500000.0
+  },
+  {
+   "symbol": "ZEROUSDT",
+   "baseAsset": "ZERO",
+   "name": "ZEROUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 150,
+   "change24hPct": 0,
+   "quoteVolume": 150000000.0,
+   "marketCapUsd": null,
+   "fdvUsd": null,
+   "circulatingSupply": null,
+   "maxSupply": null,
+   "change7dPct": 0,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": 300,
+   "low52w": 140,
+   "rsi14": 50,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "STRONG_SELL",
+   "maRating": "STRONG_SELL",
+   "oscRating": null,
+   "fundingRate": 0.0002,
+   "openInterestUsd": 20000000.0,
+   "liquidations24hUsd": null
+  },
+  {
+   "symbol": "LOWLIQUSDT",
+   "baseAsset": "LOWLIQ",
+   "name": "LOWLIQUSDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 2,
+   "change24hPct": 20,
+   "quoteVolume": 99999,
+   "marketCapUsd": 5000000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": null,
+   "maxSupply": null,
+   "change7dPct": 20,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": null,
+   "low52w": null,
+   "rsi14": 20,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "BUY",
+   "maRating": "BUY",
+   "oscRating": null,
+   "fundingRate": null,
+   "openInterestUsd": null,
+   "liquidations24hUsd": null
+  },
+  {
+   "symbol": "HIGH2USDT",
+   "baseAsset": "HIGH2",
+   "name": "HIGH2USDT",
+   "coingeckoId": null,
+   "category": null,
+   "lastPrice": 95,
+   "change24hPct": -0.01,
+   "quoteVolume": 1500000.0,
+   "marketCapUsd": 10500000000.0,
+   "fdvUsd": null,
+   "circulatingSupply": 50000000.0,
+   "maxSupply": null,
+   "change7dPct": 5.5,
+   "change30dPct": null,
+   "change1yPct": null,
+   "high52w": 100,
+   "low52w": null,
+   "rsi14": 70.1,
+   "sma50": null,
+   "sma200": null,
+   "techRating": "NEUTRAL",
+   "maRating": "NEUTRAL",
+   "oscRating": null,
+   "fundingRate": -0.0004,
+   "openInterestUsd": null,
+   "liquidations24hUsd": null
+  }
+ ],
+ "filters": {
+  "cap=lt100m": [
+   "TINYUSDT"
+  ],
+  "cap=100m-1b": [
+   "SMALLUSDT"
+  ],
+  "cap=1b-10b": [
+   "EDGECUSDT",
+   "LOWLIQUSDT"
+  ],
+  "cap=gt10b": [
+   "BIGUSDT",
+   "HIGH2USDT"
+  ],
+  "cap=lt1b": [
+   "SMALLUSDT",
+   "TINYUSDT"
+  ],
+  "ch24=gt10": [
+   "BIGUSDT",
+   "LOWLIQUSDT"
+  ],
+  "ch24=gt5": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "LOWLIQUSDT"
+  ],
+  "ch24=gt0": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "LOWLIQUSDT"
+  ],
+  "ch24=lt0": [
+   "SMALLUSDT",
+   "TINYUSDT",
+   "HIGH2USDT"
+  ],
+  "ch24=ltm5": [
+   "TINYUSDT"
+  ],
+  "ch24=ltm10": [
+   "TINYUSDT"
+  ],
+  "ch7d=gt10": [
+   "TINYUSDT",
+   "LOWLIQUSDT"
+  ],
+  "ch7d=gt5": [
+   "BIGUSDT",
+   "TINYUSDT",
+   "LOWLIQUSDT",
+   "HIGH2USDT"
+  ],
+  "ch7d=gt0": [
+   "BIGUSDT",
+   "TINYUSDT",
+   "LOWLIQUSDT",
+   "HIGH2USDT"
+  ],
+  "ch7d=lt0": [
+   "EDGEBUSDT",
+   "EDGECUSDT"
+  ],
+  "ch7d=ltm5": [
+   "EDGECUSDT"
+  ],
+  "ch7d=ltm10": [],
+  "price=lt1": [
+   "SMALLUSDT",
+   "TINYUSDT"
+  ],
+  "price=1-100": [
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "LOWLIQUSDT",
+   "HIGH2USDT"
+  ],
+  "price=gt100": [
+   "BIGUSDT",
+   "ZEROUSDT"
+  ],
+  "vol=gt1m": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "SMALLUSDT",
+   "TINYUSDT",
+   "ZEROUSDT",
+   "HIGH2USDT"
+  ],
+  "vol=gt10m": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "TINYUSDT",
+   "ZEROUSDT"
+  ],
+  "vol=gt100m": [
+   "BIGUSDT",
+   "ZEROUSDT"
+  ],
+  "rsi=lt30": [
+   "SMALLUSDT",
+   "LOWLIQUSDT"
+  ],
+  "rsi=30-70": [
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "ZEROUSDT"
+  ],
+  "rsi=gt70": [
+   "BIGUSDT",
+   "HIGH2USDT"
+  ],
+  "funding=lt0": [
+   "EDGECUSDT",
+   "HIGH2USDT"
+  ],
+  "funding=gt0": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "ZEROUSDT"
+  ],
+  "funding=extreme": [
+   "EDGEBUSDT",
+   "EDGECUSDT"
+  ],
+  "near=high": [
+   "EDGEBUSDT",
+   "HIGH2USDT"
+  ],
+  "near=low": [
+   "EDGECUSDT"
+  ],
+  "rating=STRONG_SELL": [
+   "ZEROUSDT"
+  ],
+  "rating=SELL": [
+   "SMALLUSDT"
+  ],
+  "rating=NEUTRAL": [
+   "EDGECUSDT",
+   "HIGH2USDT"
+  ],
+  "rating=BUY": [
+   "EDGEBUSDT",
+   "LOWLIQUSDT"
+  ],
+  "rating=STRONG_BUY": [
+   "BIGUSDT"
+  ]
+ },
+ "sorts": {
+  "marketCap:desc": [
+   "BIGUSDT",
+   "HIGH2USDT",
+   "EDGEBUSDT",
+   "LOWLIQUSDT",
+   "EDGECUSDT",
+   "SMALLUSDT",
+   "TINYUSDT",
+   "ZEROUSDT"
+  ],
+  "marketCap:asc": [
+   "TINYUSDT",
+   "SMALLUSDT",
+   "EDGECUSDT",
+   "LOWLIQUSDT",
+   "EDGEBUSDT",
+   "HIGH2USDT",
+   "BIGUSDT",
+   "ZEROUSDT"
+  ],
+  "rsi:asc": [
+   "LOWLIQUSDT",
+   "SMALLUSDT",
+   "EDGECUSDT",
+   "ZEROUSDT",
+   "EDGEBUSDT",
+   "HIGH2USDT",
+   "BIGUSDT",
+   "TINYUSDT"
+  ],
+  "rsi:desc": [
+   "BIGUSDT",
+   "HIGH2USDT",
+   "EDGEBUSDT",
+   "ZEROUSDT",
+   "EDGECUSDT",
+   "SMALLUSDT",
+   "LOWLIQUSDT",
+   "TINYUSDT"
+  ],
+  "fromHigh52w:desc": [
+   "EDGEBUSDT",
+   "HIGH2USDT",
+   "BIGUSDT",
+   "SMALLUSDT",
+   "ZEROUSDT",
+   "EDGECUSDT",
+   "TINYUSDT",
+   "LOWLIQUSDT"
+  ],
+  "absChange24h:desc": [
+   "LOWLIQUSDT",
+   "BIGUSDT",
+   "TINYUSDT",
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "SMALLUSDT",
+   "HIGH2USDT",
+   "ZEROUSDT"
+  ],
+  "volMcap:desc": [
+   "TINYUSDT",
+   "SMALLUSDT",
+   "EDGEBUSDT",
+   "BIGUSDT",
+   "EDGECUSDT",
+   "HIGH2USDT",
+   "LOWLIQUSDT",
+   "ZEROUSDT"
+  ],
+  "techRating:desc": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "LOWLIQUSDT",
+   "EDGECUSDT",
+   "HIGH2USDT",
+   "SMALLUSDT",
+   "ZEROUSDT",
+   "TINYUSDT"
+  ],
+  "coin:asc": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "HIGH2USDT",
+   "LOWLIQUSDT",
+   "SMALLUSDT",
+   "TINYUSDT",
+   "ZEROUSDT"
+  ],
+  "absFunding:desc": [
+   "EDGEBUSDT",
+   "EDGECUSDT",
+   "HIGH2USDT",
+   "ZEROUSDT",
+   "BIGUSDT",
+   "TINYUSDT",
+   "SMALLUSDT",
+   "LOWLIQUSDT"
+  ],
+  "openInterest:desc": [
+   "BIGUSDT",
+   "EDGEBUSDT",
+   "ZEROUSDT",
+   "EDGECUSDT",
+   "SMALLUSDT",
+   "TINYUSDT",
+   "LOWLIQUSDT",
+   "HIGH2USDT"
+  ],
+  "change7d:asc": [
+   "EDGECUSDT",
+   "EDGEBUSDT",
+   "ZEROUSDT",
+   "HIGH2USDT",
+   "BIGUSDT",
+   "TINYUSDT",
+   "LOWLIQUSDT",
+   "SMALLUSDT"
+  ]
+ },
+ "screens": [
+  {
+   "filters": {
+    "cap": "gt10b"
+   },
+   "sort": "marketCap",
+   "dir": "desc",
+   "expected": [
+    "BIGUSDT",
+    "HIGH2USDT"
+   ]
+  },
+  {
+   "filters": {
+    "rsi": "lt30"
+   },
+   "sort": "rsi",
+   "dir": "asc",
+   "expected": [
+    "SMALLUSDT"
+   ]
+  },
+  {
+   "filters": {
+    "ch24": "gt5"
+   },
+   "sort": "change24h",
+   "dir": "desc",
+   "expected": [
+    "BIGUSDT",
+    "EDGEBUSDT"
+   ]
+  },
+  {
+   "filters": {
+    "rating": [
+     "BUY",
+     "STRONG_BUY"
+    ]
+   },
+   "sort": "marketCap",
+   "dir": "desc",
+   "expected": [
+    "BIGUSDT",
+    "EDGEBUSDT"
+   ]
+  },
+  {
+   "filters": {},
+   "sort": "volume24h",
+   "dir": "desc",
+   "expected": [
+    "BIGUSDT",
+    "ZEROUSDT",
+    "EDGEBUSDT",
+    "TINYUSDT",
+    "SMALLUSDT",
+    "HIGH2USDT",
+    "EDGECUSDT"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "filters": {
+    "cap": "gt10b",
+    "rsi": "lt30",
+    "rating": [
+     "BUY",
+     "STRONG_BUY"
+    ]
+   },
+   "sort": "marketCap",
+   "dir": "desc",
+   "path": "/screener?cap=gt10b&rsi=lt30&rating=BUY%2CSTRONG_BUY&sort=marketCap&dir=desc"
+  },
+  {
+   "filters": {
+    "ch24": "gt5",
+    "near": "high"
+   },
+   "sort": "rsi",
+   "dir": "asc",
+   "path": "/screener?ch24=gt5&near=high&sort=rsi&dir=asc"
+  },
+  {
+   "filters": {},
+   "sort": "volume24h",
+   "dir": "desc",
+   "path": "/screener?sort=volume24h&dir=desc"
+  }
+ ]
+}

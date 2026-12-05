@@ -51,6 +51,6 @@ import { WebArticleProvider } from './providers/web/web-article.provider';
       },
     },
   ],
-  exports: [NewsIngestService, NewsContentService, NewsEnrichService, NewsEmbedService, NEWS_PROVIDER, ARTICLE_PAGE_PROVIDER],
+  exports: [NewsService, NewsIngestService, NewsContentService, NewsEnrichService, NewsEmbedService, NEWS_PROVIDER, ARTICLE_PAGE_PROVIDER],
 })
 export class NewsModule {}

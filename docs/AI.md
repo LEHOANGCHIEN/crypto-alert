@@ -175,6 +175,21 @@ Input: `{ "html": "…" }`, one part of the sanitized `content_html`. Output sch
 - `npm run news:resanitize` cleans `content_html_vi` too and keeps a valid translation valid (its hash moves to the cleaned text).
 - UI (vi only): "Nguyên văn tiếng Anh từ <source>" + "Dịch bài này sang tiếng Việt"; a translation is shown by default with "Bản dịch tự động bằng AI, có thể chưa chính xác" and the toggle "Xem nguyên văn" / "Xem bản dịch" (`?original=1`). The English UI is unchanged.
 
+## 5d. Assistant `assistant` (Phase 7f, reviews/phase-7f-assistant.decision.md)
+Gemini function calling over our own tools (`backend/src/modules/assistant/tools/`). The declarations are sent exactly as in `tool-declarations.ts`; every enum is our own vocabulary (unit test). Our zod validation runs **before** a tool (strict objects: an unknown key, a wrong enum or a value out of range → `{ ok:false, code:'INVALID_ARGS' }`, nothing runs). Symbols are normalised (`btc`, `BTC/USDT` → `BTCUSDT`) and must be a TRADING USDT pair. Every result is JSON with `at` (ISO time of the data), at most **8,000 characters** (`cap-result.ts`: items are removed from the end of the longest list and `truncated:true` is set; a string is never cut). A service error becomes its code for the model (`SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE`, `SOURCE_UNAVAILABLE`…).
+
+| Tool | Arguments (validated) | Reads | Result |
+|---|---|---|---|
+| `get_market_snapshot` | `symbols` 1–5 | screener rows (30 s cache) with the live Binance price, 24h change and volume (same overlay as `/screener`) | per symbol name, lastPrice, change 24h/7d/30d/1y %, 52w high/low, market cap, volume, RSI 14, SMA 50/200, rating, funding, open interest; unknown → `{ symbol, ok:false, code:'SYMBOL_NOT_FOUND' }` |
+| `get_technicals` | `symbol`, `interval` 1h·4h·1d·1w | `SymbolsService.technicals` (same 60 s cache as the symbol page) | summary rating + counts; moving averages and oscillators with `{ name, params, value, action }`; `at` = computation time |
+| `get_price_history` | `symbol`, `interval`, `bars` 2–60 | `CandleCacheService.getKlines` | `{ bars, from, open, close, changePct, high, low, closes }` |
+| `get_derivatives` | `symbol` | `SymbolsService.derivativesOf` | funding rate, next funding time, open interest + 30-day change, last long/short ratio, liquidations of 24 h (long/short sums); `hasPerp:false` when none |
+| `get_market_overview` | — | Fear & Greed, global market (latest snapshot), tickers | `fearGreed`, `global` (each `null` when its source has nothing), top 5 gainers and losers of 24 h among pairs with ≥ 1,000,000 USDT volume |
+| `search_news` | `query` 2–200, `symbol?`, `days?` 1–30 (7) | `NewsService.searchForAssistant`: the cached query embedding (`llm:search`, counted in texts) and the same vector search as `GET /news?q=`, only articles of the last `days`; by keyword when embeddings are unavailable (every word of ≥ 3 letters; with a coin and no match, the newest news of that coin) | ≤ 5 `{ id, title (Vietnamese title for vi when stored), source, publishedAt, summary (vi/en by locale, else the source summary), keyPoints }`; these ids are the only valid citations of the turn |
+| `screen_coins` | `filters`, `sort`, `dir`, `limit` 1–10 (defaults marketCap · desc · 10) | screener rows with the live overlay, `screener-query.ts` (low-liquidity pairs hidden as on the page) | `{ total, rows: ScreenRow[], path }` |
+| `draft_alert` | `symbol`, `condition` ABOVE·BELOW, `targetPrice` (`PriceField` rules) | alerts checks (decision §5), no write | §5 of the decision |
+| `decline` | `reason` investment_advice · off_topic · unsafe · personal_data | — | `{ ok:true }` |
+
 ## 6. Embeddings, related news and search
 - Text of an article = title + `\n` + source summary; 768 dimensions; cosine distance (`<=>`) with a partial HNSW index (DATABASE.md §3.8).
 - **Related news** (`GET /news/:id`): SQL only, the 5 nearest stored embeddings without the article itself and without copies of the same headline.

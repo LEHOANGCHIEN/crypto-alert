@@ -34,6 +34,8 @@ export type NewsItem = {
   publishedAt: string;
 };
 export type NewsListItem = NewsItem & { sourceSummary: string };
+/** One `search_news` result for the assistant (reviews/phase-7f-assistant.decision.md §3), texts in the asked language when stored. */
+export type AssistantNewsItem = { id: number; title: string; source: string; publishedAt: string; summary: string; keyPoints: string[] };
 export type NewsList = { items: NewsListItem[]; nextCursor: string | null; searchMode: SearchMode };
 export type NewsArticleView = NewsListItem & {
   contentStatus: 'pending' | 'ok' | 'unavailable' | 'failed';
@@ -144,6 +146,49 @@ export class NewsService {
     };
   }
 
+  /**
+   * The assistant's `search_news` (Phase 7f): the same semantic search as `GET /news?q=` (cached query embedding, budget
+   * `llm:search`), limited to the last `days`; by keyword when embeddings are unavailable, and the newest news of the coin when
+   * no article contains every word.
+   */
+  async searchForAssistant(input: { query: string; symbol?: string; days: number; locale: 'vi' | 'en'; limit: number; now?: number }): Promise<AssistantNewsItem[]> {
+    const filter: NewsFilter = { since: new Date((input.now ?? Date.now()) - input.days * 86_400_000) };
+    if (input.symbol !== undefined) {
+      const coin = await this.catalog.coinOf(input.symbol);
+      if (!coin) return []; // no catalog coin = no article can be tagged with it
+      filter.coingeckoId = coin.coingeckoId;
+    }
+    const vector = await this.embed(input.query);
+    let ids: number[];
+    if (vector !== null) ids = await this.vectors.nearest(vector, filter, input.limit);
+    else {
+      const words = [...new Set(input.query.normalize('NFC').split(/[\s,.;:!?]+/).filter((w) => w.length >= 3))];
+      ids = (await this.newest(filter, words, null, input.limit)).items.map((i) => i.id);
+      if (ids.length === 0 && filter.coingeckoId !== undefined) ids = (await this.newest(filter, [], null, input.limit)).items.map((i) => i.id);
+    }
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.newsArticle.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, source: true, title: true, titleVi: true, sourceSummary: true, summaryVi: true, summaryEn: true, keyPointsVi: true, keyPointsEn: true, publishedAt: true },
+    });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const vi = input.locale === 'vi';
+    return ids.flatMap((id) => {
+      const r = byId.get(id);
+      if (!r) return [];
+      return [
+        {
+          id: r.id,
+          title: (vi ? r.titleVi : null) ?? r.title,
+          source: SOURCE_NAMES.get(r.source) ?? r.source,
+          publishedAt: r.publishedAt.toISOString(),
+          summary: (vi ? r.summaryVi : r.summaryEn) ?? r.sourceSummary,
+          keyPoints: vi ? r.keyPointsVi : r.keyPointsEn,
+        },
+      ];
+    });
+  }
+
   /** null = search by keyword instead: AI off, `llm:search` used up or a provider error. */
   private async embed(q: string): Promise<VectorLiteral | null> {
     if (!this.queries.isEnabled()) return null;
@@ -163,7 +208,13 @@ export class NewsService {
     });
     if (cursor?.kind === 'time') and.push({ OR: [{ publishedAt: { lt: cursor.at } }, { publishedAt: cursor.at, id: { lt: cursor.id } }] });
     const rows = await this.prisma.newsArticle.findMany({
-      where: { AND: and, source: filter.source, sentiment: filter.sentiment, ...(filter.coingeckoId === undefined ? {} : { coins: { some: { coingeckoId: filter.coingeckoId } } }) },
+      where: {
+        AND: and,
+        source: filter.source,
+        sentiment: filter.sentiment,
+        ...(filter.since === undefined ? {} : { publishedAt: { gte: filter.since } }),
+        ...(filter.coingeckoId === undefined ? {} : { coins: { some: { coingeckoId: filter.coingeckoId } } }),
+      },
       orderBy: NEWEST_FIRST,
       take: limit + 1,
       select: SELECT,

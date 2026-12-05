@@ -260,10 +260,11 @@ flowchart LR
       derivatives/    (7b, built) providers binance-futures | mock
       sentiment/      (7b, built) providers alternative-me | mock
       jobs/           (7b, built) @nestjs/schedule, one class per job
-      screener/       (7b, built) indicators.ts · rating.ts · screener.service
+      screener/       (7b, built) indicators.ts · rating.ts · screener.service · (7f) screener-query.ts (backend port of the page's filter/sort vocabulary, proven equal by fixtures/screener-vocabulary.json) · screener-nl (POST /screener/parse)
       symbols/        (7c) overview · profile · market-cap history · technicals · seasonals · derivatives · pairs (AllPairsStore)
       news/           (7d) providers rss | web | mock · ingest · content (full text) · enrich · embed · news-vector.repository (pgvector SQL) · news.service/controller
-      ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository; 7f adds tools/ · insights/ · rag/ · assistant/ · screener-nl/ · eval/
+      ai/             (7d) providers gemini | mock | off · ai.service (budgets, throttle, validation, health) · coin-translation.service · query-cache.repository · mock-chat (7f: deterministic function calling of the mock)
+      assistant/      (7f) tools/ (declarations sent to the model, zod validation, the 8,000-char cap, assistant-tools.service: read-only tools over the services below + draft_alert) · loop, prompt, post-processing, conversations, confirm-alert · eval/ (cases + runner)
       community/      (7e) ideas · minds · comments · reactions (likes, follows) · votes · profiles · reports + admin queue · search · visibility · image-info · chart-state · moderation (job ai-moderate)
   test/               integration/*.int-spec.ts (real Postgres test DB) · helpers/
 /frontend

@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { VectorLiteral } from '../ai/query-cache.repository';
 
-export type NewsFilter = { coingeckoId?: string; sentiment?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'; source?: string };
+/** `since` is set only by the assistant's `search_news` (Phase 7f); `GET /news` never sets it. */
+export type NewsFilter = { coingeckoId?: string; sentiment?: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'; source?: string; since?: Date };
 export type EmbedDue = { id: number; title: string; sourceSummary: string; contentHash: string };
 
 /** All SQL on `news_articles.embedding` (Prisma has no vector type; DATABASE.md, "Phase 7d" migration notes). */
@@ -32,6 +33,7 @@ export class NewsVectorRepository {
       ...(filter.coingeckoId === undefined ? [] : [Prisma.sql`AND EXISTS (SELECT 1 FROM news_article_coins c WHERE c.article_id = a.id AND c.coingecko_id = ${filter.coingeckoId})`]),
       ...(filter.sentiment === undefined ? [] : [Prisma.sql`AND a.sentiment = ${filter.sentiment}::news_sentiment`]),
       ...(filter.source === undefined ? [] : [Prisma.sql`AND a.source = ${filter.source}`]),
+      ...(filter.since === undefined ? [] : [Prisma.sql`AND a.published_at >= ${filter.since}`]),
     ];
     return this.search(query, where, limit, where.length > 0);
   }

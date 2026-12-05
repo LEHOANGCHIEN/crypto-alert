@@ -9,5 +9,6 @@ import { SymbolsService } from './symbols.service';
   imports: [CatalogModule, DerivativesModule],
   controllers: [SymbolsController],
   providers: [SymbolsService],
+  exports: [SymbolsService], // Phase 7f: the assistant's tools read technicals and derivatives through it
 })
 export class SymbolsModule {}
