@@ -9,7 +9,7 @@ export function MetaLine({ message }: { message: Pick<AssistantMessage, 'citatio
   const fmt = useFormat();
   const sources = message.citations.filter((c) => c.news !== null);
   const parts: string[] = [];
-  if (message.dataAt) parts.push(t('assistant.meta.dataAt', { time: fmt.clock(Date.parse(message.dataAt)) }));
+  if (message.dataAt) parts.push(t(sources.length > 0 ? 'assistant.meta.dataAt' : 'assistant.meta.dataAtStart', { time: fmt.clock(Date.parse(message.dataAt)) }));
   return (
     <p data-testid="assistant-meta" className="text-meta text-text-faint">
       {sources.length > 0 && (

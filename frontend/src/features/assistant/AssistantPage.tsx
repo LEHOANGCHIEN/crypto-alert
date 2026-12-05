@@ -53,13 +53,14 @@ export function AssistantPage() {
   return (
     <div data-testid="assistant-page" className="mx-auto flex w-full max-w-site flex-col gap-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-price font-semibold">{t('assistant.page.title')}</h1>
+        <h1 className="whitespace-nowrap text-price font-semibold">{t('assistant.page.title')}</h1>
         <div className="flex-1" />
-        <button type="button" data-testid="assistant-list-toggle" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)} className="h-8 rounded-button border border-border px-3 text-meta text-text hover:bg-surface-2 md:hidden">
+        <button type="button" data-testid="assistant-list-toggle" aria-expanded={listOpen} onClick={() => setListOpen((o) => !o)} className="h-8 whitespace-nowrap rounded-button border border-border px-3 text-meta text-text hover:bg-surface-2 md:hidden">
           {t('assistant.page.showList')}
         </button>
-        <button type="button" data-testid="assistant-page-new" onClick={() => open(null)} className="h-8 rounded-button bg-accent px-3 text-meta font-medium text-bg">
-          {`+ ${t('assistant.page.new')}`}
+        <button type="button" data-testid="assistant-page-new" onClick={() => open(null)} className="h-8 whitespace-nowrap rounded-button bg-accent px-3 text-meta font-medium text-bg">
+          <span className="md:hidden">{`+ ${t('assistant.new')}`}</span>
+          <span className="hidden md:inline">{`+ ${t('assistant.page.new')}`}</span>
         </button>
       </div>
       <div className="relative flex h-table gap-4">

@@ -1498,7 +1498,8 @@
     "meta": {
       "sources": "Sources:",
       "dataAt": "data at {{time}}",
-      "disclaimer": "Not investment advice."
+      "disclaimer": "Not investment advice.",
+      "dataAtStart": "Data at {{time}}"
     },
     "tool": {
       "get_market_snapshot": "Market data {{symbols}}",

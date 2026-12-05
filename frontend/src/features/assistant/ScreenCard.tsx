@@ -30,11 +30,11 @@ export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: s
                     {r.symbol}
                   </Link>
                 </td>
-                <td className="py-1 pr-2 text-right font-mono text-text">{fmt.autoPrice(r.lastPrice)}</td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right font-mono text-text">{fmt.autoPrice(r.lastPrice)}</td>
                 <td className="py-1 pr-2 text-right">
                   <Change value={r.change24hPct} />
                 </td>
-                <td className="py-1 text-right font-mono text-text-muted">{r.marketCapUsd === null ? '—' : fmt.usd(r.marketCapUsd)}</td>
+                <td className="whitespace-nowrap py-1 text-right font-mono text-text-muted">{r.marketCapUsd === null ? '—' : fmt.usd(r.marketCapUsd)}</td>
               </tr>
             ))}
           </tbody>

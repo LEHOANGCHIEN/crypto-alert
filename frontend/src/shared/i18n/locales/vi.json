@@ -1498,7 +1498,8 @@
     "meta": {
       "sources": "Nguồn:",
       "dataAt": "số liệu lúc {{time}}",
-      "disclaimer": "Không phải lời khuyên đầu tư."
+      "disclaimer": "Không phải lời khuyên đầu tư.",
+      "dataAtStart": "Số liệu lúc {{time}}"
     },
     "tool": {
       "get_market_snapshot": "Lấy dữ liệu thị trường {{symbols}}",
