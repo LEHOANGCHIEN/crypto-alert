@@ -47,6 +47,17 @@ describe('news-enrich answer', () => {
     expect(valid(long({ keyPointsVi: ['<b>a</b>\n1', 'b', 'c'] }))!.keyPointsVi[0]).toBe('ba/b 1');
   });
 
+  it('a slightly long text is shortened at a sentence end before it is checked (diagnosis: summaryEn of 406–534 characters)', () => {
+    const sentence = 'Bitcoin treasury firm bought another 154 BTC this week, its first purchase of the year. ';
+    const en = sentence.repeat(5).trim(); // 444 characters
+    const c = validCards([card({ summaryEn: en })], [short(1)]).get(1)!;
+    expect(c.summaryEn).toBe(sentence.repeat(4).trim());
+    const vi = validCards([card({ summaryVi: `${'từ '.repeat(140)}cuối` })], [short(1)]).get(1)!.summaryVi; // 424, no sentence end
+    expect(vi.length).toBeLessThanOrEqual(400);
+    expect(vi.endsWith('từ…')).toBe(true);
+    expect(validCards([card({ summaryEn: sentence.repeat(10) })], [short(1)]).size).toBe(0); // more than twice the limit
+  });
+
   it('an article sent with its summary only keeps the short limit and no key points', () => {
     expect(validCards([card({ summaryVi: 'x'.repeat(401) })], [short(1)]).size).toBe(0);
     expect(validCards([card({ keyPointsVi: ['invented'], keyPointsEn: 'x' })], [short(1)]).get(1)).toEqual(card());

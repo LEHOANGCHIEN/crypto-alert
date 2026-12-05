@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { stripAngleBrackets } from '../../common/plain-text';
+import { clampAtBoundary, stripAngleBrackets } from '../../common/plain-text';
 import type { GenerateRequest } from '../ai/llm-provider.interface';
 
 export const TITLE_VI_MAX = 200;
@@ -58,8 +58,11 @@ export const newsEnrichRequest = (articles: EnrichInput[]): GenerateRequest => (
   maxOutputTokens: 16_384, // five long cards are about 6,000 tokens
 });
 
-/** Plain text on one line, without `<` and `>`; an over-long text is refused, not cut. */
-const plain = (max: number) => z.string().transform((s) => stripAngleBrackets(s).replace(/\s+/g, ' ')).pipe(z.string().min(1).max(max));
+/**
+ * Plain text on one line, without `<` and `>`. A text up to twice too long is shortened at a sentence or word end (the model often
+ * writes a little more than asked: news-ai-fixes diagnosis); a longer one, or one without such an end, is refused.
+ */
+const plain = (max: number) => z.string().transform((s) => clampAtBoundary(stripAngleBrackets(s).replace(/\s+/g, ' '), max)).pipe(z.string().min(1).max(max));
 
 const common = {
   id: z.number().int(),
