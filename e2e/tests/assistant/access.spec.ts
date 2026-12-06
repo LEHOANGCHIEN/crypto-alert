@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { DEMO, logoutViaUi } from '../../helpers/auth';
 import { ApiUser } from '../../helpers/community';
 import { apiSession } from '../../helpers/alerts';
+import { aiCalls } from '../../helpers/ai';
 import { ask, assistantRounds, codeOf, openDock } from '../../helpers/assistant';
 import { expectNoSiteOverflow } from '../../helpers/overflow';
 import { resetApp } from '../../helpers/reset';
@@ -34,6 +35,7 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
 
   // Logged in: the dock opens on /, /symbols/BTCUSDT (chip "Đang xem BTCUSDT") and /chart/BTCUSDT; opening it calls no AI.
   expect(await assistantRounds(request)).toBe(0);
+  const countsBefore = (await aiCalls(request)).counts; // every AI counter (assistant, screener-nl, embed, news…), not only `assistant`
   await page.goto('/');
   await openDock(page);
   await expect(page.getByTestId('assistant-context')).toHaveCount(0);
@@ -54,6 +56,7 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
   await openDock(page);
   await expect(page.getByTestId('assistant-context')).toHaveText('Đang xem BTCUSDT');
   expect(await assistantRounds(request)).toBe(0);
+  expect((await aiCalls(request)).counts).toEqual(countsBefore);
 
   // Two messages in one conversation, then "+ Mới" starts an empty one; a message there makes a second conversation.
   await ask(page, 'Giá BTC hiện tại thế nào?');
@@ -72,6 +75,7 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
   expect([second.title, first.title]).toEqual(['Giá SOL thế nào?', 'Giá BTC hiện tại thế nào?']);
   const rounds = await assistantRounds(request);
   expect(rounds).toBe(6);
+  const countsAfterAsks = (await aiCalls(request)).counts;
 
   // /assistant lists both, newest first; ?c=<id> opens one with all its messages after a reload.
   await page.getByTestId('assistant-expand').click();
@@ -117,4 +121,5 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
 
   // None of the views above called the AI.
   expect(await assistantRounds(request)).toBe(rounds);
+  expect((await aiCalls(request)).counts).toEqual(countsAfterAsks);
 });
