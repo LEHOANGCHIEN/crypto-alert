@@ -16,7 +16,10 @@ export const NL_TEXT_MAX = 300;
  */
 export function ScreenerNlField({ onApply }: { onApply: (q: ScreenerQuery) => void }) {
   const { t, i18n } = useTranslation();
-  const loggedIn = useAuth((s) => s.status === 'authenticated');
+  // While the session is being restored the field is the signed-in one, disabled; guests see the login hint (never during `loading`).
+  const status = useAuth((s) => s.status);
+  const loggedIn = status === 'authenticated';
+  const guest = status === 'guest';
   const parse = useParseScreener();
   const [text, setText] = useState('');
   const [unmatched, setUnmatched] = useState<string[]>([]);
@@ -55,7 +58,7 @@ export function ScreenerNlField({ onApply }: { onApply: (q: ScreenerQuery) => vo
           {parse.isPending ? t('screener.nl.working') : t('screener.nl.submit')}
         </Button>
       </div>
-      {!loggedIn && <LoginHint text={t('screener.nl.login')} testId="screener-nl-login" />}
+      {guest && <LoginHint text={t('screener.nl.login')} testId="screener-nl-login" />}
       {parse.isError && (
         <p id="screener-nl-error" data-testid="screener-nl-error" role="alert" className="text-meta text-danger">
           {errorText(t, parse.error)}

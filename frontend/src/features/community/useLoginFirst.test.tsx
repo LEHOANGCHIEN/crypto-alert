@@ -67,4 +67,52 @@ describe('useLoginFirst', () => {
     expect(screen.getByText('login page')).toBeTruthy();
     expect(action).not.toHaveBeenCalled();
   });
+
+  it('two clicks while the session is being restored run ONE action (a later click replaces the earlier one)', () => {
+    act(() => useAuth.setState({ status: 'loading', user: null }));
+    renderAt();
+    fireEvent.click(screen.getByText('go'));
+    fireEvent.click(screen.getByText('go'));
+    expect(action).not.toHaveBeenCalled();
+    act(() => useAuth.setState({ status: 'authenticated', user }));
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('the later click is the action that runs', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    function Two() {
+      const loginFirst = useLoginFirst();
+      return (
+        <>
+          <button type="button" onClick={() => loginFirst(first)}>
+            first
+          </button>
+          <button type="button" onClick={() => loginFirst(second)}>
+            second
+          </button>
+        </>
+      );
+    }
+    act(() => useAuth.setState({ status: 'loading', user: null }));
+    render(
+      <MemoryRouter>
+        <Two />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('first'));
+    fireEvent.click(screen.getByText('second'));
+    act(() => useAuth.setState({ status: 'authenticated', user }));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmounting while the session is being restored runs no action afterwards', () => {
+    act(() => useAuth.setState({ status: 'loading', user: null }));
+    const view = renderAt();
+    fireEvent.click(screen.getByText('go'));
+    view.unmount();
+    act(() => useAuth.setState({ status: 'authenticated', user }));
+    expect(action).not.toHaveBeenCalled();
+  });
 });

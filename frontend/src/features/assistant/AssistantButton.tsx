@@ -1,6 +1,6 @@
-import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../shared/auth/auth.store';
+import { useLoginFirst } from '../community/useLoginFirst';
 import { useDock } from './dock.store';
 
 export function Sparkle({ className = 'h-4 w-4' }: { className?: string }) {
@@ -11,18 +11,15 @@ export function Sparkle({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
-/** "Trợ lý AI" in both headers: opens the dock; a guest goes to /login and comes back (AC-ASST-01). Text from 1280 px, icon below. */
+/** "Trợ lý AI" in both headers: opens the dock; a guest goes to /login and comes back, a session still being restored waits for the result (AC-ASST-01). Text from 1280 px, icon below. */
 export function AssistantButton({ display = 'flex' }: { display?: string }) {
   const { t } = useTranslation();
   const status = useAuth((s) => s.status);
   const open = useDock((s) => s.open);
   const toggle = useDock((s) => s.toggle);
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const onClick = () => {
-    if (status === 'authenticated') toggle();
-    else navigate('/login', { state: { from: `${pathname}${search}` } });
-  };
+  const loginFirst = useLoginFirst();
+  // A signed-in user right after a reload (session still being restored) opens the dock; only a guest goes to /login.
+  const onClick = () => loginFirst(toggle);
   return (
     <button
       type="button"
