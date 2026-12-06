@@ -13,7 +13,7 @@ export function toolLabel(t: TFunction, call: Pick<AssistantToolCall, 'name' | '
   if (!(KNOWN as readonly string[]).includes(call.name)) return t('assistant.tool.unknown');
   if (call.name === 'decline') return t(`assistant.tool.decline.${str(a.reason) || 'off_topic'}`, { defaultValue: t('assistant.tool.decline.off_topic') });
   const symbols = Array.isArray(a.symbols) ? a.symbols.filter((s): s is string => typeof s === 'string').join(', ') : '';
-  return t(`assistant.tool.${call.name}`, { symbols, symbol: str(a.symbol), interval: str(a.interval) });
+  return t(`assistant.tool.${call.name}`, { symbols, symbol: str(a.symbol), interval: str(a.interval) }).replace(/\s+/g, ' ').trim();
 }
 
 /** Why a tool failed, for the ✕ chip's title (our codes, translated; unknown codes get the generic text). */

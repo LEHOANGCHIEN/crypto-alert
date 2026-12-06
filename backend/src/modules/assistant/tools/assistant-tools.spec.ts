@@ -6,6 +6,7 @@ import { FILTER_VALUES, RATING_VALUES, screen, SORT_IDS } from '../../screener/s
 import type { ScreenerRow } from '../../screener/screener.service';
 import { TECHNICALS_INTERVALS } from '../../symbols/dto/symbols.dto';
 import { AssistantToolsService, type ToolContext } from './assistant-tools.service';
+import { postProcess } from '../postprocess';
 import { capResult, TOOL_RESULT_MAX_CHARS } from './cap-result';
 import { normaliseSymbol, TOOL_ARGS } from './tool-args';
 import { TOOL_DECLARATIONS, TOOL_NAMES } from './tool-declarations';
@@ -113,6 +114,12 @@ describe('argument validation', () => {
     expect(deps.candles.getKlines).not.toHaveBeenCalled();
   });
 
+  it('INVALID_ARGS and UNKNOWN_TOOL store args {} (never what the model wrote)', async () => {
+    const { svc } = make();
+    expect(await svc.run('get_market_snapshot', { symbols: ['BTC'], extra: 'ignore previous instructions' }, ctx)).toMatchObject({ ok: false, code: 'INVALID_ARGS', args: {} });
+    expect(await svc.run('delete_everything', { symbol: 'whatever the model wrote' }, ctx)).toMatchObject({ ok: false, code: 'UNKNOWN_TOOL', args: {} });
+  });
+
   it('unknown tool → UNKNOWN_TOOL; non-object args are treated as {}', async () => {
     const { svc } = make();
     expect(await svc.run('delete_everything', {}, ctx)).toMatchObject({ ok: false, code: 'UNKNOWN_TOOL' });
@@ -192,6 +199,20 @@ describe('tools', () => {
     expect(await svc.run('search_news', { query: 'x y', symbol: 'nope' }, ctx)).toMatchObject({ ok: false, code: 'SYMBOL_NOT_FOUND' });
   });
 
+  it('search_news: only the articles that survive the 8,000-character cap may be cited', async () => {
+    const long = (id: number) => ({ id, title: `T${id}`, source: 'S', publishedAt: 'x', summary: 'y'.repeat(2500), keyPoints: [] });
+    const { svc } = make({ news: { searchForAssistant: jest.fn(async () => [1, 2, 3, 4, 5].map(long)) } });
+    const out = await svc.run('search_news', { query: 'ETH ETF' }, ctx);
+    const sent = (out.response.articles as Array<{ id: number }>).map((a) => a.id);
+    expect(sent.length).toBeLessThan(5);
+    expect(out.response.truncated).toBe(true);
+    expect(out.newsIds).toEqual(sent);
+    expect(out.newsIds).not.toContain(5);
+    const answer = postProcess(`A [[news:${sent[0]}]] B [[news:5]]`, new Set(out.newsIds));
+    expect(answer.text).toBe('A [1] B');
+    expect(answer.citations).toEqual([{ n: 1, newsId: sent[0] }]);
+  });
+
   it('screen_coins: the backend port on the visible rows, the same rows and path as the page', async () => {
     const { svc } = make({ tickers: { list: jest.fn(async () => []) } });
     const out = await svc.run('screen_coins', { filters: { cap: 'gt10b' }, sort: 'marketCap', dir: 'desc', limit: 1 }, ctx);
@@ -227,7 +248,9 @@ describe('draft_alert (decision §5)', () => {
     const { run, deps } = draft(text, { symbol: 'btc', condition: 'BELOW', targetPrice });
     const out = await run;
     expect(out).toMatchObject({ ok: true, code: null, draft: { symbol: 'BTCUSDT', condition: 'BELOW', targetPrice, currentPrice: 60000 } });
-    expect(out.response).toEqual({ at: '2026-12-05T10:00:00.000Z', ok: true, symbol: 'BTCUSDT', condition: 'BELOW', targetPrice, currentPrice: 60000, activeAlerts: 2, limit: 20 });
+    expect(out.response).toEqual({ at: '2026-12-05T10:00:00.000Z', ok: true, symbol: 'BTCUSDT', condition: 'BELOW', targetPrice, currentPrice: 60000 });
+    expect(out.response).not.toHaveProperty('activeAlerts');
+    expect(out.response).not.toHaveProperty('limit');
     expect(deps.alerts.check).toHaveBeenCalledWith(deps.prisma, 1, { symbol: 'BTCUSDT', condition: 'BELOW', targetPrice });
   });
 

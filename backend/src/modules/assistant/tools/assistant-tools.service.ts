@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../../common/app-error';
 import { isNumberInText } from '../../../common/number-parse';
-import { ACTIVE_ALERT_LIMIT, AlertsService } from '../../alerts/alerts.service';
+import { AlertsService } from '../../alerts/alerts.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CatalogService } from '../../catalog/catalog.service';
 import { CandleCacheService } from '../../market/candle-cache.service';
@@ -26,7 +26,7 @@ export type ScreenRow = Pick<ScreenerRow, 'symbol' | 'name' | 'lastPrice' | 'cha
 /** One tool run: `response` goes back to the model as the function response; the rest is for the loop and the stored message. */
 export type ToolOutcome = {
   name: string;
-  /** The validated arguments (normalised symbols, defaults applied); the raw ones when they were invalid. */
+  /** The validated arguments (normalised symbols, defaults applied); `{}` when they were invalid or the tool is unknown (never what the model wrote). */
   args: Record<string, unknown>;
   ok: boolean;
   code: string | null;
@@ -57,7 +57,7 @@ const rounded = (v: number | null, digits = 8): number | null => (v === null ? n
 
 /**
  * The read-only tools of the assistant (reviews/phase-7f-assistant.decision.md §3). Every tool reads the same services, caches and
- * data as the pages; none reads the current user's data except `draft_alert`'s active-alert count (decision §5). Arguments are
+ * data as the pages; none sends the current user's data to the model (`draft_alert` only checks the alert limit on our side). Arguments are
  * validated here before anything runs; every result is JSON with `at` and at most 8,000 characters.
  */
 @Injectable()
@@ -77,15 +77,17 @@ export class AssistantToolsService {
 
   async run(name: string, rawArgs: unknown, ctx: ToolContext): Promise<ToolOutcome> {
     const raw = rawArgs !== null && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? (rawArgs as Record<string, unknown>) : {};
-    if (!isToolName(name)) return fail(name, raw, 'UNKNOWN_TOOL');
+    if (!isToolName(name)) return fail(name, {}, 'UNKNOWN_TOOL');
     const parsed = TOOL_ARGS[name].safeParse(raw);
-    if (!parsed.success) return fail(name, raw, 'INVALID_ARGS');
+    if (!parsed.success) return fail(name, {}, 'INVALID_ARGS');
     const args = parsed.data as Record<string, unknown>;
     try {
       const out = await this.execute(name, parsed.data, ctx);
       const response = capResult(out.response);
       const ok = response.ok !== false;
-      return { name, args, ok, code: ok ? null : String(response.code), response, at: out.at, newsIds: out.newsIds, screen: out.screen, draft: out.draft };
+      // Citations may only name articles the model actually received: the list after the 8,000-character cap.
+      const newsIds = name === 'search_news' ? (Array.isArray(response.articles) ? (response.articles as Array<{ id: number }>).map((a) => a.id) : []) : undefined;
+      return { name, args, ok, code: ok ? null : String(response.code), response, at: out.at, newsIds, screen: out.screen, draft: out.draft };
     } catch (e) {
       // Our services throw AppError codes (SYMBOL_NOT_FOUND, MARKET_DATA_UNAVAILABLE, SOURCE_UNAVAILABLE…): the model explains them.
       if (e instanceof AppError) return fail(name, args, e.code);
@@ -241,19 +243,19 @@ export class AssistantToolsService {
   private async searchNews({ query, symbol, days }: ToolArgs['search_news'], ctx: ToolContext, now: string) {
     if (symbol !== undefined) await this.registry.require(symbol);
     const articles = await this.news.searchForAssistant({ query, symbol, days, locale: ctx.locale, limit: NEWS_LIMIT, now: ctx.now });
-    return { response: { at: now, articles }, at: now, newsIds: articles.map((a) => a.id) };
+    return { response: { at: now, articles }, at: now };
   }
 
   /**
    * Decision §5: the checks of `POST /alerts` in their order, without creating anything. The target must be a number written in the
    * user's latest message (any vi/en reading, k/nghìn/tr/triệu/m suffixes): a price invented by the model or read in a news text is
-   * refused with `PRICE_NOT_IN_MESSAGE` before anything else. Only the active-alert count of the user is read (never sent as a list).
+   * refused with `PRICE_NOT_IN_MESSAGE` before anything else. The user's alert count is only checked on our side (`ALERT_LIMIT_REACHED`); it is never part of what the model receives.
    */
   private async draftAlert({ symbol, condition, targetPrice }: ToolArgs['draft_alert'], ctx: ToolContext, now: string) {
     if (!isNumberInText(targetPrice, ctx.userText)) return { response: { ok: false, code: 'PRICE_NOT_IN_MESSAGE' }, at: null };
-    const { currentPrice, activeAlerts } = await this.alerts.check(this.prisma, ctx.userId, { symbol, condition, targetPrice });
+    const { currentPrice } = await this.alerts.check(this.prisma, ctx.userId, { symbol, condition, targetPrice });
     return {
-      response: { at: now, ok: true, symbol, condition, targetPrice, currentPrice, activeAlerts, limit: ACTIVE_ALERT_LIMIT },
+      response: { at: now, ok: true, symbol, condition, targetPrice, currentPrice },
       at: now,
       draft: { symbol, condition, targetPrice, currentPrice },
     };

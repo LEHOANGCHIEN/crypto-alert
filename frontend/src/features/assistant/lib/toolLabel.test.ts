@@ -18,6 +18,10 @@ describe('tool chips', () => {
     expect(toolLabel(vit.t, { name: 'evil_tool', args: {} })).toBe('Công cụ khác');
   });
 
+  it('a call with invalid arguments ({}) shows the generic tool label', () => {
+    expect(toolLabel(vit.t, { name: 'get_market_snapshot', args: {} })).toBe('Lấy dữ liệu thị trường');
+  });
+
   it('a failed tool explains its code', () => {
     expect(toolErrorText(vit.t, 'PRICE_NOT_IN_MESSAGE')).toBe('Giá mục tiêu không có trong tin nhắn của bạn');
     expect(toolErrorText(vit.t, 'ALERT_LIMIT_REACHED')).toBe(vi.errors.ALERT_LIMIT_REACHED);
