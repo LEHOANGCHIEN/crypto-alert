@@ -64,6 +64,17 @@ describe('ScreenCard (fixes a, b)', () => {
     for (const c of capCells) expect(c.className.split(' ')).toContain('hidden');
     expect(screen.getByTestId('assistant-screen-cap').className).toContain('hidden');
   });
+
+  it('the RSI column (1 decimal, "—" when null) is always visible', () => {
+    const rows = [row('AAAUSDT'), { ...row('BBBUSDT'), rsi14: 28.46 }, { ...row('CCCUSDT'), rsi14: null }];
+    render(wrap(<ScreenCard action={{ ...screenAction(3, 3), rows }} dataAt={null} />));
+    const header = screen.getByTestId('assistant-screen-rsi');
+    expect(header.textContent).toBe('RSI');
+    expect(header.className).not.toContain('hidden');
+    const cells = screen.getAllByTestId('assistant-screen-rsi-cell');
+    expect(cells.map((c) => c.textContent)).toEqual(['50,0', '28,5', '—']);
+    for (const c of cells) expect(c.className).not.toContain('hidden');
+  });
 });
 
 describe('AlertDraftCard (fix d)', () => {

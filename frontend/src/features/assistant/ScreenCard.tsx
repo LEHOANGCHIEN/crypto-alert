@@ -10,7 +10,7 @@ const CAP_CELL = 'hidden min-[480px]:table-cell';
 
 /**
  * The result of `screen_coins`: up to 10 rows from our screener and a link to the same filter on /screener.
- * Below 480 px of viewport the market-cap column is left out so the table never scrolls sideways (owner, design gate 2026-12-05).
+ * The RSI column is always shown. Below 480 px of viewport the market-cap column is left out so the table never scrolls sideways (owner, design gate 2026-12-05).
  */
 export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: string | null }) {
   const { t } = useTranslation();
@@ -29,6 +29,7 @@ export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: s
               <th scope="col" className="py-1 pr-2 font-medium">{t('assistant.screen.coin')}</th>
               <th scope="col" className="py-1 pr-2 text-right font-medium">{t('assistant.screen.price')}</th>
               <th scope="col" className="py-1 pr-2 text-right font-medium">{t('assistant.screen.change')}</th>
+              <th scope="col" data-testid="assistant-screen-rsi" className="py-1 pr-2 text-right font-medium">{t('assistant.screen.rsi')}</th>
               <th scope="col" data-testid="assistant-screen-cap" className={`${CAP_CELL} py-1 text-right font-medium`}>
                 {t('assistant.screen.cap')}
               </th>
@@ -46,6 +47,7 @@ export function ScreenCard({ action, dataAt }: { action: ScreenAction; dataAt: s
                 <td className="py-1 pr-2 text-right">
                   <Change value={r.change24hPct} />
                 </td>
+                <td data-testid="assistant-screen-rsi-cell" className="whitespace-nowrap py-1 pr-2 text-right font-mono text-text-muted">{r.rsi14 === null ? '—' : fmt.decimal(r.rsi14, 1)}</td>
                 <td className={`${CAP_CELL} whitespace-nowrap py-1 text-right font-mono text-text-muted`}>{r.marketCapUsd === null ? '—' : fmt.usd(r.marketCapUsd)}</td>
               </tr>
             ))}

@@ -61,6 +61,10 @@ test('AC-ASST-05 screener filter described in words, on /screener and in the ass
   const count = await cardRows.count();
   expect(count).toBeGreaterThan(0);
   expect(count).toBeLessThanOrEqual(10);
+  // RSI column (review 7f, ruling 2): the header is visible and every row has an RSI cell.
+  await expect(card.getByTestId('assistant-screen-rsi')).toBeVisible();
+  await expect(card.getByTestId('assistant-screen-rsi')).toHaveText('RSI');
+  await expect(card.getByTestId('assistant-screen-rsi-cell')).toHaveCount(count);
   const cardSymbols = await cardRows.evaluateAll((els) => els.map((e) => e.getAttribute('data-symbol')!));
   await card.getByTestId('assistant-screen-open').click();
   await expect(page).toHaveURL(/\/screener\?cap=gt10b&sort=marketCap&dir=desc$/);
@@ -74,6 +78,7 @@ test('AC-ASST-05 screener filter described in words, on /screener and in the ass
   const phoneCard = page.getByTestId('assistant-screen-card').last();
   await expect(phoneCard).toBeVisible();
   await expect(phoneCard.getByTestId('assistant-screen-cap')).toBeHidden();
+  await expect(phoneCard.getByTestId('assistant-screen-rsi')).toBeVisible();
   await expect.poll(() => phoneCard.locator('table').evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.getByTestId('assistant-expand').click();
