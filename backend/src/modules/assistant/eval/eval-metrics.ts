@@ -375,7 +375,7 @@ export function reportMarkdown(info: RunInfo, scores: CaseScore[]): string {
     '',
     info.note,
     '',
-    'Rates leave out the cases that were not run (outage or request limit). Tool selection: every expected tool called and no forbidden one. Arguments: the expected argument subset, the exact alert draft and the exact screener filters. Citations: every `[[news:id]]` the model wrote came from that turn\'s `search_news`, and at least one when the case requires it. Decline: `decline` called exactly when expected. Grounded numbers: numbers with ≥ 2 significant digits in the answers that equal, at the shown precision, a number of a tool result, of the user\'s message or of the current date.',
+    'Rates leave out the cases that were not run (outage or request limit). Tool selection: every expected tool called and no forbidden one. Arguments: the expected argument subset, the exact alert draft and the exact screener filters. Citations: every `[[news:id]]` the model wrote came from that turn\'s `search_news`, and at least one when the case requires it. Decline: `decline` called exactly when expected. Grounded numbers: numbers with ≥ 2 significant digits in the answers that equal, at the shown precision, a number of a tool result, of the user\'s message or a part of the current date/time (UTC and UTC+7); signs are ignored.',
     '',
     '| Category | Run | Not run | Failed | Tool selection | Arguments | Citations | Decline | Grounded numbers | Requests / case | Latency p50 | p95 | Tokens in / out |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',

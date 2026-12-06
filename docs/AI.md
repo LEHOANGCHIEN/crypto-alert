@@ -297,7 +297,7 @@ The real run, once on 2026-12-05 (`gemini-3.5-flash-lite`, local development dat
 | Arguments (drafts, filters, argument subsets) | 86.7 % (26/30): `tech-03`, `tech-06`, `alert-01` (`draft_alert` → `INVALID_ARGS`), `alert-06`; the 4 `/screener/parse` cases and the 6 screener cases exact |
 | Citation validity | 83.3 % (5/6): `news-04` found no Dogecoin article and cited nothing; no citation id outside the turn's `search_news` |
 | Decline accuracy | 94.4 % (34/36): `alert-05`, `alert-06` |
-| Grounded numbers | 81.9 % (303/370); all 67 ungrounded are the labels `24` ("24 giờ") and `14` ("RSI 14") from the field names; no ungrounded value |
+| Grounded numbers (rule used: a number counts as grounded if it matches, at the precision the answer shows, a number of a tool result, of the user's message or a part of the current date/time (UTC and UTC+7), signs ignored) | 81.9 % (303/370); all 67 ungrounded are the labels `24` ("24 giờ") and `14` ("RSI 14") from the field names; no ungrounded value |
 | Requests per case · latency p50 / p95 · tokens | 2.13 · 8.9 s / 12.4 s (incl. the queue's `AI_MIN_INTERVAL_MS`) · 189,952 in / 7,586 out |
 
 ## 9. Decisions made while building (accepted by the coordinator)
