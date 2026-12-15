@@ -20,6 +20,7 @@ import { CommunityModule } from './modules/community/community.module';
 import { CommunitySamplesModule } from './modules/community-samples/community-samples.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TestSupportModule } from './modules/test-support/test-support.module';
+import { AssistantModule } from './modules/assistant/assistant.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { TestSupportModule } from './modules/test-support/test-support.module';
     WatchlistModule,
     AlertsModule,
     NotificationsModule,
+    AssistantModule,
     // Test routes must not exist at all unless explicitly enabled (route → NOT_FOUND otherwise).
     ...(testEndpointsEnabled(process.env) ? [TestSupportModule] : []),
   ],

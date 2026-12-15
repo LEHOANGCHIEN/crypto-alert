@@ -62,7 +62,8 @@ test('AC-SITE-03 static pages and live status', async ({ page }) => {
 
   // The FAQ lists question/answer pairs; /contact shows the project's GitHub repository link (no form).
   await page.goto('/faq');
-  await expect(page.locator('[data-testid^="faq-item-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="faq-item-"]')).toHaveCount(6);
+  await expect(page.getByTestId('faq-item-6')).toContainText('Trợ lý AI làm được gì?'); // Phase 7f
   await page.goto('/contact');
   const repo = page.getByTestId('contact-repo-link');
   await expect(repo).toHaveAttribute('href', REPO_URL);

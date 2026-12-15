@@ -7,9 +7,10 @@ import { usePreferenceActions } from '../../usePreferenceActions';
 import { LanguageFlag } from './LanguageFlag';
 import { UserMenu } from './UserMenu';
 import { Bell } from '../../../features/notifications';
+import { AssistantButton } from '../../../features/assistant';
 
 /**
- * Right side of both headers: ONE language toggle (shows the flag of the current language, switches to the other one), bell + user
+ * Right side of both headers: "Trợ lý AI" (7f), ONE language toggle (shows the flag of the current language, switches to the other one), bell + user
  * menu (logged in) or Settings icon + Login/Register (guest). The theme toggle exists only in the chart header
  * (`variant="chart"`); the site header changes the theme in Settings / the avatar menu (AC-UI-11).
  */
@@ -26,6 +27,8 @@ export function HeaderControls({ variant }: { variant: 'site' | 'chart' }) {
 
   return (
     <>
+      {/* A guest's narrow site header has no room next to Login/Register: the drawer lists "Trợ lý AI" there. */}
+      <AssistantButton display={!chart && status === 'guest' ? 'hidden @[24rem]:flex' : 'flex'} />
       <button
         type="button"
         data-testid="lang-toggle"

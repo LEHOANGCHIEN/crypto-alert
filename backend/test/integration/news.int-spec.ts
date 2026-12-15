@@ -4,7 +4,7 @@ import { sha256 } from '../../src/common/sha256';
 import { QueryEmbeddingService } from '../../src/modules/ai/query-embedding.service';
 import { NewsEmbedService } from '../../src/modules/news/news-embed.service';
 import { NewsEnrichService } from '../../src/modules/news/news-enrich.service';
-import type { NewsArticleView, NewsList } from '../../src/modules/news/news.service';
+import { NewsService, type NewsArticleView, type NewsList } from '../../src/modules/news/news.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { createTestApp } from '../helpers/app';
 
@@ -332,6 +332,36 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
       await post('ai/enabled', { enabled: false });
       expect(await list({ q: QUERY }, token)).toMatchObject({ searchMode: 'keyword' });
       expect(await list({ q: QUERY, cursor: semantic.nextCursor }, token)).toEqual({ items: [], nextCursor: null, searchMode: 'keyword' });
+    });
+
+    it('assistant search_news (7f): the same similarity search, only the last days, texts in the asked language; keywords as fallback', async () => {
+      await prepare();
+      const news = app.get(NewsService);
+      const search = (over: Partial<Parameters<NewsService['searchForAssistant']>[0]> = {}) => news.searchForAssistant({ query: QUERY, days: 7, locale: 'vi', limit: 5, ...over });
+      const vi = await search();
+      expect(vi.map((a) => a.title)).toEqual(FIREDANCER.map((t) => `[vi] ${t}`));
+      expect(vi[0]).toEqual({ id: expect.any(Number), title: `[vi] ${FIREDANCER[0]}`, source: expect.any(String), publishedAt: expect.stringMatching(/Z$/), summary: expect.stringMatching(/^\[vi\] /), keyPoints: expect.any(Array) });
+      const en = await search({ locale: 'en' });
+      expect(en.map((a) => a.title)).toEqual(FIREDANCER);
+      expect(en[0].summary).toMatch(/^\[en\] /);
+
+      await prisma.newsArticle.update({ where: { id: vi[0].id }, data: { publishedAt: new Date(Date.now() - 10 * 24 * HOUR) } });
+      expect((await search()).map((a) => a.id)).not.toContain(vi[0].id);
+      expect((await search({ days: 30 }))[0].id).toBe(vi[0].id);
+
+      const solana = new Set((await prisma.newsArticleCoin.findMany({ where: { coingeckoId: 'solana' } })).map((c) => c.articleId));
+      const sol = await search({ symbol: 'SOLUSDT' });
+      expect(sol.length).toBeGreaterThan(0);
+      expect(sol.every((a) => solana.has(a.id))).toBe(true);
+      expect(await search({ symbol: 'FAKEUSDT' })).toEqual([]); // no catalog coin: nothing can be tagged with it
+
+      await post('ai/enabled', { enabled: false });
+      const keyword = await search({ query: 'Firedancer, client?', locale: 'en' });
+      expect(keyword.length).toBeGreaterThan(0);
+      expect(keyword.every((a) => /firedancer/i.test(a.title) || /firedancer/i.test(a.summary))).toBe(true);
+      expect(keyword.map((a) => a.publishedAt)).toEqual(keyword.map((a) => a.publishedAt).sort().reverse());
+      expect((await search({ query: 'zzzz qqqq', symbol: 'SOLUSDT' })).length).toBeGreaterThan(0); // no word matches: newest news of the coin
+      expect(await search({ query: 'zzzz qqqq' })).toEqual([]);
     });
 
     it('20 searches per minute and user; guests and plain lists are not counted', async () => {

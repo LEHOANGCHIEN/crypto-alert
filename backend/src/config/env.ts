@@ -45,6 +45,8 @@ export const envSchema = z
     AI_BUDGET_EMBED: z.coerce.number().int().min(0).default(500),
     AI_BUDGET_SEARCH: z.coerce.number().int().min(0).default(200),
     AI_BUDGET_NEWS_TRANSLATE: z.coerce.number().int().min(0).default(60),
+    AI_BUDGET_ASSISTANT: z.coerce.number().int().min(0).default(120), // requests (model rounds) per UTC day, 7f
+    AI_BUDGET_SCREENER_NL: z.coerce.number().int().min(0).default(40),
     AI_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(4500),
     AI_EMBED_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(1000),
     NEWS_PROVIDER: z.enum(['rss', 'mock']).default('rss'),

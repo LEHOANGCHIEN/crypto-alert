@@ -1,6 +1,7 @@
 import { SourceError } from '../sources/source.types';
 import { CUT_OFF, INVALID_RESPONSE, parseAnswerJson, parseLlmJson } from './llm-json';
-import { EMBEDDING_DIMENSIONS, type AiTask, type EmbedKind, type GenerateRequest, type LlmProvider } from './llm-provider.interface';
+import { EMBEDDING_DIMENSIONS, type AiTask, type ChatAnswer, type ChatRequest, type EmbedKind, type GenerateRequest, type GenerateTask, type LlmProvider } from './llm-provider.interface';
+import { mockChatParts } from './mock-chat';
 
 export const MOCK_FAIL_MODES = ['invalid-json', 'error', 'rate-limit', 'unknown-coin', 'too-long', 'html', 'link', 'cut-off'] as const;
 export type MockFailMode = (typeof MOCK_FAIL_MODES)[number];
@@ -52,7 +53,40 @@ function moderate(item: { id: number; text: string }, mode: MockFailMode | null)
   return { id: item.id, verdict: 'allow', categories: [] };
 }
 
-const noCalls = (): Record<MockCallKind, number> => ({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, embed: 0 });
+const noCalls = (): Record<MockCallKind, number> => ({ 'news-enrich': 0, 'coin-translate': 0, moderate: 0, 'news-translate': 0, assistant: 0, 'screener-nl': 0, embed: 0 });
+
+/** `screener-nl` keyword table (docs/AI.md §5e): each part of the text that matches no row is returned in `unmatched`. */
+const SCREENER_WORDS: readonly [pattern: RegExp, set: Record<string, unknown>][] = [
+  [/vốn hoá trên 10 tỷ|vốn hóa trên 10 tỷ|market cap (above|over) 10 ?b(illion)?/iu, { cap: 'gt10b' }],
+  [/vốn hoá (từ )?1 (đến|-) ?10 tỷ|vốn hóa (từ )?1 (đến|-) ?10 tỷ|market cap (between )?1 (and|-|to) ?10 ?b(illion)?/iu, { cap: '1b-10b' }],
+  [/vốn hoá dưới 1 tỷ|vốn hóa dưới 1 tỷ|market cap (below|under) 1 ?b(illion)?/iu, { cap: 'lt1b' }],
+  [/vốn hoá dưới 100 triệu|vốn hóa dưới 100 triệu|market cap (below|under) 100 ?m(illion)?/iu, { cap: 'lt100m' }],
+  [/rsi dưới 30|rsi (below|under) 30|quá bán|oversold/iu, { rsi: 'lt30' }],
+  [/rsi trên 70|rsi (above|over) 70|quá mua|overbought/iu, { rsi: 'gt70' }],
+  [/tăng 24h trên 10|24h (above|over) \+?10/iu, { ch24: 'gt10' }],
+  [/tăng 24h trên 5|24h (above|over) \+?5/iu, { ch24: 'gt5' }],
+  [/giảm (trong )?24h|down (in )?24h/iu, { ch24: 'lt0' }],
+  [/tăng 7 ngày trên 10|7d (above|over) \+?10/iu, { ch7d: 'gt10' }],
+  [/khối lượng trên 100 triệu|volume (above|over) 100 ?m(illion)?/iu, { vol: 'gt100m' }],
+  [/khối lượng trên 10 triệu|volume (above|over) 10 ?m(illion)?/iu, { vol: 'gt10m' }],
+  [/giá dưới 1 (đô|usd|usdt)|price (below|under) 1 ?(usd|usdt)?/iu, { price: 'lt1' }],
+  [/funding âm|negative funding/iu, { funding: 'lt0' }],
+  [/gần đỉnh 52 tuần|near (the )?52.week high/iu, { near: 'high' }],
+  [/gần đáy 52 tuần|near (the )?52.week low/iu, { near: 'low' }],
+  [/mua mạnh|strong buy/iu, { rating: ['STRONG_BUY'] }],
+  [/tăng mạnh nhất|biggest gainers?/iu, { sort: 'change24h', dir: 'desc' }],
+];
+
+export function mockScreenerNl(text: string): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const unmatched: string[] = [];
+  for (const part of text.split(/,|;|\s+và\s+|\s+and\s+/iu).map((p) => p.trim()).filter(Boolean)) {
+    const hits = SCREENER_WORDS.filter(([re]) => re.test(part));
+    if (hits.length === 0) unmatched.push(part.slice(0, 80));
+    for (const [, set] of hits) Object.assign(out, set);
+  }
+  return { ...out, unmatched: unmatched.slice(0, 5) };
+}
 
 /**
  * `news-translate`: a title becomes "[vi] " + title; "[vi] " before every text node that is not only white space; tags and attributes unchanged. `html` adds a tag,
@@ -92,6 +126,8 @@ export class MockLlmProvider implements LlmProvider {
   private counts = noCalls();
   private sent: { task: MockCallKind; input: string }[] = [];
   private failures = new Map<MockCallKind, { left: number; mode: MockFailMode }>();
+  /** `POST /test/ai/hold`: while set, `chat` waits after recording the call (a message stays "in progress" without sleeps). */
+  private hold: { promise: Promise<void>; release: () => void } | null = null;
 
   isEnabled(): boolean {
     return this.enabled;
@@ -106,8 +142,32 @@ export class MockLlmProvider implements LlmProvider {
     return parseLlmJson<T>(JSON.stringify(this.answer(req.task, JSON.parse(req.input), mode)));
   }
 
-  private answer(task: AiTask, input: unknown, mode: MockFailMode | null): unknown {
+  /** Records `{ system, contents, tools }` exactly as the real provider would send them (AC-ASST-02 checks the payload). */
+  async chat(req: ChatRequest): Promise<ChatAnswer> {
+    this.record('assistant', JSON.stringify({ system: req.system, contents: req.contents, tools: req.tools }), 1);
+    if (this.hold) await this.hold.promise;
+    const mode = this.nextFailure('assistant');
+    this.throwIfOutage(mode);
+    if (mode === 'cut-off') throw new SourceError(CUT_OFF);
+    if (mode !== null) throw new SourceError(INVALID_RESPONSE);
+    return { parts: mockChatParts(req), finishReason: 'STOP', usage: { promptTokens: 100, outputTokens: 20 } };
+  }
+
+  setHold(hold: boolean): void {
+    if (hold && !this.hold) {
+      let release!: () => void;
+      const promise = new Promise<void>((r) => (release = r));
+      this.hold = { promise, release };
+    } else if (!hold && this.hold) {
+      this.hold.release();
+      this.hold = null;
+    }
+  }
+
+  private answer(task: GenerateTask, input: unknown, mode: MockFailMode | null): unknown {
     switch (task) {
+      case 'screener-nl':
+        return mockScreenerNl((input as { text: string }).text);
       case 'news-enrich':
         return { items: (input as Article[]).map((a) => enrich(a, mode)) };
       case 'moderate':
@@ -148,6 +208,7 @@ export class MockLlmProvider implements LlmProvider {
     this.counts = noCalls();
     this.sent = [];
     this.failures.clear();
+    this.setHold(false);
   }
 
   private translate({ text }: { text: string }, mode: MockFailMode | null): { text: string } {

@@ -94,6 +94,8 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await expect(header.getByTestId('theme-toggle')).toHaveCount(0);
   await page.getByTestId('user-menu').click();
   await expect(page.getByTestId('menu-settings')).toHaveAttribute('href', '/settings');
+  await expect(page.getByTestId('menu-assistant')).toHaveAttribute('href', '/assistant'); // 7f: avatar-menu item "Trợ lý AI"
+  await expect(page.getByTestId('menu-assistant')).toHaveText('Trợ lý AI');
   const theme = page.getByTestId('menu-theme');
   await expect(theme).toBeVisible();
   await expect(theme).toContainText('Tối'); // first visit is dark

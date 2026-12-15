@@ -1,4 +1,4 @@
-import { daysSinceYearStart, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatRelativeTime, formatTickMark, formatUsd, priceDirection } from './index';
+import { daysSinceYearStart, formatClock, formatDate, formatDecimal, formatFundingRate, formatGmtOffset, formatCompact, formatDateTime, formatPercent, formatPrice, formatRelativeTime, formatTickMark, formatUsd, priceDirection } from './index';
 
 describe('format helpers', () => {
   it('prices follow locale (AC-I18N-04)', () => {
@@ -121,5 +121,10 @@ describe('formatRelativeTime', () => {
     expect(at(59_000, 'en')).toBe('now');
     expect(at(-5_000, 'vi')).toBe('bây giờ');
     expect(at(31 * 86_400_000, 'vi')).toBe('02/11/2026');
+  });
+
+  it('clock time is HH:mm in the timezone (assistant meta line)', () => {
+    expect(formatClock(Date.UTC(2026, 11, 5, 17, 5, 59), 'Asia/Ho_Chi_Minh')).toBe('00:05');
+    expect(formatClock(Date.UTC(2026, 11, 5, 9, 30), 'UTC')).toBe('09:30');
   });
 });

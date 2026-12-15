@@ -6,12 +6,12 @@ import { PrismaCallCounterStore } from '../sources/call-counter.store';
 import { errorCode, SourceError } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { assertEmbeddings, INVALID_RESPONSE } from './llm-json';
-import { LLM_PROVIDER, type EmbedKind, type GenerateRequest, type LlmProvider } from './llm-provider.interface';
-import { MinIntervalQueue } from './min-interval-queue';
+import { LLM_PROVIDER, type ChatAnswer, type ChatRequest, type EmbedKind, type GenerateRequest, type GenerateTask, type LlmProvider } from './llm-provider.interface';
+import { MinIntervalQueue, type QueuePriority } from './min-interval-queue';
 import { MockLlmProvider } from './mock-llm.provider';
 
 /** Rows of `source_call_counters`: `llm:embed` and `llm:search` count embedded texts, the others count requests (docs/AI.md §3). */
-export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:moderate', 'llm:embed', 'llm:search', 'llm:news-translate'] as const;
+export const AI_BUDGET_KEYS = ['llm:news-enrich', 'llm:coin-translate', 'llm:moderate', 'llm:embed', 'llm:search', 'llm:news-translate', 'llm:assistant', 'llm:screener-nl'] as const;
 export type AiBudgetKey = (typeof AI_BUDGET_KEYS)[number];
 
 export const AI_OFF = 'AI_OFF';
@@ -37,6 +37,9 @@ export type AiStatus = {
 };
 
 const utcDay = (): string => new Date().toISOString().slice(0, 10);
+
+/** Explicit actions of a logged-in user wait before job requests in the generate queue (reviews/phase-7f-assistant.decision.md §7). */
+const priorityOf = (task: GenerateTask | 'assistant'): QueuePriority => (task === 'assistant' || task === 'screener-nl' ? 'high' : 'normal');
 
 /**
  * The only way to the LLM: enabled? → reserve the daily budget → wait in the queue → provider → validate → status for /health.
@@ -66,6 +69,8 @@ export class AiService implements OnModuleInit {
       'llm:embed': config.get('AI_BUDGET_EMBED', { infer: true }),
       'llm:search': config.get('AI_BUDGET_SEARCH', { infer: true }),
       'llm:news-translate': config.get('AI_BUDGET_NEWS_TRANSLATE', { infer: true }),
+      'llm:assistant': config.get('AI_BUDGET_ASSISTANT', { infer: true }),
+      'llm:screener-nl': config.get('AI_BUDGET_SCREENER_NL', { infer: true }),
     };
     this.generateQueue = new MinIntervalQueue(config.get('AI_MIN_INTERVAL_MS', { infer: true }));
     this.embedQueue = new MinIntervalQueue(config.get('AI_EMBED_MIN_INTERVAL_MS', { infer: true }));
@@ -88,7 +93,20 @@ export class AiService implements OnModuleInit {
 
   /** One generation request (budget: 1 request of the task). The answer has the shape of `validate`, or the call failed. */
   async generate<T>(req: GenerateRequest, validate: z.ZodType<T>): Promise<T> {
-    return this.call(req.task, `llm:${req.task}`, 1, () => this.generateQueue.run(() => this.validated(req, validate)));
+    return this.call(req.task, `llm:${req.task}`, 1, () => this.generateQueue.run(() => this.validated(req, validate), priorityOf(req.task)));
+  }
+
+  /**
+   * One round of the assistant (budget: 1 request of `llm:assistant`, reserved before the round waits in the queue's high lane).
+   * The deadline is checked when the round's turn comes: a round that waited past it is not sent (`TIMEOUT`).
+   */
+  async chat(req: ChatRequest): Promise<ChatAnswer> {
+    return this.call('assistant', 'llm:assistant', 1, () =>
+      this.generateQueue.run(async () => {
+        if (Date.now() >= req.deadline) throw new SourceError('TIMEOUT');
+        return this.provider.chat(req);
+      }, 'high'),
+    );
   }
 
   private async validated<T>(req: GenerateRequest, validate: z.ZodType<T>): Promise<T> {
@@ -109,7 +127,7 @@ export class AiService implements OnModuleInit {
     return this.call(task, `llm:${task}`, items.length, async () => {
       const answers: T[] = [];
       // Each request waits its own turn: the requests-per-minute limit holds between them, and other tasks may go in between.
-      for (const { req, validate } of items) answers.push(await this.generateQueue.run(() => this.validated(req, validate)));
+      for (const { req, validate } of items) answers.push(await this.generateQueue.run(() => this.validated(req, validate), priorityOf(task)));
       return answers;
     });
   }

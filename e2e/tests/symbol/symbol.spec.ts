@@ -201,7 +201,10 @@ test('AC-SYM-04 derivatives cards on the overview', async ({ page, request }) =>
   await expect(page.getByTestId('deriv-funding')).toHaveText(vi.funding(d.fundingRate!));
   const countdown = page.getByTestId('deriv-countdown');
   await expect(countdown).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
-  const remaining = async () => d.nextFundingTime! - (await page.evaluate(() => Date.now()));
+  // The deadline the page shows must be the one the API reports now (a settlement passing in between would make them differ).
+  const shownNext = Number(await countdown.getAttribute('data-next'));
+  expect(shownNext).toBe((await derivOf(request, 'BTCUSDT')).nextFundingTime);
+  const remaining = async () => shownNext - (await page.evaluate(() => Date.now()));
   const first = seconds((await countdown.innerText()).trim());
   expect(Math.abs(first - (await remaining()) / 1000)).toBeLessThanOrEqual(2);
   await page.clock.fastForward(5000);

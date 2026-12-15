@@ -1,7 +1,16 @@
 import { Logger } from '@nestjs/common';
 import { SourceError } from '../sources/source.types';
 import { CUT_OFF, INVALID_RESPONSE, parseAnswerJson, parseLlmJson } from './llm-json';
-import { EMBEDDING_DIMENSIONS, type EmbedKind, type GenerateRequest, type JsonSchema, type LlmProvider } from './llm-provider.interface';
+import {
+  EMBEDDING_DIMENSIONS,
+  type ChatAnswer,
+  type ChatPart,
+  type ChatRequest,
+  type EmbedKind,
+  type GenerateRequest,
+  type JsonSchema,
+  type LlmProvider,
+} from './llm-provider.interface';
 
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 /** Five long news cards are about 6,000 output tokens; a timeout would only send the same batch again. */
@@ -12,8 +21,11 @@ type Fetch = typeof fetch;
 type Part = { text?: unknown; thought?: boolean };
 type GenerateAnswer = {
   candidates?: { finishReason?: string; content?: { parts?: Part[] } }[];
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number };
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number; thoughtsTokenCount?: number };
 };
+/** One assistant round may wait for tools of earlier rounds; it never takes longer than this or the message's deadline. */
+export const GEMINI_CHAT_TIMEOUT_MS = 60_000;
+export const ASSISTANT_TEMPERATURE = 0.2;
 
 /** Our lower-case schema → Gemini's `responseSchema` (upper-case types, every property required). */
 export function toGeminiSchema(s: JsonSchema): Record<string, unknown> {
@@ -29,7 +41,7 @@ export function toGeminiSchema(s: JsonSchema): Record<string, unknown> {
       return {
         type: 'OBJECT',
         properties: Object.fromEntries(names.map((n) => [n, toGeminiSchema(s.properties[n])])),
-        required: names,
+        required: s.required ? [...s.required] : names,
         propertyOrdering: names,
       };
     }
@@ -74,6 +86,34 @@ export class GeminiProvider implements LlmProvider {
     if (candidate?.finishReason !== 'STOP') throw new SourceError(INVALID_RESPONSE);
     const text = (candidate.content?.parts ?? []).filter((p) => p.thought !== true && typeof p.text === 'string').map((p) => p.text as string).join('');
     return parseAnswerJson<T>(text);
+  }
+
+  /**
+   * One round of function calling (reviews/phase-7f-assistant.decision.md §3). The model's parts are returned exactly as received
+   * (every key kept, `thoughtSignature` included) so the caller can send them back unchanged in the next round.
+   */
+  async chat(req: ChatRequest): Promise<ChatAnswer> {
+    const timeoutMs = Math.min(GEMINI_CHAT_TIMEOUT_MS, req.deadline - Date.now());
+    if (timeoutMs <= 0) throw new SourceError('TIMEOUT');
+    const answer = await this.post<GenerateAnswer>(this.model, 'generateContent', timeoutMs, {
+      systemInstruction: { parts: [{ text: req.system }] },
+      contents: req.contents,
+      tools: [{ functionDeclarations: req.tools }],
+      toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+      generationConfig: { temperature: ASSISTANT_TEMPERATURE, maxOutputTokens: req.maxOutputTokens },
+    });
+    const usage = answer.usageMetadata;
+    if (usage) this.log.log(JSON.stringify({ task: req.task, promptTokens: usage.promptTokenCount ?? null, outputTokens: usage.candidatesTokenCount ?? null, thoughtsTokens: usage.thoughtsTokenCount ?? null }));
+    const candidate = answer.candidates?.[0];
+    if (candidate?.finishReason === 'MAX_TOKENS') throw new SourceError(CUT_OFF);
+    if (candidate?.finishReason !== 'STOP') throw new SourceError(INVALID_RESPONSE); // blocked, MALFORMED_FUNCTION_CALL, no candidate
+    const parts = candidate.content?.parts;
+    if (!Array.isArray(parts) || parts.length === 0 || !parts.every((p) => typeof p === 'object' && p !== null)) throw new SourceError(INVALID_RESPONSE);
+    return {
+      parts: parts as unknown as ChatPart[],
+      finishReason: candidate.finishReason,
+      usage: { promptTokens: usage?.promptTokenCount ?? null, outputTokens: usage ? (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0) : null },
+    };
   }
 
   async embed(texts: string[], kind: EmbedKind): Promise<number[][]> {

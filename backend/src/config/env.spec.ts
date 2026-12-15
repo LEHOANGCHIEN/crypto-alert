@@ -107,6 +107,8 @@ describe('env validation', () => {
       AI_BUDGET_MODERATE: 100,
       AI_BUDGET_EMBED: 500,
       AI_BUDGET_SEARCH: 200,
+      AI_BUDGET_ASSISTANT: 120,
+      AI_BUDGET_SCREENER_NL: 40,
       AI_MIN_INTERVAL_MS: 4500,
       AI_EMBED_MIN_INTERVAL_MS: 1000,
       NEWS_PROVIDER: 'rss',

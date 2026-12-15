@@ -23,3 +23,8 @@ export class AiBudgetDto {
   @RequiredEnum(AI_BUDGET_KEYS) key!: AiBudgetKey;
   @Max(100_000, RANGE(0, 100_000)) @Min(0, RANGE(0, 100_000)) @IsInt() @IsDefined() limit!: number;
 }
+
+/** POST /test/ai/hold (7f): while `hold` is true the mock's assistant rounds wait (a message stays in progress, no sleeps). */
+export class AiHoldDto {
+  @IsBoolean() @IsDefined() hold!: boolean;
+}

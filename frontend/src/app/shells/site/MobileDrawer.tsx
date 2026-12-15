@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { itemTestId, useMenuItems } from './menuItems';
 import { MenuLink } from './MegaMenu';
 
-/** Below 1024 px the menus move into a menu button that opens a drawer (AC-UI-09): same items + a Settings link. */
+/** Below 1024 px the menus move into a menu button that opens a drawer (AC-UI-09): same items + "Trợ lý AI" + a Settings link. */
 export function MobileDrawer() {
   const { t } = useTranslation();
-  const { products, markets, community, news } = useMenuItems();
+  const { products, markets, community, news, assistant } = useMenuItems();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -57,6 +57,8 @@ export function MobileDrawer() {
             {news.map((i) => (
               <MenuLink key={itemTestId(i)} item={i} onNavigate={() => setOpen(false)} />
             ))}
+            <span className="mt-3 border-t border-border" />
+            <MenuLink item={assistant} onNavigate={() => setOpen(false)} />
             <Link
               to="/settings"
               data-testid="nav-settings-drawer"

@@ -80,8 +80,13 @@ Examples:
 | `INTERNAL_ERROR` | 500 | Unexpected; details logged server-side only |
 | `MARKET_DATA_UNAVAILABLE` | 503 | Provider unreachable / no current price for the symbol; for `kline:subscribe`: global cap of 200 upstream kline streams reached |
 | `SOURCE_UNAVAILABLE` | 503 | An external data source (CoinGecko, Binance Futures, alternative.me) has no cached data yet |
-| `AI_UNAVAILABLE` | 503 | `POST /news/:id/translate`: the provider failed or its answer was unusable (nothing stored) — v0.7.5.3 |
-| `AI_BUDGET_EXHAUSTED` | 503 | `POST /news/:id/translate`: today's `llm:news-translate` budget cannot pay for every request of this article (nothing spent) — v0.7.5.3 |
+| `AI_UNAVAILABLE` | 503 | `POST /news/:id/translate`: the provider failed or its answer was unusable (nothing stored) — v0.7.5.3; `POST /assistant/messages` and `POST /screener/parse`: outage, unusable or empty answer, a 4th round that still asks for a tool, or the 120 s deadline (nothing stored) — Phase 7f |
+| `AI_BUDGET_EXHAUSTED` | 503 | `POST /news/:id/translate`: today's `llm:news-translate` budget cannot pay for every request of this article (nothing spent) — v0.7.5.3; `POST /assistant/messages`: a round could not reserve a unit of `llm:assistant` (units of earlier rounds stay counted, nothing stored); `POST /screener/parse`: `llm:screener-nl` used up today — Phase 7f |
+| `CONVERSATION_NOT_FOUND` | 404 | An assistant conversation that does not exist **or belongs to another user** (also when it was deleted while its answer was being made) — Phase 7f |
+| `ASSISTANT_MESSAGE_NOT_FOUND` | 404 | Confirm/dismiss of a message that does not exist, belongs to another user, or has no alert draft — Phase 7f |
+| `ACTION_ALREADY_DONE` | 409 | Confirm/dismiss of an alert draft that is no longer `pending` — Phase 7f |
+| `ASSISTANT_BUSY` | 409 | This user already has an assistant message in progress — Phase 7f |
+| `ASSISTANT_OFF` | 503 | AI is off (`LLM_PROVIDER=off`, `POST /test/ai/enabled {false}`) or the budget of that task (`llm:assistant`, `llm:screener-nl`) is 0 — Phase 7f |
 | `SUBSCRIPTION_LIMIT_REACHED` | — (socket ack only) | `kline:subscribe` when this socket already holds 2 kline subscriptions |
 
 Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `/login?error=<CODE>`**, never a JSON envelope. Codes: `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED` and the existing `RATE_LIMITED`. They have no HTTP status; the frontend translates them with `errors.<CODE>` (§5) and removes the query parameter.
@@ -271,6 +276,19 @@ type ModerationItem = {
   modStatus: 'pending'|'allow'|'review'|'block'|'skipped'; categories: ModerationCategory[];
   reports: { count: number /* unresolved */; reasons: { reason: ReportReason; count: number }[]; notes: string[] }; createdAt: string;
 };
+type ConversationCard = { id: number; title: string /* the first user message, one line, ≤ 80 chars */; updatedAt: string }; // Phase 7f
+type Conversation = { id: number; title: string; messages: AssistantMessage[] /* oldest first, all */ };
+type AssistantMessage = {
+  id: number; role: 'user'|'assistant'; text: string /* plain text; an answer uses only paragraphs, "- " / "1. " lists, **bold** and [n] */;
+  toolCalls: { name: string; args: Record<string, unknown> /* as validated */; ok: boolean; code: string|null }[];
+  citations: { n: number; news: NewsItem|null /* null when the article was deleted by retention */ }[];
+  action: AlertDraftAction|ScreenAction|null; dataAt: string|null /* oldest data time of the tool results */; createdAt: string;
+};
+type AlertDraftAction = { type: 'alert'; symbol: string; condition: AlertCondition; targetPrice: number; priceAtDraft: number; status: 'pending'|'created'|'dismissed'; alertId: number|null };
+type ScreenAction = { type: 'screen'; filters: ScreenerFilters; sort: string /* SortId */; dir: 'asc'|'desc'; total: number; rows: ScreenRow[] /* ≤ 10, snapshot at answer time */ };
+type ScreenerFilters = { cap?: string; ch24?: string; ch7d?: string; price?: string; vol?: string; rsi?: string; funding?: string; near?: string; rating?: TechRating[] }; // exactly the URL values of /screener (§3.12)
+type ScreenRow = { symbol: string; name: string|null; lastPrice: number; change24hPct: number; marketCapUsd: number|null; quoteVolume: number; rsi14: number|null }; // the ScreenerRow fields, live price overlay
+type AssistantStatus = { enabled: boolean; remainingToday: number };
 
 type Health = {
   status: "ok" | "degraded";   // degraded if db down or market data not connected
@@ -404,7 +422,7 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 
 | Method & path | Body | Success `data` | Effect |
 |---|---|---|---|
-| `POST /test/reset` | — | `{ ok: true }` | Truncate all tables, run seed, reset mock (prices, open candles, counters, disconnect state), disconnect all Socket.IO clients, drop all kline subscriptions (upstream unsubscribed immediately) and the pending/last-sent `tickers:update` state, reset rate-limit storage, reload alert worker |
+| `POST /test/reset` | — | `{ ok: true }` | Truncate all tables, run seed, reset mock (prices, open candles, counters, disconnect state), disconnect all Socket.IO clients, drop all kline subscriptions (upstream unsubscribed immediately) and the pending/last-sent `tickers:update` state, reset rate-limit storage, reload alert worker, release the assistant's in-progress messages (7f: the assistant tables and `screener_nl_cache` are emptied with the others) |
 | `POST /test/market/tick` | `{ symbol: string, price: number, quoteVolume?: number }` | `{ ticker: Ticker }` | Set last price; adjust 24h high/low; update the open candle (close/high/low) of every interval of that symbol; emit through PriceBus (→ `tickers:update`, `kline:update`, AlertWorker) |
 | `POST /test/market/close-candle` | `{ symbol: string, interval: Interval }` | `{ closed: Candle, opened: Candle }` | Emit current open candle with `isClosed: true` (and cache it), then open the next one (`openTime = closed.closeTime + 1`, O=H=L=C=previous close) |
 | `POST /test/market/disconnect` | `{ durationMs?: number }` (default 3000) | `{ ok: true }` | Mock goes `reconnecting` for `durationMs`, then `connected` and resumes |
@@ -436,10 +454,11 @@ Mock AI and mock news feeds (Phase 7d, AI.md):
 
 | Method & path | Body | Success | Effect |
 |---|---|---|---|
-| `GET /test/ai/calls` | — | `{ counts: { 'news-enrich': number, 'coin-translate': number, moderate: number, 'news-translate': number, embed: number }, payloads: { task, input }[] }` | Generation counts are **requests**, `embed` counts **texts** (documents and search queries); `payloads` = the last 50 requests exactly as the provider received them |
+| `GET /test/ai/calls` | — | `{ counts: { 'news-enrich': number, 'coin-translate': number, moderate: number, 'news-translate': number, assistant: number, 'screener-nl': number, embed: number }, payloads: { task, input }[] }` (7f: `assistant` counts model rounds; its payload is the JSON of `{ system, contents, tools }` as the real provider would send it) | Generation counts are **requests**, `embed` counts **texts** (documents and search queries); `payloads` = the last 50 requests exactly as the provider received them |
 | `POST /test/ai/enabled` | `{ enabled: boolean }` | `{ ok: true }` | `false` = behaves like `LLM_PROVIDER=off` |
-| `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'moderate' \| 'news-translate' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' \| 'link' \| 'cut-off' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML. For `news-translate`: `html` adds a tag, `link` changes the first `href`, `too-long` drops every tag (v0.7.5.3). `invalid-json` fails with `INVALID_JSON`, `cut-off` with `CUT_OFF` (what Gemini's `MAX_TOKENS` becomes; v0.7.5.4) |
-| `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:moderate' \| 'llm:embed' \| 'llm:search' \| 'llm:news-translate', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset; `0` switches the task off (Phase 7e) |
+| `POST /test/ai/fail-next` | `{ task: 'news-enrich' \| 'coin-translate' \| 'moderate' \| 'news-translate' \| 'assistant' \| 'screener-nl' \| 'embed', count: number, mode?: 'invalid-json' \| 'error' \| 'rate-limit' \| 'unknown-coin' \| 'too-long' \| 'html' \| 'link' \| 'cut-off' }` (default `invalid-json`) | `{ ok: true }` | The next `count` requests of that task answer badly: unusable JSON, `HTTP_400`, `HTTP_429`, or a well-formed answer with an unknown coin / an over-long summary / HTML. For `news-translate`: `html` adds a tag, `link` changes the first `href`, `too-long` drops every tag (v0.7.5.3). `invalid-json` fails with `INVALID_JSON`, `cut-off` with `CUT_OFF` (what Gemini's `MAX_TOKENS` becomes; v0.7.5.4) |
+| `POST /test/ai/budget` | `{ key: 'llm:news-enrich' \| 'llm:coin-translate' \| 'llm:moderate' \| 'llm:embed' \| 'llm:search' \| 'llm:news-translate' \| 'llm:assistant' \| 'llm:screener-nl', limit: number }` | `{ ok: true }` | Overrides one daily budget until the next reset; `0` switches the task off (Phase 7e) |
+| `POST /test/ai/hold` | `{ hold: boolean }` | `{ ok: true }` | 7f: while `true`, every mock assistant round waits after it was recorded (a message stays in progress, e.g. for `ASSISTANT_BUSY`) until `{ hold: false }` or a reset |
 | `POST /test/news/feed` | `{ source: string, items: { title: string, link: string, description?: string, content?: string, publishedAt?: string \| null }[], error?: string \| null }` | `{ ok: true }` | Replaces the items of that mock feed (`content` = HTML of `content:encoded`); `error` (e.g. `HTTP_503`) makes that one feed fail |
 | `GET /test/news/content-calls` | — | `{ urls: string[] }` | Every article page the mock page provider was asked for since the last reset. A URL without a page fixture answers like a blocked page (`HTTP_403`) |
 | `POST /test/catalog/profile-description` | `{ coingeckoId: string, description: string \| null }` | `{ ok: true }` | Changes the stored English description of one coin profile |
@@ -450,6 +469,12 @@ Community users (Phase 7e):
 |---|---|---|---|
 | `POST /test/users/role` | `{ email: string, role: Role }` | `{ ok: true }` | Sets the role; it reaches the access token with the next login or refresh. Unknown email → `USER_NOT_FOUND` |
 | `POST /test/users/verify-email` | `{ email: string }` | `{ ok: true }` | Marks the address as verified without an email |
+
+Assistant (Phase 7f):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `POST /test/assistant/seed` | `{ email: string, count: number (1–50) }` | `{ conversationId: number }` | Stores one new conversation of that user with `count` question/answer pairs created now (they count towards the 30 per UTC day, e.g. for `RATE_LIMITED` in AC-ASST-07); no AI call. Unknown email → `USER_NOT_FOUND` |
 
 `POST /test/reset` additionally: clears the mock outbox, switches the mock email provider on, resets the `email` rate-limit bucket and the 60 s windows; restores the mock Google provider (on, no queued identity, no pending codes); resets source states and call counters, loads the catalog / sentiment / derivatives mock fixtures into their tables and memory, loads the `market-snapshots` fixture (timestamps shifted so the last point is "now"; covers 35 days at 30-minute steps) and recomputes the indicator snapshots of the mock symbols. Phase 7d: also truncates `news_articles`, `news_article_coins`, `coin_description_translations` and `ai_query_cache`, resets the mock feeds to their fixtures (times relative to the reset), clears the recorded page requests, and resets the AI mock (on, counters and payloads cleared, queued failures dropped, budgets back to the env values) and the `ai-search` rate-limit bucket. The fixtures are **not** ingested: tests run the jobs. Phase 7e: also empties every community table (`ideas`, `idea_images`, `minds`, `comments`, `likes`, `follows`, `community_votes`, `reports`) and the `community-*` rate-limit buckets; there is no community content after a reset.
 
@@ -483,6 +508,7 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | Method & path | Success | Errors |
 |---|---|---|
 | `GET /screener` | **200** `{ rows: ScreenerRow[]; updatedAt: string }` — one row per TRADING USDT pair; works even when every non-Binance source is down (their fields are `null`); cached in memory 30 s | `MARKET_DATA_UNAVAILABLE` |
+| `POST /screener/parse` (Phase 7f, **user**) — body `{ text: string (3–300 after cleaning, one line), locale: 'vi'\|'en' }` | **200** `ScreenerQuery` = `{ filters: ScreenerFilters, sort: string, dir: 'asc'\|'desc', unmatched: string[], cached: boolean }` — the description converted into exactly the URL values of `/screener` (never `cat`; `sort`/`dir` default `marketCap`/`desc`); `unmatched` lists, in the user's words, the conditions the values cannot express exactly (≤ 5 × 80 characters); a text seen before (same SHA-256 of the trimmed, lower-cased, whitespace-collapsed text) is answered from the cache with `cached: true`, without an AI call and without counting for the rate limit | `VALIDATION_ERROR`, `ASSISTANT_OFF` (AI off or `llm:screener-nl` budget 0), `RATE_LIMITED` (bucket `screener-parse`: 20 AI requests per user and hour, `Retry-After`), `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
 
 ### 3.13 Symbols — `/api/v1/symbols/:symbol` (public, Phase 7c)
 
@@ -569,6 +595,27 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 | Reports | 3 unresolved reports of different users hide the item (`hiddenBy: 'reports'`) until an admin decides |
 | Admin queue | Items that are `HIDDEN`, or whose AI verdict is `review`/`block` without an admin decision, or with unresolved reports. `restore` → `PUBLISHED`, `remove` → `REMOVED` + `COMMUNITY_MODERATION` to the author; both resolve the reports |
 | Notifications | Never for your own actions. `COMMUNITY_COMMENT` → author of the idea/mind · `COMMUNITY_REPLY` → author of the top-level comment (and `COMMUNITY_COMMENT` → author of the idea/mind if different) · `COMMUNITY_LIKE` and `COMMUNITY_FOLLOW` once per actor and target, also after undoing and repeating · `COMMUNITY_NEW_IDEA` → ≤ 1000 followers, in the background after the commit · `COMMUNITY_MODERATION` → author, AI block or admin remove |
+
+### 3.16 Assistant — `/api/v1/assistant` (user only, never public; Phase 7f, reviews/phase-7f-assistant.decision.md)
+
+| Method & path | Body / query | Success `data` | Errors |
+|---|---|---|---|
+| `GET /assistant/status` | — | **200** `AssistantStatus` — `enabled` = AI on and `llm:assistant` budget > 0; `remainingToday` = 30 − the user's stored messages since UTC midnight (≥ 0). No AI call | — |
+| `GET /assistant/conversations` | `limit?` 1–50 (20), `cursor?` | **200** `Page<ConversationCard>`, newest `updatedAt` first (keyset cursor) | `VALIDATION_ERROR` |
+| `GET /assistant/conversations/:id` | — | **200** `Conversation` | `CONVERSATION_NOT_FOUND` |
+| `DELETE /assistant/conversations/:id` | — | **200** `{ id }` (its messages are deleted with it) | `CONVERSATION_NOT_FOUND` |
+| `POST /assistant/messages` | `{ conversationId?: number, text: string (1–1000 after cleaning, plain user text), locale: 'vi'\|'en', context?: { symbol?: string } }` | **201** `{ conversation: ConversationCard, userMessage: AssistantMessage, assistantMessage: AssistantMessage }`; without `conversationId` a new conversation is created | `VALIDATION_ERROR`, `ASSISTANT_OFF`, `CONVERSATION_NOT_FOUND`, `ASSISTANT_BUSY`, `RATE_LIMITED`, `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
+| `POST /assistant/messages/:id/confirm-alert` | — | **201** `{ alert: Alert, message: AssistantMessage }` — the draft becomes an alert through the same checks and insert as `POST /alerts` (§3.5), the action becomes `created` with `alertId` | `VALIDATION_ERROR` (id), `ASSISTANT_MESSAGE_NOT_FOUND`, `ACTION_ALREADY_DONE`, then every error of `POST /alerts` in its check order (`VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `ALERT_LIMIT_REACHED`, `MARKET_DATA_UNAVAILABLE`, `ALERT_CONDITION_ALREADY_MET`) |
+| `POST /assistant/messages/:id/dismiss` | — | **200** `AssistantMessage` with the action `dismissed` | `VALIDATION_ERROR` (id), `ASSISTANT_MESSAGE_NOT_FOUND`, `ACTION_ALREADY_DONE` |
+
+| Rule | Value |
+|---|---|
+| Check order of `POST /assistant/messages` | body → AI on and budget > 0 (`ASSISTANT_OFF`) → conversation of this user (`CONVERSATION_NOT_FOUND`) → no other message of this user in progress (`ASSISTANT_BUSY`) → 30 per UTC day (`RATE_LIMITED`, `Retry-After` = seconds to the next UTC midnight) → 6 per minute (bucket `assistant`, `RATE_LIMITED` + `Retry-After`) → the answer (docs/AI.md §5d) |
+| Storage | The user message and the answer are inserted together in one transaction **only after the answer succeeded**; a failed message stores nothing and does not count for the day. A new conversation is titled with the first message; a user keeps at most 50 conversations (creating the 51st deletes the least recently updated one). Sending to a conversation moves it to the top |
+| Sent to the model | The question, the last 10 stored messages of that conversation as text, the time, and `context.symbol` when it is a TRADING pair (an unknown pair is ignored); never the user's email, username, display name, id, settings, alerts or watchlist |
+| Answer text | `<` and `>` are stripped; `[n]` markers refer to `citations` (only articles that the news search returned for this answer); ≤ 6,000 characters |
+| Alert drafts | The model can only draft (`action.type = 'alert'`, `status: 'pending'`); nothing is created until the user's `confirm-alert`. Confirm and dismiss lock the message row in one transaction: only a `pending` draft of this user's answer can change, once (two confirms at once → one `201`, one `ACTION_ALREADY_DONE`). A `POST /alerts` error rolls everything back, so the draft stays `pending` and can be retried; after the commit the AlertWorker watches the new alert as after `POST /alerts` |
+| Page views | `status`, the lists and a conversation make no AI call |
 
 ## 4. Socket.IO
 

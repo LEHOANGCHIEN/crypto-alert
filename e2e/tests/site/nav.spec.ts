@@ -28,6 +28,15 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
   await expect(page.getByTestId('nav-settings')).toHaveAttribute('href', '/settings');
   await expect(header.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
+  // Since 7f: a "Trợ lý AI" button, sparkle icon + text from 1280 px, icon only below (AC-ASST-01 covers what it opens).
+  const assistantButton = header.getByTestId('assistant-button');
+  await expect(assistantButton).toHaveText('Trợ lý AI');
+  await expect(assistantButton.getByText('Trợ lý AI')).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect(assistantButton).toBeVisible();
+  await expect(assistantButton.getByText('Trợ lý AI')).toBeHidden();
+  await expect(assistantButton).toHaveAttribute('aria-label', 'Trợ lý AI');
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Guest header on a phone (390×844): Login and Register stay visible and nothing overflows (site-shell included).
   await page.setViewportSize({ width: 390, height: 844 });
@@ -172,6 +181,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await page.getByTestId('nav-chart').click();
   await expect(page).toHaveURL(/\/chart\/ETHUSDT$/);
   await expect(page.getByTestId('site-header')).toHaveCount(0); // the chart page uses the chart shell
+  await expect(page.getByTestId('assistant-button')).toBeVisible(); // 7f: also in the chart header
 
   // Below 1024 px the menus move into a menu button (drawer).
   await page.goto('/screener');
@@ -182,6 +192,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page.getByTestId('nav-main')).toBeVisible();
   await expect(page.getByTestId('nav-screener')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('nav-settings-drawer')).toHaveAttribute('href', '/settings');
+  await expect(page.getByTestId('nav-assistant')).toHaveAttribute('href', '/assistant'); // 7f: drawer item "Trợ lý AI"
   await page.getByTestId('nav-alerts').click();
   await expect(page).toHaveURL(/\/alerts$/);
   await expect(page.getByTestId('nav-main')).toHaveCount(0);

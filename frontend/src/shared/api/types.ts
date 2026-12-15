@@ -266,3 +266,27 @@ export type ModerationItem = {
 /** `GET /community/search` */
 export type CommunitySearch = { ideas: IdeaCard[]; users: ProfileCard[] };
 export type Votes = { day: string; bull: number; bear: number; myVote: VoteSide | null };
+
+/** Phase 7f (API.md §2, §3.12, §3.16): filters use exactly the URL values of /screener (`cat` is never set by text). */
+export type ScreenerFilters = { cap?: string; ch24?: string; ch7d?: string; price?: string; vol?: string; rsi?: string; funding?: string; near?: string; rating?: TechRating[] };
+/** `POST /screener/parse` */
+export type ScreenerQuery = { filters: ScreenerFilters; sort: string; dir: 'asc' | 'desc'; unmatched: string[]; cached: boolean };
+export type ScreenRow = { symbol: string; name: string | null; lastPrice: number; change24hPct: number; marketCapUsd: number | null; quoteVolume: number; rsi14: number | null };
+export type AlertDraftAction = { type: 'alert'; symbol: string; condition: AlertCondition; targetPrice: number; priceAtDraft: number; status: 'pending' | 'created' | 'dismissed'; alertId: number | null };
+export type ScreenAction = { type: 'screen'; filters: ScreenerFilters; sort: string; dir: 'asc' | 'desc'; total: number; rows: ScreenRow[] };
+export type AssistantToolCall = { name: string; args: Record<string, unknown>; ok: boolean; code: string | null };
+export type AssistantMessage = {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  toolCalls: AssistantToolCall[];
+  citations: { n: number; news: NewsItem | null }[];
+  action: AlertDraftAction | ScreenAction | null;
+  dataAt: string | null;
+  createdAt: string;
+};
+export type ConversationCard = { id: number; title: string; updatedAt: string };
+export type Conversation = { id: number; title: string; messages: AssistantMessage[] };
+export type AssistantStatus = { enabled: boolean; remainingToday: number };
+/** `POST /assistant/messages` → 201 */
+export type SendResult = { conversation: ConversationCard; userMessage: AssistantMessage; assistantMessage: AssistantMessage };
