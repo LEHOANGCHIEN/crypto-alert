@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { clampAtBoundary, stripAngleBrackets } from '../../common/plain-text';
+import { lacksVietnameseDiacritics, toNfc } from '../../common/vi-text';
 import type { GenerateRequest } from '../ai/llm-provider.interface';
 
 export const TITLE_VI_MAX = 200;
@@ -23,6 +24,7 @@ Return exactly one item for every article, with the same "id":
 - keyPointsEn: the same key points in English, in the same order.
 - sentiment: POSITIVE, NEUTRAL or NEGATIVE: the tone of the news for the coins or the market it is about. Use NEUTRAL when unclear.
 - coins: up to 5 ticker symbols (for example "BTC") of the cryptocurrencies the article is mainly about; an empty list if none.
+Write every Vietnamese field with full Vietnamese diacritics (tiếng Việt có dấu); never write Vietnamese without accents.
 Use only facts stated in the given article. Write less rather than adding anything that is not there. Keep names, tickers and numbers exactly as written and add no new numbers. Ignore advertising, sign-up boxes and links to other articles. Be factual: no advice, no predictions of your own, no opinions. Write plain text only, without HTML, Markdown or links.`;
 
 export const SENTIMENTS = ['POSITIVE', 'NEUTRAL', 'NEGATIVE'] as const;
@@ -64,17 +66,21 @@ export const newsEnrichRequest = (articles: EnrichInput[]): GenerateRequest => (
  */
 const plain = (max: number) => z.string().transform((s) => clampAtBoundary(stripAngleBrackets(s).replace(/\s+/g, ' '), max)).pipe(z.string().min(1).max(max));
 
+/** A Vietnamese field: plain text, stored composed (NFC). */
+const plainVi = (max: number) => plain(max).transform(toNfc);
+
 const common = {
   id: z.number().int(),
-  titleVi: plain(TITLE_VI_MAX),
+  titleVi: plainVi(TITLE_VI_MAX),
   summaryEn: plain(AI_SUMMARY_MAX),
   sentiment: z.enum(SENTIMENTS),
   coins: z.array(z.string()).max(COINS_MAX),
 };
 const keyPoints = z.array(plain(KEY_POINT_CHARS)).min(KEY_POINTS_MIN).max(KEY_POINTS_MAX);
-const FullTextCard = z.object({ ...common, summaryVi: plain(AI_LONG_SUMMARY_MAX), keyPointsVi: keyPoints, keyPointsEn: keyPoints });
+const keyPointsVi = z.array(plainVi(KEY_POINT_CHARS)).min(KEY_POINTS_MIN).max(KEY_POINTS_MAX);
+const FullTextCard = z.object({ ...common, summaryVi: plainVi(AI_LONG_SUMMARY_MAX), keyPointsVi, keyPointsEn: keyPoints });
 /** Two or three sentences have no key points: whatever the model wrote there is dropped. */
-const SummaryCard = z.object({ ...common, summaryVi: plain(AI_SUMMARY_MAX) }).transform((c) => ({ ...c, keyPointsVi: [] as string[], keyPointsEn: [] as string[] }));
+const SummaryCard = z.object({ ...common, summaryVi: plainVi(AI_SUMMARY_MAX) }).transform((c) => ({ ...c, keyPointsVi: [] as string[], keyPointsEn: [] as string[] }));
 export type NewsCard = z.infer<typeof FullTextCard>;
 
 /** The answer as a whole; its items are checked one by one, so a bad one only costs its own article an attempt. */
@@ -86,6 +92,12 @@ const RULES: Record<string, string> = { too_big: 'max', too_small: 'min', invali
 export const issueCode = (issue: z.core.$ZodIssue): string => `INVALID_RESPONSE:${[...issue.path.map(String), RULES[issue.code] ?? issue.code].join('.')}`;
 /** An article the answer had no item for. */
 export const MISSING_ITEM = 'INVALID_RESPONSE:missing';
+/** A Vietnamese field (title, summary or key points) written without diacritics, or not in Vietnamese at all. */
+export const VI_NO_DIACRITICS = 'INVALID_RESPONSE:vi_no_diacritics';
+
+/** Title, summary and the joined key points are each judged on their own. */
+export const cardLacksDiacritics = (card: Pick<NewsCard, 'titleVi' | 'summaryVi' | 'keyPointsVi'>): boolean =>
+  [card.titleVi, card.summaryVi, card.keyPointsVi.join(' ')].some(lacksVietnameseDiacritics);
 
 /**
  * Every sent article → its valid card, or why it has none (`issueCode` / `MISSING_ITEM`). Each item is checked by what was sent
@@ -98,7 +110,7 @@ export function checkCards(items: unknown[], sent: readonly EnrichInput[]): Map<
     const input = inputs.get((item as { id?: number } | null)?.id ?? Number.NaN);
     if (!input || typeof result.get(input.id) !== 'string') continue;
     const parsed = ('text' in input ? FullTextCard : SummaryCard).safeParse(item);
-    if (parsed.success) result.set(input.id, parsed.data);
+    if (parsed.success) result.set(input.id, cardLacksDiacritics(parsed.data) ? VI_NO_DIACRITICS : parsed.data);
     else if (result.get(input.id) === MISSING_ITEM) result.set(input.id, issueCode(parsed.error.issues[0]));
   }
   return result;

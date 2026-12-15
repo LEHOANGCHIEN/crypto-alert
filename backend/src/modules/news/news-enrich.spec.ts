@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COIN_TRANSLATE_SYSTEM } from '../ai/coin-translate.prompt';
 import { decodeCursor, encodeCursor } from './news-cursor';
-import { checkCards, MISSING_ITEM, NEWS_ENRICH_SYSTEM, NewsEnrichAnswer, newsEnrichRequest, validCards } from './news-enrich.prompt';
+import { checkCards, MISSING_ITEM, VI_NO_DIACRITICS, NEWS_ENRICH_SYSTEM, NewsEnrichAnswer, newsEnrichRequest, validCards } from './news-enrich.prompt';
 import { coinIndex, enrichBatches } from './news-enrich.service';
 
 const card = (over: object = {}) => ({ id: 1, titleVi: 'Tiêu đề', summaryVi: 'Tóm tắt.', summaryEn: 'Summary.', keyPointsVi: [] as string[], keyPointsEn: [] as string[], sentiment: 'NEUTRAL', coins: ['BTC'], ...over });
@@ -45,6 +45,18 @@ describe('news-enrich answer', () => {
     expect(valid(long())).toEqual(long());
     for (const bad of [{ summaryVi: 'x'.repeat(2_001) }, { summaryEn: 'x'.repeat(401) }, { keyPointsVi: points(2) }, { keyPointsEn: points(6) }, { keyPointsVi: undefined }, { keyPointsEn: ['a', 'b', ' <> '] }, { keyPointsVi: ['a', 'b', 'x'.repeat(251)] }]) expect(valid(long(bad))).toBeUndefined();
     expect(valid(long({ keyPointsVi: ['<b>a</b>\n1', 'b', 'c'] }))!.keyPointsVi[0]).toBe('ba/b 1');
+  });
+
+  it('a Vietnamese field without diacritics makes only that card invalid; Vietnamese fields are stored NFC (vi-diacritics §2)', () => {
+    const points = (text: string) => [text, text, text];
+    const long = (over: object = {}) => card({ summaryVi: 'Giá Bitcoin tăng mạnh sau khi quỹ ETF ghi nhận dòng vốn lớn', keyPointsVi: points('Giá Bitcoin tăng mạnh sau tin quỹ ETF'), keyPointsEn: points('Point'), ...over });
+    const sent = [{ id: 1, title: 'T', text: 'Text' }];
+    const result = (c: object) => checkCards([c], sent).get(1);
+    expect(typeof result(long())).toBe('object');
+    for (const bad of [{ titleVi: 'Nha phat trien Bitcoin co ke hoach du phong' }, { summaryVi: 'Gia Bitcoin tang manh sau khi quy ETF ghi nhan dong von lon' }, { keyPointsVi: points('Gia Bitcoin tang manh sau tin quy ETF') }]) expect(result(long(bad))).toBe(VI_NO_DIACRITICS);
+    expect(checkCards([{ ...card(), titleVi: 'Nha phat trien Bitcoin co ke hoach du phong' }, { ...card({ id: 2 }) }], [short(1), short(2)]).get(2)).toMatchObject({ id: 2 });
+    const nfd = 'Giá Bitcoin tăng mạnh sau khi quỹ ETF ghi nhận dòng vốn lớn'.normalize('NFD');
+    expect((result(long({ summaryVi: nfd })) as { summaryVi: string }).summaryVi).toBe(nfd.normalize('NFC'));
   });
 
   it('a slightly long text is shortened at a sentence end before it is checked (diagnosis: summaryEn of 406–534 characters)', () => {

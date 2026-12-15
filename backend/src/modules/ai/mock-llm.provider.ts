@@ -29,7 +29,22 @@ const cut = (text: string, max: number): string => text.slice(0, max);
 /** The first four sentences of an article. */
 const keyPoints = (text: string): string[] => text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 20).slice(0, 4).map((s) => cut(s.replace(/\s+/g, ' '), 150)); // prettier-ignore
 
+/** `[[no-diacritics]]` in a title makes the mock answer in Vietnamese without diacritics, as the real model sometimes does (vi-diacritics §2). */
+export const MOCK_NO_DIACRITICS = '[[no-diacritics]]';
+const NO_DIACRITICS_VI = 'Nha phat trien Bitcoin co ke hoach du phong cho may tinh luong tu';
+
 function enrich(a: Article, mode: MockFailMode | null): Record<string, unknown> {
+  if (a.title.includes(MOCK_NO_DIACRITICS)) {
+    return {
+      id: a.id,
+      titleVi: NO_DIACRITICS_VI,
+      summaryVi: `${NO_DIACRITICS_VI}. Bai viet nay duoc viet bang tieng Viet khong dau.`,
+      summaryEn: `[en] ${cut(a.text ?? (a.summary || a.title), 120)}`,
+      ...(a.text ? { keyPointsVi: new Array(3).fill(NO_DIACRITICS_VI), keyPointsEn: new Array(3).fill('[en] Key point.') } : {}),
+      sentiment: 'NEUTRAL',
+      coins: [],
+    };
+  }
   const text = `${a.title} ${a.text ?? a.summary}`;
   const coins = COINS.filter(([, re]) => re.test(text)).map(([ticker]) => ticker).slice(0, 5);
   const gist = cut(a.text ?? (a.summary || a.title), 120);
@@ -93,7 +108,8 @@ export function mockScreenerNl(text: string): Record<string, unknown> {
  * `link` changes the first address, `too-long` drops every tag: answers that must not be stored.
  */
 export function mockTranslateHtml(html: string, mode: MockFailMode | null): string {
-  const translated = html.split(/(<[^>]*>)/).map((part) => (part.startsWith('<') || part.trim() === '' ? part : part.replace(/^(\s*)/, '$1[vi] '))).join('');
+  const mark = html.includes(MOCK_NO_DIACRITICS) ? `${NO_DIACRITICS_VI}: ` : '[vi] '; // [[no-diacritics]]: every text node gets a Vietnamese prefix without diacritics
+  const translated = html.split(/(<[^>]*>)/).map((part) => (part.startsWith('<') || part.trim() === '' ? part : part.replace(/^(\s*)/, `$1${mark}`))).join('');
   if (mode === 'html') return `<b>[vi]</b>${translated}`;
   if (mode === 'link') return translated.replace(/href="([^"]*)"/, 'href="$1-changed"');
   if (mode === 'too-long') return translated.replace(/<[^>]*>/g, '');
@@ -176,7 +192,8 @@ export class MockLlmProvider implements LlmProvider {
         return this.translate(input as { text: string }, mode);
       case 'news-translate': {
         const { title, html } = input as { title?: string; html: string };
-        return { ...(title === undefined ? {} : { title: `[vi] ${title}` }), html: mockTranslateHtml(html, mode) };
+        const noMarks = title?.includes(MOCK_NO_DIACRITICS) || html.includes(MOCK_NO_DIACRITICS);
+        return { ...(title === undefined ? {} : { title: noMarks ? NO_DIACRITICS_VI : `[vi] ${title}` }), html: mockTranslateHtml(html, mode) };
       }
     }
   }

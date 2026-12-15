@@ -100,6 +100,18 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
       expect(failed).toMatchObject({ title: 'Headline number 1', titleVi: null, summaryVi: null, summaryEn: null, sentiment: null, coins: [], sourceSummary: 'Text 1.' });
     });
 
+    it('Vietnamese without diacritics is not saved: it costs only that article an attempt (error code kept); three of them = FAILED (vi-diacritics §2)', async () => {
+      await only(item(1, { title: 'Headline [[no-diacritics]] 1' }), item(2));
+      expect(await enrich()).toEqual({ enriched: 1, failed: 1, requests: 1, stoppedBy: null }); // the other card of the batch is saved
+      const bad = () => prisma.newsArticle.findFirstOrThrow({ where: { title: { contains: '[[no-diacritics]]' } } });
+      expect(await bad()).toMatchObject({ aiStatus: 'PENDING', aiAttempts: 1, aiLastError: 'INVALID_RESPONSE:vi_no_diacritics', titleVi: null, summaryVi: null });
+      expect((await prisma.newsArticle.findFirstOrThrow({ where: { title: 'Headline number 2' } })).aiStatus).toBe('DONE');
+      await enrich();
+      expect(await enrich()).toMatchObject({ failed: 1 });
+      expect(await bad()).toMatchObject({ aiStatus: 'FAILED', aiAttempts: 3, aiLastError: 'INVALID_RESPONSE:vi_no_diacritics', titleVi: null });
+      expect(await enrich()).toMatchObject({ requests: 0 });
+    });
+
     it('a cut-off or non-JSON answer of a batch costs no attempt; its articles go in halved batches, alone it is an attempt (news-ai-fixes §2)', async () => {
       await only(...[1, 2, 3, 4, 5, 6, 7].map((n) => item(n)));
       const sizes = async (from: number) => (await calls()).payloads.slice(from).map((p) => (JSON.parse(p.input) as object[]).length);
