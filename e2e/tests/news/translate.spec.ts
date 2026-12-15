@@ -175,6 +175,7 @@ test('AC-NEWS-07 article translated on demand once', async ({ page, request, bro
   expect(await translateCalls(request)).toBe(5);
 
   // English UI: unchanged (the original, no label, no button, no toggle).
+  await expect(page.getByTestId('user-menu')).toBeVisible(); // session restored after the reload: it applies the account language (vi) once and would undo the click
   await setLanguage(page, 'en');
   await expect(root.getByRole('heading', { name: 'Article', exact: true })).toBeVisible();
   await expect(body).toHaveAttribute('lang', 'en');
