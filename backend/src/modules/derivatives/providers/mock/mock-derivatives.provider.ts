@@ -8,6 +8,16 @@ const read = <T>(file: string): T => JSON.parse(readFileSync(join(__dirname, 'fi
 
 const DAY_MS = 86_400_000;
 const FUNDING_MS = 8 * 3_600_000;
+const MIN_FUNDING_MARGIN_MS = 10 * 60_000;
+
+/**
+ * The next funding settlement (00/08/16 UTC) the mock reports: never less than 10 minutes ahead, so a countdown test
+ * that runs just before a settlement cannot hit 00:00:00 (a boundary closer than that is skipped for the following one).
+ */
+export function nextMockSettlement(now: number): number {
+  const next = Math.floor(now / FUNDING_MS + 1) * FUNDING_MS;
+  return next - now < MIN_FUNDING_MARGIN_MS ? next + FUNDING_MS : next;
+}
 const seed = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
 /**
@@ -48,8 +58,8 @@ export class MockDerivativesProvider implements DerivativesProvider {
 
   async getPremiumIndex(): Promise<PremiumIndexItem[]> {
     this.control.assertWorking('derivatives');
-    // The fixture's nextFundingTime is a fixed past instant: the mock reports the next real settlement (00/08/16 UTC) instead.
-    const next = Math.floor(Date.now() / FUNDING_MS + 1) * FUNDING_MS;
+    // The fixture's nextFundingTime is a fixed past instant: the mock reports the next settlement (00/08/16 UTC, ≥ 10 min ahead) instead.
+    const next = nextMockSettlement(Date.now());
     return parsePremiumIndex(read('premium-index.json')).map((i) => ({ ...i, nextFundingTime: next }));
   }
 
