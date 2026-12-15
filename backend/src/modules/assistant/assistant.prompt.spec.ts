@@ -16,6 +16,11 @@ describe('assistant prompt', () => {
     expect(LOCALE_LINE.en).not.toContain('tôi');
   });
 
+  it('names the confirm button only by the label of the answer language, never both (vi-diacritics §5)', () => {
+    expect(ASSISTANT_SYSTEM).toContain('"Tạo" in Vietnamese, "Create" in English; never mention both labels');
+    expect(ASSISTANT_SYSTEM).not.toContain('"Tạo" (Vietnamese) or "Create" (English)');
+  });
+
   it('adds the language, the time and the viewed pair, nothing else', () => {
     const now = new Date('2026-12-05T09:30:00.000Z');
     expect(assistantSystem('vi', now, 'BTCUSDT')).toBe(`${ASSISTANT_SYSTEM}\n\n${LOCALE_LINE.vi}\nNow: 2026-12-05T09:30:00.000Z. The user is viewing BTCUSDT.`);
