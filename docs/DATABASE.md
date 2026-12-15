@@ -191,7 +191,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 ### app_markers (v0.7.5.4 — one-time maintenance tasks)
 | Column | Type | Constraints |
 |---|---|---|
-| key | varchar(100) | PK (`maintenance:resanitize-2026-12-05`: the stored article texts were cleaned with the header rule of reviews/news-ai-fixes.decision.md §4) |
+| key | varchar(100) | PK (`maintenance:resanitize-2026-12-05`: the stored article texts were cleaned with the header rule of reviews/news-ai-fixes.decision.md §4; `maintenance:vi-diacritics-2026-12-16`: finished articles whose Vietnamese AI text had no diacritics were queued again and such stored translations deleted, reviews/vi-diacritics.decision.md §4) |
 | done_at | timestamptz(3) | NOT NULL, default now() |
 
 Written by the server after a complete run of that task; never truncated by `POST /test/reset`. Seed: none.
@@ -1179,7 +1179,7 @@ WHERE "ai_status" = 'FAILED' AND "published_at" > now() - interval '14 days';
 ```
 (tested in `test/integration/news-ai-recovery.int-spec.ts`). Locally it touched 41 rows.
 
-`app_markers` (Prisma-generated): the table `app_markers` (key, done_at). Startup task `NewsMaintenanceService` runs `resanitizeArticles` once per database (marker `maintenance:resanitize-2026-12-05`), which also moves `content_vi_hash` of a valid translation, as `npm run news:resanitize` does.
+`app_markers` (Prisma-generated): the table `app_markers` (key, done_at). Startup task `NewsMaintenanceService` runs `resanitizeArticles` once per database (marker `maintenance:resanitize-2026-12-05`), which also moves `content_vi_hash` of a valid translation, as `npm run news:resanitize` does. Startup task `repairViDiacritics` (marker `maintenance:vi-diacritics-2026-12-16`, vi-diacritics §4, no migration): `ai_status = 'DONE'` rows whose `title_vi`, `summary_vi` or `key_points_vi` lack Vietnamese diacritics → `ai_status = 'PENDING'`, `ai_attempts = 0`, `ai_last_error = 'INVALID_RESPONSE:vi_no_diacritics'`; a `content_html_vi` without diacritics → `content_html_vi` and `content_vi_hash` NULL.
 
 ### 3.13 Phase 7f migration
 `phase7f_assistant` (Prisma-generated with `--create-only`, no hand-written SQL): the enum `AssistantRole`, the tables `assistant_conversations`, `assistant_messages` and `screener_nl_cache`, the indexes `assistant_conversations_user_id_updated_at_idx` (user_id, updated_at DESC) and `assistant_messages_conversation_id_id_idx`, both foreign keys `ON DELETE CASCADE`. Nothing is backfilled; the seed is unchanged (no demo conversations). `POST /test/reset` truncates the three tables.

@@ -139,6 +139,15 @@ describe('news translation on demand (real test DB, mock LLM)', () => {
     await translate(id, bob).expect(503); // the queued failures are not used up yet; bob has his own bucket
   });
 
+  it('a translation without Vietnamese diacritics (text or title) is not stored; it is invalid output like a changed tag (vi-diacritics §3)', async () => {
+    const [id, idTitle] = await ingest({ title: 'Miners keep their coins', content: `[[no-diacritics]]${ARTICLE}` }, { title: 'Second [[no-diacritics]] article', content: ARTICLE });
+    expect((await translate(id, alice).expect(503)).body.error.code).toBe('AI_UNAVAILABLE'); // the text lacks diacritics
+    expect(await prisma.newsArticle.findUniqueOrThrow({ where: { id }, select: { contentHtmlVi: true, titleVi: true } })).toEqual({ contentHtmlVi: null, titleVi: null });
+    expect((await translate(idTitle, alice).expect(503)).body.error.code).toBe('AI_UNAVAILABLE'); // only the title lacks them
+    expect(await prisma.newsArticle.findUniqueOrThrow({ where: { id: idTitle }, select: { contentHtmlVi: true, titleVi: true } })).toEqual({ contentHtmlVi: null, titleVi: null });
+    expect(await calls()).toBe(2); // each try is a provider call and counts for the user limit as an invalid answer does today
+  });
+
   it('news:resanitize cleans the translation too and keeps a valid one valid; a stale one is left alone', async () => {
     const [id, stale] = await ingest({ title: 'Miners keep their coins', content: ARTICLE }, { title: 'Another article on miners', content: ARTICLE.replace('Paragraph 1', 'Paragraph one') });
     await translate(id, alice).expect(200);
