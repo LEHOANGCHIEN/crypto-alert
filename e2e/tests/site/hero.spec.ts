@@ -112,7 +112,7 @@ test('AC-SITE-07 full-screen hero with NASA video', async ({ page, request }) =>
   await page.getByTestId('site-shell').evaluate((e) => (e.scrollTop = 0));
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 
-  // 390×844: no horizontal scroll, headline ≤ 3 lines; the small files are used below 768 px.
+  // 390×844: no horizontal scroll, headline ≤ 3 lines; the small files are used below 1024 px.
   await setLanguage(page, 'vi');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

@@ -7,7 +7,7 @@ export const heroSources = (variant: HeroVariant): { src: string; type: string }
   { src: `/media/hero-earth-${variant}.mp4`, type: 'video/mp4' },
 ];
 
-/** The small files are used below 768 px; chosen once, before the element mounts. */
+/** The small files are used below 1024 px (phones and small tablets); chosen once, before the element mounts. */
 export const heroVariant = (narrow: boolean): HeroVariant => (narrow ? '960' : '1920');
 
-export const MOBILE_QUERY = '(max-width: 767px)';
+export const MOBILE_QUERY = '(max-width: 1023px)';
