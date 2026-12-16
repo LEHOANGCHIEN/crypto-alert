@@ -4,7 +4,7 @@ import { Button } from '../../shared/ui/Button';
 import { FeedBar } from './FeedBar';
 import { IdeaGrid } from './IdeaGrid';
 import type { Sort } from './lib/feed';
-import { Message } from './PageState';
+import { Message } from '../../shared/ui/PageState';
 import { PublishIdeaLink } from './PublishIdeaLink';
 import { useFeedState } from './useFeedState';
 

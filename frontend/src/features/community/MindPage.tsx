@@ -6,7 +6,7 @@ import { parseId } from '../../shared/community/queries';
 import { useNow } from '../../shared/format/useNow';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
 import { MindItem } from './MindItem';
-import { LoadError } from './PageState';
+import { LoadError } from '../../shared/ui/PageState';
 import { useMind } from './queries';
 
 /** `/minds/:id`: one mind with its comments open (target of links from notifications and the queue). */

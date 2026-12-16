@@ -5,7 +5,7 @@ import { FeedBar } from './FeedBar';
 import type { Sort } from './lib/feed';
 import { MindComposer } from './MindComposer';
 import { MindList } from './MindList';
-import { Message } from './PageState';
+import { Message } from '../../shared/ui/PageState';
 import { useFeedState } from './useFeedState';
 
 const SORTS: readonly Sort[] = ['latest', 'following'];

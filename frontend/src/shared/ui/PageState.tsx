@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { errorText } from '../../shared/i18n/errorText';
-import { Button } from '../../shared/ui/Button';
-import { Card } from '../../shared/ui/Card';
+import { errorText } from '../i18n/errorText';
+import { Button } from './Button';
+import { Card } from './Card';
 
 /** Centred sentence in a card: empty lists, hints, errors. */
 export function Message({ testId, text, children }: { testId: string; text: string; children?: ReactNode }) {
@@ -16,12 +16,13 @@ export function Message({ testId, text, children }: { testId: string; text: stri
   );
 }
 
+/** What a list shows when its data could not be loaded (never the "nothing here yet" text). */
 export function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
   const { t } = useTranslation();
   return (
-    <Message testId="community-error" text={errorText(t, error)}>
+    <Message testId="load-error" text={errorText(t, error)}>
       <Button variant="secondary" onClick={retry}>
-        {t('community.retry')}
+        {t('common.retry')}
       </Button>
     </Message>
   );

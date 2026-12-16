@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { errorText } from '../../shared/i18n/errorText';
 import { Link, useLocation } from 'react-router-dom';
 import type { SymbolOverview } from '../../shared/api/types';
 import { useAuth } from '../../shared/auth/auth.store';
@@ -51,6 +52,10 @@ function WatchlistMini({ symbol }: { symbol: string }) {
             {t('symbol.sidebar.login')}
           </Link>
         </div>
+      ) : list.isLoadingError ? (
+        <p role="status" data-testid="sidebar-watchlist-error" className="text-body text-text-muted">
+          {errorText(t, list.error)}
+        </p>
       ) : items.length === 0 ? (
         <p data-testid="sidebar-watchlist-empty" className="text-body text-text-muted">
           {t('watchlist.empty')}

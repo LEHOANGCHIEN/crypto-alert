@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { errorText } from '../../shared/i18n/errorText';
 import { Link, useNavigate } from 'react-router-dom';
 import { useChartInterval } from '../chart/useChartInterval';
 import type { AlertTriggeredPayload, Notification } from '../../shared/api/types';
@@ -41,7 +42,11 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
           {t('notifications.markAll')}
         </button>
       </div>
-      {items.length === 0 ? (
+      {list.isLoadingError ? (
+        <p role="status" data-testid="notifications-error" className="p-4 text-center text-text-muted">
+          {errorText(t, list.error)}
+        </p>
+      ) : items.length === 0 ? (
         <p data-testid="notifications-empty" className="p-4 text-center text-text-muted">
           {list.isPending ? t('notifications.loading') : t('notifications.empty')}
         </p>

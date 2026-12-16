@@ -1,4 +1,9 @@
 {
+  "routeError": {
+    "title": "This page broke",
+    "hint": "Something went wrong while showing this page. Reloading usually fixes it.",
+    "reload": "Reload page"
+  },
   "demo": {
     "banner": "You are using the demo account. Its data is reset every day at 07:00 (Vietnam time); posting and changing account details are turned off."
   },
@@ -184,6 +189,7 @@
     "note": "Note"
   },
   "common": {
+    "retry": "Try again",
     "loading": "Loading…"
   },
   "menu": {

@@ -1,4 +1,9 @@
 {
+  "routeError": {
+    "title": "Trang này bị lỗi",
+    "hint": "Có lỗi khi hiển thị nội dung. Tải lại trang thường sẽ khắc phục được.",
+    "reload": "Tải lại trang"
+  },
   "demo": {
     "banner": "Bạn đang dùng tài khoản demo. Dữ liệu được đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam); đăng bài và đổi thông tin tài khoản bị tắt."
   },
@@ -184,6 +189,7 @@
     "note": "Ghi chú"
   },
   "common": {
+    "retry": "Thử lại",
     "loading": "Đang tải…"
   },
   "menu": {

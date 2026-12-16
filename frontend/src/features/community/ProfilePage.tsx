@@ -10,7 +10,7 @@ import { FollowButton } from './FollowButton';
 import { IdeaGrid } from './IdeaGrid';
 import { MindList } from './MindList';
 import { Breadcrumb } from '../../shared/ui/Breadcrumb';
-import { LoadError, Message } from './PageState';
+import { LoadError, Message } from '../../shared/ui/PageState';
 import { PublishIdeaLink } from './PublishIdeaLink';
 import { PeopleList } from './PeopleList';
 import { useProfile } from './queries';

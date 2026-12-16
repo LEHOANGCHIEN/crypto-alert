@@ -5,7 +5,7 @@ import { Pill } from '../../shared/ui/Pill';
 import { IdeaGrid } from './IdeaGrid';
 import { MindComposer } from './MindComposer';
 import { MindList } from './MindList';
-import { Message } from './PageState';
+import { Message } from '../../shared/ui/PageState';
 import { PublishIdeaLink } from './PublishIdeaLink';
 
 /** Tab "Community" of a pair: its ideas and its minds (`?view=minds`). */

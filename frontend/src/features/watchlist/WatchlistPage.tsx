@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { SymbolInfo, Ticker, WatchlistItem } from '../../shared/api/types';
 import { useFormat } from '../../shared/format/useFormat';
+import { LoadError } from '../../shared/ui/PageState';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { useLiveTickers } from '../../shared/market/useLiveMarket';
 import { useConnection } from '../../shared/socket/connection.store';
@@ -89,7 +90,9 @@ export function WatchlistPage() {
         <Breadcrumb items={[{ label: t('watchlistPage.title') }]} />
         <h1 className="text-page-title font-extrabold text-text">{t('watchlistPage.title')}</h1>
       </div>
-      {list.isPending ? (
+      {list.isLoadingError ? (
+        <LoadError error={list.error} retry={() => void list.refetch()} />
+      ) : list.isPending ? (
         <div data-testid="wlpage-loading" aria-busy="true" className="flex flex-col gap-1">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="h-row skeleton rounded-input bg-surface-2" />

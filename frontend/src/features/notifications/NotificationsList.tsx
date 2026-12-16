@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { LoadError } from '../../shared/ui/PageState';
 import { communityPath } from './lib/community';
 import { Excerpt } from './NotificationsPanel';
 import { useMarkAllRead, useMarkRead, useNotificationFormat, useNotifications } from './useNotifications';
@@ -25,9 +26,11 @@ export function NotificationsList() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-price font-semibold">{t('notificationsPage.title')}</h1>
-          <p data-testid="notifications-summary" className="text-body text-text-muted">
-            {t('notificationsPage.summary', { count: unreadCount, max: 100 })}
-          </p>
+          {!list.isLoadingError && (
+            <p data-testid="notifications-summary" className="text-body text-text-muted">
+              {t('notificationsPage.summary', { count: unreadCount, max: 100 })}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -56,7 +59,9 @@ export function NotificationsList() {
         ))}
       </div>
 
-      {items.length === 0 ? (
+      {list.isLoadingError ? (
+        <LoadError error={list.error} retry={() => void list.refetch()} />
+      ) : items.length === 0 ? (
         <p data-testid="notifications-page-empty" className="rounded-card border border-border bg-surface p-6 text-body text-text-muted">
           {list.isPending ? t('notifications.loading') : t(filter === 'unread' ? 'notificationsPage.emptyUnread' : 'notifications.empty')}
         </p>
