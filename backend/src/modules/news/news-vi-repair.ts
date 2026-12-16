@@ -4,6 +4,8 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import { VI_NO_DIACRITICS } from './news-enrich.prompt';
 
 export const VI_REPAIR_BATCH = 100;
+/** The Vietnamese card fields of an article that has none. */
+export const NO_VI_TEXT = { titleVi: null, summaryVi: null, keyPointsVi: [] as string[] };
 export type ViRepairResult = { checked: number; requeued: number; translationsCleared: number };
 
 /**
@@ -13,7 +15,7 @@ export type ViRepairResult = { checked: number; requeued: number; translationsCl
  * - a stored translation (`content_html_vi`) whose text lacks diacritics is deleted with its hash, so the reader can press "Dịch" again.
  * Reads in batches by id. Every write is conditional on what was read, so a second run (or a running server) changes nothing twice.
  */
-export async function repairViDiacritics(prisma: PrismaService): Promise<ViRepairResult> {
+export async function repairViDiacritics(prisma: PrismaService, mockMarkerAllowed: boolean): Promise<ViRepairResult> {
   const result: ViRepairResult = { checked: 0, requeued: 0, translationsCleared: 0 };
   for (let lastId = 0; ; ) {
     const rows = await prisma.newsArticle.findMany({
@@ -26,7 +28,7 @@ export async function repairViDiacritics(prisma: PrismaService): Promise<ViRepai
     lastId = rows.at(-1)!.id;
     for (const row of rows) {
       result.checked += 1;
-      const badCard = row.aiStatus === 'DONE' && [row.titleVi ?? '', row.summaryVi ?? '', row.keyPointsVi.join(' ')].some(lacksVietnameseDiacritics);
+      const badCard = row.aiStatus === 'DONE' && [row.titleVi ?? '', row.summaryVi ?? '', row.keyPointsVi.join(' ')].some((text) => lacksVietnameseDiacritics(text, mockMarkerAllowed));
       if (badCard) {
         const { count } = await prisma.newsArticle.updateMany({
           where: { id: row.id, aiStatus: 'DONE', titleVi: row.titleVi, summaryVi: row.summaryVi },
@@ -34,7 +36,7 @@ export async function repairViDiacritics(prisma: PrismaService): Promise<ViRepai
         });
         result.requeued += count;
       }
-      if (row.contentHtmlVi !== null && lacksVietnameseDiacritics(htmlToText(row.contentHtmlVi))) {
+      if (row.contentHtmlVi !== null && lacksVietnameseDiacritics(htmlToText(row.contentHtmlVi), mockMarkerAllowed)) {
         const { count } = await prisma.newsArticle.updateMany({
           where: { id: row.id, contentHtmlVi: row.contentHtmlVi },
           data: { contentHtmlVi: null, contentViHash: null },
@@ -43,4 +45,16 @@ export async function repairViDiacritics(prisma: PrismaService): Promise<ViRepai
       }
     }
   }
+}
+
+/**
+ * One-time (Phase 8 §6): articles that already ended FAILED on diacritics lose the unaccented Vietnamese texts they still carry.
+ * No LLM call; returns how many rows changed.
+ */
+export async function clearFailedViTexts(prisma: PrismaService): Promise<{ cleared: number }> {
+  const { count } = await prisma.newsArticle.updateMany({
+    where: { aiStatus: 'FAILED', aiLastError: VI_NO_DIACRITICS, OR: [{ titleVi: { not: null } }, { summaryVi: { not: null } }, { keyPointsVi: { isEmpty: false } }] },
+    data: NO_VI_TEXT,
+  });
+  return { cleared: count };
 }
