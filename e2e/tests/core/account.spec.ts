@@ -24,6 +24,7 @@ test('AC-PROF-01 update display name', async ({ page }) => {
 test('AC-PROF-02 display name validation', async ({ page }) => {
   await loginViaUi(page);
   await page.goto('/account');
+  await expect(page.getByTestId('page-account')).toBeVisible();
   await page.getByTestId('field-displayName').fill('A');
   await page.getByTestId('save-profile').click();
   await expect(page.getByTestId('error-displayName')).toHaveText('Phải có ít nhất 2 ký tự.');
@@ -38,6 +39,7 @@ test('AC-PROF-02 display name validation', async ({ page }) => {
 test('AC-PROF-03 change password', async ({ page }) => {
   await loginViaUi(page);
   await page.goto('/account');
+  await expect(page.getByTestId('page-account')).toBeVisible();
   await page.getByTestId('field-currentPassword').fill('Wrong1234');
   await page.getByTestId('field-newPassword').fill(NEW_PASSWORD);
   await page.getByTestId('field-confirmPassword').last().fill(NEW_PASSWORD);
@@ -50,6 +52,7 @@ test('AC-PROF-03 change password', async ({ page }) => {
   await logoutViaUi(page);
 
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();

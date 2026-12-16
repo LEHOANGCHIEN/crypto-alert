@@ -118,6 +118,7 @@ test('AC-NEWS-02 filters and search', async ({ page, request }) => {
 
   // Coin: a searchable select.
   await page.goto('/news');
+  await expect(page.getByTestId('page-news')).toBeVisible();
   await expectRows(all);
   await page.getByTestId('chip-coin-button').click();
   await page.getByTestId('chip-coin-search').fill('bitcoin');
@@ -198,6 +199,7 @@ test('AC-NEWS-03 article page and related news', async ({ page, request }) => {
   const at = Date.parse(a.publishedAt);
 
   await page.goto('/news');
+  await expect(page.getByTestId('page-news')).toBeVisible();
   await page.getByTestId(`news-item-${a.id}`).getByTestId('news-headline').click();
   await expect(page).toHaveURL(new RegExp(`/news/${a.id}$`));
   const article = page.getByTestId('page-news-article');
@@ -230,6 +232,7 @@ test('AC-NEWS-03 article page and related news', async ({ page, request }) => {
 
   // Time in the user's timezone.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-timezone').selectOption('UTC');
   await page.goto(`/news/${a.id}`);
   await expect(page.locator('header').getByTestId('news-time')).toHaveText(`${utc(at)} (GMT+0)`);

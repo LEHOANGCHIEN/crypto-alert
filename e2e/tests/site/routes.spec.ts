@@ -32,6 +32,7 @@ test('AC-SITE-04 /trade redirects to /chart; shells never mix', async ({ page })
 
   // Back / forward between `/` and `/chart/BTCUSDT` keeps working.
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await page.getByTestId('nav-products').click();
   await page.getByTestId('nav-chart').click();
   await expect(page).toHaveURL(/\/chart\/BTCUSDT$/);

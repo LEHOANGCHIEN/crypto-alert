@@ -77,6 +77,7 @@ test('AC-AI-05 AI moderation once per content', async ({ page, browser, request 
   await setAiEnabled(request, false);
   const me = await signUp(page, 'Khach Moi');
   await page.goto('/minds');
+  await expect(page.getByTestId('page-minds')).toBeVisible();
   await page.getByTestId('field-mind').fill('Đăng khi AI tắt [[block]]');
   await page.getByTestId('chip-mind-coin-button').click();
   await page.getByTestId('chip-mind-coin-search').fill('bitcoin');

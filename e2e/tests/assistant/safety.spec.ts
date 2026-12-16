@@ -19,6 +19,7 @@ test('AC-ASST-06 no advice, no alert from a news text, everything rendered as te
   const person = await signUp(page, 'Safety Checker');
   const me = await ApiUser.login(person);
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openDock(page);
 
   // Investment advice → the decline chip, a short answer, no card.

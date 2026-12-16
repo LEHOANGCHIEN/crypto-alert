@@ -103,9 +103,11 @@ test('AC-COMM-04 ideas feed, tabs, filter and sections', async ({ page, browser 
   await expect(visitor.getByTestId('ideas-empty').getByRole('status')).toHaveText('Những người bạn theo dõi chưa đăng ý tưởng nào.');
   await expect(visitor.getByTestId('ideas-empty').getByTestId('ideas-empty-publish')).toHaveText('Đăng ý tưởng');
   await visitor.goto('/u/quang_huy');
+  await expect(visitor.getByTestId('page-profile')).toBeVisible();
   await visitor.getByTestId('follow-button').click();
   await expect(visitor.getByTestId('profile-count-followers')).toHaveText('1');
   await visitor.goto('/ideas');
+  await expect(visitor.getByTestId('page-ideas')).toBeVisible();
   await visitor.getByTestId('feed-tab-following').click();
   await expect(visitor).toHaveURL(/\/ideas\?sort=following$/);
   await expect.poll(() => ideaIds(visitor)).toEqual([fresh, byQuang]);

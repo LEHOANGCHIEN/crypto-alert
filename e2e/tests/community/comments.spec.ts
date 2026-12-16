@@ -28,11 +28,13 @@ test('AC-COMM-05 comments with one reply level', async ({ page, browser }) => {
 
   // Chi replies; Binh answers the reply, which attaches to the top-level comment.
   await second.goto(url);
+  await expect(second.getByTestId('page-idea')).toBeVisible();
   await second.getByTestId(`reply-to-${firstId}`).click();
   await second.getByTestId(`field-reply-${firstId}`).fill('Trả lời của Chi');
   await second.getByTestId(`submit-reply-${firstId}`).click();
   const replyId = await idOf(commentOf(second, 'Trả lời của Chi'));
   await page.reload();
+  await expect(page.getByTestId('page-idea')).toBeVisible();
   await page.getByTestId(`reply-to-${replyId}`).click();
   await page.getByTestId(`field-reply-${replyId}`).fill('Trả lời lại Chi');
   await page.getByTestId(`submit-reply-${replyId}`).click();

@@ -14,6 +14,7 @@ test('AC-ASST-07 assistant off, budgets, loop limit, busy and the daily limit', 
   const me = await ApiUser.login(person);
   const message = (text = QUESTION) => me.send('POST', '/assistant/messages', { text, locale: 'vi' });
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openDock(page);
   const input = page.getByTestId('assistant-input');
   const send = page.getByTestId('assistant-send');

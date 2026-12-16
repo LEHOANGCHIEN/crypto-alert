@@ -18,6 +18,7 @@ test('AC-ALERT-12 alerts page', async ({ page, request }) => {
   // --- Guest: protected → /login, and back to /alerts after login (return-to). ---
   await page.goto('/alerts');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill('demo@example.com');
   await page.getByTestId('field-password').fill('Demo@123456');
   await page.getByTestId('submit-login').click();

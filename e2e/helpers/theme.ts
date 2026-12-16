@@ -6,6 +6,7 @@ import { expect, type Page } from '@playwright/test';
  */
 export async function chooseTheme(page: Page, theme: 'light' | 'dark' | 'system', returnTo?: string): Promise<void> {
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   const option = page.getByTestId(`settings-theme-${theme}`);
   await option.click();
   await expect(option).toHaveAttribute('aria-checked', 'true');

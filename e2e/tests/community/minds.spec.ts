@@ -53,6 +53,7 @@ test('AC-COMM-07 minds and plain user text', async ({ page, browser }) => {
   await expect(commentOf(mind, 'Bình luận <b>tại chỗ</b>')).toBeVisible();
   await expect(mind.getByTestId('mind-comment-count')).toHaveText('1');
   await expect(page).toHaveURL(/\/minds$/);
+  await expect(page.getByTestId('page-minds')).toBeVisible();
 
   // The coin filter, the page of the coin (its composer starts with that coin) and the profile show it too.
   await page.getByTestId('chip-coin-button').click();
@@ -62,6 +63,7 @@ test('AC-COMM-07 minds and plain user text', async ({ page, browser }) => {
   await expect(page.getByTestId('mind-list')).toContainText('ETH trước đó');
   await expect(mind).toHaveCount(0);
   await page.goto('/symbols/BTCUSDT/community');
+  await expect(page.getByTestId('symbol-community')).toBeVisible();
   await page.getByTestId('symbol-community-minds').click();
   await expect(page).toHaveURL(/\/symbols\/BTCUSDT\/community\?view=minds$/);
   await expect(mind).toBeVisible();
@@ -85,6 +87,7 @@ test('AC-COMM-07 minds and plain user text', async ({ page, browser }) => {
   await expect(guest.getByTestId(`menu-mind-${id}`)).toHaveCount(0);
   await expectNoSiteOverflow(guest);
   await page.goto(`/minds/${id}`);
+  await expect(page.getByTestId('page-mind')).toBeVisible();
   await pickMenu(page, `mind-${id}`, 'delete');
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('page-minds')).toBeVisible();

@@ -68,6 +68,7 @@ test('AC-SITE-02 search dialog (Ctrl+K)', async ({ page }) => {
   await expect(page.getByTestId('search-result-page-chart')).toHaveText('Siêu biểu đồ');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/chart\/ETHUSDT$/);
+  await expect(page.getByTestId('chart-header')).toBeVisible();
 
   // Empty query shows the recent pairs (last opened first), stored in localStorage `crypto-alert.recent-symbols`.
   await page.getByTestId('chart-pair-select').click();

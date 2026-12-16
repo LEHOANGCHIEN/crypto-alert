@@ -337,6 +337,7 @@ test('AC-OVW-07 home v2 widgets, menus, footer and search', async ({ page, reque
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(new RegExp(`${href}$`));
       await page.goto('/');
+      await expect(page.getByTestId('page-home')).toBeVisible();
     } else await page.keyboard.press('Escape');
   }
 

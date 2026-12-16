@@ -20,6 +20,7 @@ test('AC-NOTIF-06 notifications page', async ({ page, request }) => {
   // --- Guest: protected → /login, back to /notifications after login. ---
   await page.goto('/notifications');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill('demo@example.com');
   await page.getByTestId('field-password').fill('Demo@123456');
   await page.getByTestId('submit-login').click();
@@ -85,6 +86,7 @@ test('AC-NOTIF-06 notifications page', async ({ page, request }) => {
   await openProductsMenu(page);
   await page.getByTestId('nav-chart').click();
   await expect(page).toHaveURL(/\/chart\/BTCUSDT/);
+  await expect(page.getByTestId('chart-header')).toBeVisible();
   await page.getByTestId('bell').click();
   await expect(page.getByTestId('notifications-view-all')).toHaveText('Xem tất cả thông báo');
   await page.getByTestId('notifications-view-all').click();

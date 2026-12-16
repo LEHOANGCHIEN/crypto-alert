@@ -16,6 +16,7 @@ test('AC-I18N-01 Vietnamese by default', async ({ page }) => {
 
 test('AC-I18N-03 error messages translated', async ({ page }) => {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill('Wrong1234');
   await page.getByTestId('submit-login').click();

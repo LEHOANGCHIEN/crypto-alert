@@ -17,6 +17,7 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
   await expect(page.getByTestId('page-news')).toBeVisible();
   await page.getByTestId('assistant-button').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -27,6 +28,7 @@ test('AC-ASST-01 assistant entry, dock, conversations and /assistant', async ({ 
   await expect(page.getByTestId('assistant-button')).toBeVisible();
   await page.getByTestId('assistant-button').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();

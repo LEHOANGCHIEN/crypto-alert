@@ -16,6 +16,7 @@ test('AC-WL-08 watchlist page lists the pairs live and removes them with the sta
   // A guest opening /watchlist lands on /login and returns to /watchlist after login.
   await page.goto('/watchlist');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -52,6 +53,7 @@ test('AC-WL-08 watchlist page lists the pairs live and removes them with the sta
 
   // Removing the last pairs shows the empty state with a link to the markets page.
   await page.goto('/watchlist');
+  await expect(page.getByTestId('page-watchlist')).toBeVisible();
   await clickStar(page, 'wlpage-star-BTCUSDT', 'DELETE');
   await clickStar(page, 'wlpage-star-SOLUSDT', 'DELETE');
   await expect(page.getByTestId('wlpage-empty')).toBeVisible();

@@ -26,6 +26,7 @@ test('AC-OAUTH-01 continue with Google creates an account and returns to the req
   // A guest opens /alerts → /login → Google → back on /alerts, logged in.
   await page.goto('/alerts');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await nextGoogleIdentity(request, { sub: 'g-new', email: 'new.user@gmail.com', emailVerified: true, name: 'New User' });
   const me = page.waitForResponse(isMe);
   await page.getByTestId('google-button').click();
@@ -55,6 +56,7 @@ test('AC-OAUTH-02 verified email links to the existing account, unverified is re
   await nextGoogleIdentity(request, { sub: 'g-demo', email: 'Demo@Example.com', emailVerified: true });
   const me = page.waitForResponse(isMe);
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('google-button').click();
   await expect(page.getByTestId('user-display-name')).toHaveText(DEMO.displayName);
   const linked = await meOf(await me);
@@ -69,6 +71,7 @@ test('AC-OAUTH-02 verified email links to the existing account, unverified is re
   // A later Google login with the same sub but another email still opens the demo account.
   await logoutViaUi(page);
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await nextGoogleIdentity(request, { sub: 'g-demo', email: 'other@gmail.com', emailVerified: true });
   const meAgain = page.waitForResponse(isMe);
   await page.getByTestId('google-button').click();
@@ -80,6 +83,7 @@ test('AC-OAUTH-02 verified email links to the existing account, unverified is re
   await page.context().clearCookies();
   await nextGoogleIdentity(request, { sub: 'g-unverified', email: 'unverified@gmail.com', emailVerified: false });
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('google-button').click();
   await expect(page.getByTestId('form-error')).toHaveText(VI_OAUTH.GOOGLE_EMAIL_UNVERIFIED);
   await expect(page).toHaveURL(/\/login$/);
@@ -94,6 +98,7 @@ test('AC-OAUTH-02 verified email links to the existing account, unverified is re
   await page.context().clearCookies();
   await nextGoogleIdentity(request, { sub: 'g-unverified-demo', email: DEMO.email, emailVerified: false });
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('google-button').click();
   await expect(page.getByTestId('form-error')).toHaveText(VI_OAUTH.GOOGLE_EMAIL_UNVERIFIED);
   await expect(page.getByTestId('user-menu')).toHaveCount(0);
@@ -200,6 +205,7 @@ test('AC-OAUTH-04 Google-only account: no password login, set password', async (
   await googleSignIn(page);
   await logoutViaUi(page);
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(identity.email);
   await page.getByTestId('field-password').fill('Passw0rdX1');
   await page.getByTestId('submit-login').click();

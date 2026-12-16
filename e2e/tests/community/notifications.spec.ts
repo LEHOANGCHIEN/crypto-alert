@@ -69,6 +69,7 @@ test('AC-COMM-09 community notifications', async ({ page, browser }) => {
   const c = await newVisitor(browser);
   await signUp(c, 'Chi Pham');
   await c.goto(`/u/${a.username}`);
+  await expect(c.getByTestId('page-profile')).toBeVisible();
   await c.getByTestId('follow-button').click();
   await expect(c.getByTestId('profile-count-followers')).toHaveText('2');
   await expect(badge(page)).toHaveText('3');

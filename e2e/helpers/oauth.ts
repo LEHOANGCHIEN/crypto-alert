@@ -15,6 +15,7 @@ export const setGoogleEnabled = (request: APIRequestContext, enabled: boolean) =
 /** Clicks "Continue with Google" on /login (guest) and waits until the browser is back and logged in. */
 export async function googleSignIn(page: Page): Promise<void> {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('google-button').click();
   await expect(page.getByTestId('user-menu')).toBeVisible();
 }
