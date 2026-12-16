@@ -19,6 +19,7 @@ import {
 import { OAuthRedirectFilter, loginErrorUrl } from './oauth-redirect.filter';
 import { RefreshCookieService } from './refresh-cookie.service';
 import { RefreshTokenService } from './refresh-token.service';
+import { secureCookies } from '../../common/secure-cookies';
 
 /**
  * Google sign-in, API.md §3.1.1. Redirects only (never the JSON envelope): the browser follows 302s, the backend alone talks to
@@ -35,9 +36,9 @@ export class GoogleAuthController {
     private readonly refreshCookie: RefreshCookieService,
   ) {}
 
-  /** HttpOnly; SameSite=Lax; Path=/api/v1/auth/google; Secure when COOKIE_SECURE. */
+  /** HttpOnly; SameSite=Lax; Path=/api/v1/auth/google; Secure in production or when COOKIE_SECURE. */
   private cookieOptions(): CookieOptions {
-    return { httpOnly: true, sameSite: 'lax', path: OAUTH_COOKIE_PATH, secure: this.config.get('COOKIE_SECURE', { infer: true }) };
+    return { httpOnly: true, sameSite: 'lax', path: OAUTH_COOKIE_PATH, secure: secureCookies(this.config) };
   }
 
   private secret(): string {

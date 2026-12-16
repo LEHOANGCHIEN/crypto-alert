@@ -1,6 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { CandleCacheService } from './candle-cache.service';
 import { KlinesQueryDto } from './dto/klines-query.dto';
+import { KlinesRateLimitGuard } from './klines-rate-limit.guard';
 import { SymbolRegistry } from './symbol-registry';
 import { TickerStore } from './ticker-store';
 
@@ -24,6 +25,7 @@ export class MarketController {
   }
 
   @Get('klines')
+  @UseGuards(KlinesRateLimitGuard)
   klines(@Query() q: KlinesQueryDto) {
     return this.candles.getKlines(q.symbol, q.interval, q.limit ?? 1000);
   }
