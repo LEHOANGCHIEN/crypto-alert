@@ -15,7 +15,8 @@ import { toast } from '../shared/ui/toast';
 export function usePreferenceActions() {
   const { t } = useTranslation();
   const { setTheme } = useTheme();
-  const loggedIn = useAuth((s) => s.status === 'authenticated');
+  // Not a guest = logged in, or the session is still being restored (the store then keeps the pick until it knows).
+  const hasAccount = useAuth((s) => s.status !== 'guest');
   const updateSettings = useAuth((s) => s.updateSettings);
   const patchStored = useSettings((s) => s.patch);
 
@@ -25,9 +26,9 @@ export function usePreferenceActions() {
       if (locale) setLocale(locale);
       if (theme) setTheme(theme);
       if (Object.keys(stored).length > 0) patchStored(stored);
-      if (loggedIn) void updateSettings(patch).catch((err: unknown) => toast.error(errorText(t, err)));
+      if (hasAccount) void updateSettings(patch).catch((err: unknown) => toast.error(errorText(t, err)));
     },
-    [loggedIn, patchStored, setTheme, t, updateSettings],
+    [hasAccount, patchStored, setTheme, t, updateSettings],
   );
 
   const changeLocale = useCallback((locale: UserSettings['locale']) => change({ locale }), [change]);
