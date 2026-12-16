@@ -17,5 +17,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test-setup.ts'],
+    // Tests that read the design tokens import them as text (`?raw`); without this Vitest empties every CSS file.
+    css: { include: [/tokens\.css/] },
   },
 });

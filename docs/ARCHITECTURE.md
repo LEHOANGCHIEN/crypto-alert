@@ -444,9 +444,9 @@ Visual reference: the approved mockups `docs/design/v2/*.png` (layout, hierarchy
 | `--color-text-faint` | `#858585` | `#5F6877` | labels, column headers, placeholders, `/USDT` suffix |
 | `--color-accent` | `#3B82F6` | `#2563EB` | active tab underline, primary buttons, links, focus ring, "connected" dot, info/success toasts, line/area series |
 | `--color-danger` | `#F97316` | `#C2410C` | errors, destructive buttons (**orange — red is reserved for price down**) |
-| `--color-warning` | `#F59E0B` | `#B45309` | "Reconnecting…", "Market data delayed" |
-| `--color-up` | `#37C99A` | `#0A7F6F` | price up, bullish candle, MACD hist ≥ 0 |
-| `--color-down` | `#EF7381` | `#D32F2F` | price down, bearish candle, MACD hist < 0 |
+| `--color-warning` | `#F59E0B` | `#B35309` | "Reconnecting…", "Market data delayed" |
+| `--color-up` | `#37C99A` | `#086C5E` | price up, bullish candle, MACD hist ≥ 0 |
+| `--color-down` | `#EF7381` | `#B42828` | price down, bearish candle, MACD hist < 0 |
 | `--color-up-soft` / `--color-down-soft` | up / down at 15 % opacity | same | flash, volume bars (40 %), area fill |
 | `--color-accent-soft` / `--color-accent-clear` | accent at 25 % / 0 % | same | area-series fill (top / bottom) |
 | `--color-up-volume` / `--color-down-volume` | up / down at 40 % | same | volume bars |
