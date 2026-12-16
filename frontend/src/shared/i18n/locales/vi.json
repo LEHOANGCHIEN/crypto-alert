@@ -1,4 +1,7 @@
 {
+  "demo": {
+    "banner": "Bạn đang dùng tài khoản demo. Dữ liệu được đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam); đăng bài và đổi thông tin tài khoản bị tắt."
+  },
   "app": {
     "name": "Crypto Alert"
   },
@@ -129,6 +132,7 @@
     "UNKNOWN": "Đã có lỗi xảy ra, vui lòng thử lại.",
     "EMAIL_TOKEN_INVALID": "Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu một liên kết mới.",
     "EMAIL_ALREADY_VERIFIED": "Email này đã được xác minh.",
+    "DEMO_READ_ONLY": "Tài khoản demo không dùng được chức năng này.",
     "EMAIL_UNAVAILABLE": "Chức năng gửi email hiện chưa được bật.",
     "IDEA_NOT_FOUND": "Không tìm thấy ý tưởng này.",
     "MIND_NOT_FOUND": "Không tìm thấy bài viết này.",
@@ -195,6 +199,7 @@
   },
   "auth": {
     "login": {
+      "demo": "Dùng tài khoản demo",
       "title": "Đăng nhập",
       "submit": "Đăng nhập",
       "noAccount": "Chưa có tài khoản?",

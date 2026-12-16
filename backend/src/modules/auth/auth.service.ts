@@ -74,6 +74,14 @@ export class AuthService {
     return { result: { ...(await this.accessToken(user.id, user.role)), user: toUserMe(user, true) }, refreshToken: refresh.raw };
   }
 
+  /** A session for a user already proven by other means (the demo button): the same tokens and cookie as a login. */
+  async startSession(userId: number) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { ...userPublicSelect, passwordHash: true } });
+    const { passwordHash, ...rest } = user;
+    const refresh = await this.refreshTokens.issue(rest.id);
+    return { result: { ...(await this.accessToken(rest.id, rest.role)), user: toUserMe(rest, passwordHash !== null) }, refreshToken: refresh.raw };
+  }
+
   async refresh(rawToken: string | undefined) {
     const { userId, raw } = await this.refreshTokens.rotate(rawToken);
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });

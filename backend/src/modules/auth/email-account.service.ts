@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../../common/app-error';
+import { isDemoUser } from '../../common/demo/is-demo-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailTokenService } from '../email/email-token.service';
 import { EmailService } from '../email/email.service';
@@ -25,8 +26,8 @@ export class EmailAccountService {
    */
   async forgotPassword(email: string): Promise<null> {
     if (!this.mail.isEnabled()) throw new AppError('EMAIL_UNAVAILABLE');
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, settings: { select: { locale: true } } } });
-    if (!user) return null;
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, isDemo: true, settings: { select: { locale: true } } } });
+    if (!user || user.isDemo) return null; // the demo account's password cannot be reset: same answer, no email
     if (this.mail.acquireWindow(`reset:${email}`) > 0) return null; // asked less than 60 s ago: same answer, no second email
     const locale = (user.settings?.locale ?? 'vi') as EmailLocale;
     void (async () => {
@@ -46,6 +47,7 @@ export class EmailAccountService {
     await this.prisma.$transaction(async (tx) => {
       const userId = await this.tokens.consume(tx, dto.token, 'RESET_PASSWORD');
       if (userId === null) throw new AppError('EMAIL_TOKEN_INVALID');
+      if (await isDemoUser(tx, userId)) throw new AppError('DEMO_READ_ONLY'); // the rollback leaves the token as it was
       const now = new Date();
       await tx.user.update({ where: { id: userId }, data: { passwordHash } });
       await tx.user.updateMany({ where: { id: userId, emailVerifiedAt: null }, data: { emailVerifiedAt: now } });

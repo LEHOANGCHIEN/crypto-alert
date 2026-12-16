@@ -2,7 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { AppError } from '../../common/app-error';
 
-export const loginErrorUrl = (code: 'GOOGLE_AUTH_FAILED' | 'GOOGLE_EMAIL_UNVERIFIED' | 'GOOGLE_NOT_CONFIGURED' | 'RATE_LIMITED'): string => `/login?error=${code}`;
+export const loginErrorUrl = (code: 'GOOGLE_AUTH_FAILED' | 'GOOGLE_EMAIL_UNVERIFIED' | 'GOOGLE_NOT_CONFIGURED' | 'RATE_LIMITED' | 'DEMO_READ_ONLY'): string => `/login?error=${code}`;
 
 /**
  * The Google routes answer with redirects only (API.md §3.1.1): any error — the rate limit guard, a failed exchange, a database

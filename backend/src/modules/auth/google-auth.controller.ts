@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Req, Res, UseFilters, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
+import { AppError } from '../../common/app-error';
 import type { Env } from '../../config/env';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { GoogleAccountService } from './google-account.service';
@@ -91,7 +92,13 @@ export class GoogleAuthController {
     }
     if (!identity.emailVerified) return void res.redirect(302, loginErrorUrl('GOOGLE_EMAIL_UNVERIFIED'));
 
-    const { userId } = await this.accounts.resolve(identity);
+    let userId: number;
+    try {
+      ({ userId } = await this.accounts.resolve(identity));
+    } catch (e) {
+      if (e instanceof AppError && e.code === 'DEMO_READ_ONLY') return void res.redirect(302, loginErrorUrl('DEMO_READ_ONLY'));
+      throw e;
+    }
     const refresh = await this.refreshTokens.issue(userId);
     this.refreshCookie.set(res, refresh.raw);
     res.redirect(302, stored.returnTo);

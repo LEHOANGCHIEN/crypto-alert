@@ -80,6 +80,8 @@ model User {
   displayName            String                  @map("display_name") @db.VarChar(50)
   bio                    String?                 @db.VarChar(160)
   role                   UserRole                @default(user)
+  /// The public demo account of production (Phase 8): read-only by default, reset daily.
+  isDemo                 Boolean                 @default(false) @map("is_demo")
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
   settings               UserSettings?

@@ -13,6 +13,7 @@ export const userPublicSelect = {
   role: true,
   createdAt: true,
   emailVerifiedAt: true,
+  isDemo: true,
   settings: { select: settingsSelect },
   identities: { select: { provider: true }, orderBy: { id: 'asc' } },
 } satisfies Prisma.UserSelect;
@@ -36,5 +37,6 @@ export function toUserMe(u: Row, hasPassword: boolean) {
     hasPassword,
     identities: u.identities.map((i) => i.provider.toLowerCase() as 'google'),
     emailVerified: u.emailVerifiedAt !== null,
+    isDemo: u.isDemo,
   };
 }

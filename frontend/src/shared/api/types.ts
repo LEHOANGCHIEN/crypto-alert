@@ -50,6 +50,8 @@ export type UserMe = {
   identities: 'google'[];
   /** Phase 7c3; true for Google-created and Google-linked users */
   emailVerified: boolean;
+  /** Phase 8: the public demo account (read-only by default, reset daily). */
+  isDemo: boolean;
 };
 
 /** `GET /auth/providers`: the Google button renders only when `google`; "Forgot password?" and the verification banner only when `email` (Phase 7c3). */

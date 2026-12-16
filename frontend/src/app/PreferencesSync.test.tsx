@@ -17,7 +17,7 @@ vi.mock('../shared/api/http', async (orig) => ({ ...(await orig<typeof import('.
 const ACCOUNT = { locale: 'vi', theme: 'dark', timezone: 'UTC', fontSize: 'lg', reduceMotion: false, numberFormat: null, defaultInterval: '1h' } as const;
 const user: UserMe = {
   id: 7, email: 'a@example.com', username: 'a_1', displayName: 'A', bio: null, role: 'user', createdAt: '2026-12-16T00:00:00.000Z',
-  settings: { ...ACCOUNT }, hasPassword: true, identities: [], emailVerified: true,
+  settings: { ...ACCOUNT }, hasPassword: true, identities: [], emailVerified: true, isDemo: false,
 };
 
 /** The header controls, reduced to two buttons. */

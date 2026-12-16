@@ -9,6 +9,7 @@ import { AuthService } from './auth.service';
 import { ChangePasswordDto, LoginDto, RegisterDto, SetPasswordDto } from './dto/auth.dto';
 import { IDENTITY_PROVIDER, type IdentityProvider } from './identity/identity-provider.interface';
 import { REFRESH_COOKIE, RefreshCookieService } from './refresh-cookie.service';
+import { DemoAllowed } from '../../common/demo/demo-allowed.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -43,6 +44,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @DemoAllowed()
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
@@ -56,6 +58,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @DemoAllowed()
   @HttpCode(200)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<null> {
     await this.auth.logout(req.cookies?.[REFRESH_COOKIE]);

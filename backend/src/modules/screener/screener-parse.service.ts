@@ -4,6 +4,7 @@ import { AppError } from '../../common/app-error';
 import { sha256 } from '../../common/sha256';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AI_BUDGET_EXHAUSTED, AI_OFF, AiService } from '../ai/ai.service';
+import { DemoQuotaService } from '../demo/demo-quota.service';
 import { ResettableThrottlerStorage } from '../rate-limit/rate-limit.module';
 import { errorCode, SourceError } from '../sources/source.types';
 import { screenerNlAnswer, screenerNlRequest, UNMATCHED_MAX_CHARS, UNMATCHED_MAX_ITEMS, type ScreenerNlAnswer } from './screener-nl.prompt';
@@ -47,10 +48,21 @@ export class ScreenerParseService {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly limits: ResettableThrottlerStorage,
+    private readonly demoQuota: DemoQuotaService,
   ) {}
 
   async parse(userId: number, text: string): Promise<ScreenerQuery> {
     if (!this.ai.isEnabled('llm:screener-nl')) throw new AppError('ASSISTANT_OFF');
+    const giveBack = await this.demoQuota.reserve(userId, 'screener', new Date()); // the demo account: 5 a day, cached answers included
+    try {
+      return await this.answer(userId, text);
+    } catch (e) {
+      await giveBack();
+      throw e;
+    }
+  }
+
+  private async answer(userId: number, text: string): Promise<ScreenerQuery> {
     const hash = screenerQueryHash(text);
     const hit = await this.prisma.screenerNlCache.findUnique({ where: { queryHash: hash }, select: { result: true } });
     if (hit) {

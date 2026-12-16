@@ -1,4 +1,7 @@
 {
+  "demo": {
+    "banner": "You are using the demo account. Its data is reset every day at 07:00 (Vietnam time); posting and changing account details are turned off."
+  },
   "app": {
     "name": "Crypto Alert"
   },
@@ -129,6 +132,7 @@
     "UNKNOWN": "Something went wrong, please try again.",
     "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
     "EMAIL_ALREADY_VERIFIED": "This email is already verified.",
+    "DEMO_READ_ONLY": "This is switched off for the demo account.",
     "EMAIL_UNAVAILABLE": "Sending email is not enabled right now.",
     "IDEA_NOT_FOUND": "This idea was not found.",
     "MIND_NOT_FOUND": "This post was not found.",
@@ -195,6 +199,7 @@
   },
   "auth": {
     "login": {
+      "demo": "Use the demo account",
       "title": "Log in",
       "submit": "Log in",
       "noAccount": "Don't have an account?",

@@ -17,6 +17,8 @@ type AuthState = {
   restore: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  /** "Use the demo account" (Phase 8): a session without typing its password. */
+  loginDemo: () => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (patch: Partial<ProfileCard>) => Promise<UserMe>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -49,6 +51,12 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   async login(email, password) {
     const r = await request<AuthResult>('POST', '/auth/login', { email, password }, { auth: false });
+    setAccessToken(r.accessToken);
+    set({ status: 'authenticated', user: r.user });
+  },
+
+  async loginDemo() {
+    const r = await request<AuthResult>('POST', '/auth/demo', undefined, { auth: false });
     setAccessToken(r.accessToken);
     set({ status: 'authenticated', user: r.user });
   },
