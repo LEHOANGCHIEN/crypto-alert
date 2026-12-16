@@ -258,6 +258,35 @@ test('AC-I18N-02 every visible text switches to English', async ({ page, browser
   await setLanguage(empty, 'vi');
   await sweep(empty, 'vi', emptyStates);
 
+  // --- The public demo account: its banner (short on phones) and the button that signs in to it. ---
+  expect((await request.post('/api/v1/test/demo/flag', { data: { email: 'demo@example.com', isDemo: true } })).ok()).toBe(true);
+  const banner: State[] = [
+    { path: '/', ready: 'demo-banner-short', mobile: true },
+    { path: '/chart/BTCUSDT', ready: 'demo-banner-short', mobile: true },
+    { path: '/', ready: 'demo-banner-full' },
+  ];
+  await page.goto('/');
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+  await setLanguage(page, 'en');
+  await sweep(page, 'en', banner);
+  await page.goto('/');
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+  await setLanguage(page, 'vi');
+  await sweep(page, 'vi', banner);
+
+  expect((await request.post('/api/v1/test/demo/enabled', { data: { enabled: true } })).ok()).toBe(true);
+  const visitor = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const door = await visitor.newPage();
+  await door.goto('/login');
+  await expect(door.getByTestId('demo-login')).toBeVisible();
+  await setLanguage(door, 'en');
+  await sweep(door, 'en', [{ path: '/login', ready: 'demo-login' }]);
+  await door.goto('/login');
+  await expect(door.getByTestId('demo-login')).toBeVisible();
+  await setLanguage(door, 'vi');
+  await sweep(door, 'vi', [{ path: '/login', ready: 'demo-login' }]);
+  await visitor.close();
+
   // --- No route was forgotten. ---
   const router = readFileSync(join(SRC, 'app/router.tsx'), 'utf8');
   const routes = new Set([...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1]));

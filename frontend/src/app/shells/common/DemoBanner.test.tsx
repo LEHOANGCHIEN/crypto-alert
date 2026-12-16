@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import i18n from 'i18next';
 import '../../../shared/i18n';
@@ -20,6 +20,17 @@ describe('DemoBanner', () => {
     useAuth.setState({ status: 'authenticated', user: user(true) });
     render(<DemoBanner />);
     expect(screen.getByTestId('demo-banner')).toHaveTextContent('đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam)');
+  });
+
+  it('has a short line for phones and keeps the full sentence for wider screens', async () => {
+    useAuth.setState({ status: 'authenticated', user: user(true) });
+    render(<DemoBanner />);
+    const short = screen.getByTestId('demo-banner-short');
+    expect(short).toHaveTextContent('Tài khoản demo · dữ liệu đặt lại lúc 07:00 mỗi ngày');
+    expect(short).toHaveClass('md:hidden');
+    expect(screen.getByTestId('demo-banner-full')).toHaveClass('hidden', 'md:inline');
+    await act(() => i18n.changeLanguage('en'));
+    expect(short).toHaveTextContent('Demo account · data resets daily at 07:00 (UTC+7)');
   });
 
   it.each([

@@ -50,6 +50,17 @@ test('AC-OPS-03 public demo account', async ({ page, request }) => {
   await expect(page.getByTestId('page-home')).toBeVisible();
   await expect(page.getByTestId('demo-banner')).toContainText('đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam)');
   await expect(page.getByTestId('user-display-name')).toHaveText('Demo');
+
+  // A phone shows one short line instead of the full sentence.
+  await expect(page.getByTestId('demo-banner-full')).toBeVisible();
+  await expect(page.getByTestId('demo-banner-short')).toBeHidden();
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('demo-banner-short')).toHaveText('Tài khoản demo · dữ liệu đặt lại lúc 07:00 mỗi ngày');
+  await expect(page.getByTestId('demo-banner-short')).toBeVisible();
+  await expect(page.getByTestId('demo-banner-full')).toBeHidden();
+  expect((await page.getByTestId('demo-banner').boundingBox())!.height, 'one line').toBeLessThan(36);
+  await page.setViewportSize(desktop);
   await expectDemoData(page);
 
   const demo = await ApiUser.demo();

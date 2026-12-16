@@ -5,7 +5,8 @@
     "reload": "Tải lại trang"
   },
   "demo": {
-    "banner": "Bạn đang dùng tài khoản demo. Dữ liệu được đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam); đăng bài và đổi thông tin tài khoản bị tắt."
+    "banner": "Bạn đang dùng tài khoản demo. Dữ liệu được đặt lại mỗi ngày lúc 07:00 (giờ Việt Nam); đăng bài và đổi thông tin tài khoản bị tắt.",
+    "bannerShort": "Tài khoản demo · dữ liệu đặt lại lúc 07:00 mỗi ngày"
   },
   "app": {
     "name": "Crypto Alert"
@@ -510,7 +511,8 @@
     "tabs": {
       "active": "Cảnh báo đang chạy ({{count}})",
       "triggered": "Đã kích hoạt",
-      "notifications": "Thông báo"
+      "notifications": "Thông báo",
+      "activeName": "Cảnh báo đang chạy"
     },
     "currentOnly": "Chỉ cặp hiện tại",
     "columns": {
@@ -559,6 +561,11 @@
       "target": "Giá mục tiêu (USDT)",
       "current": "Giá hiện tại: {{price}} USDT",
       "cancel": "Hủy"
+    },
+    "filterNames": {
+      "all": "Tất cả",
+      "active": "Đang chạy",
+      "triggered": "Đã kích hoạt"
     }
   },
   "notificationsPage": {
@@ -574,7 +581,11 @@
     "viewChart": "Xem biểu đồ →",
     "detail": "{{condition}} {{target}} USDT · giá lúc kích hoạt {{triggered}}",
     "viewPost": "Xem bài viết →",
-    "viewProfile": "Xem hồ sơ →"
+    "viewProfile": "Xem hồ sơ →",
+    "filterNames": {
+      "all": "Tất cả",
+      "unread": "Chưa đọc"
+    }
   },
   "coin": {
     "spot": "{{pair}} · Binance Spot",

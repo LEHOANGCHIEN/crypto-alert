@@ -5,7 +5,8 @@
     "reload": "Reload page"
   },
   "demo": {
-    "banner": "You are using the demo account. Its data is reset every day at 07:00 (Vietnam time); posting and changing account details are turned off."
+    "banner": "You are using the demo account. Its data is reset every day at 07:00 (Vietnam time); posting and changing account details are turned off.",
+    "bannerShort": "Demo account · data resets daily at 07:00 (UTC+7)"
   },
   "app": {
     "name": "Crypto Alert"
@@ -510,7 +511,8 @@
     "tabs": {
       "active": "Active alerts ({{count}})",
       "triggered": "Triggered",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "activeName": "Active alerts"
     },
     "currentOnly": "Current pair only",
     "columns": {
@@ -559,6 +561,11 @@
       "target": "Target price (USDT)",
       "current": "Current price: {{price}} USDT",
       "cancel": "Cancel"
+    },
+    "filterNames": {
+      "all": "All",
+      "active": "Active",
+      "triggered": "Triggered"
     }
   },
   "notificationsPage": {
@@ -574,7 +581,11 @@
     "viewChart": "View chart →",
     "detail": "{{condition}} {{target}} USDT · price when triggered {{triggered}}",
     "viewPost": "View post →",
-    "viewProfile": "View profile →"
+    "viewProfile": "View profile →",
+    "filterNames": {
+      "all": "All",
+      "unread": "Unread"
+    }
   },
   "coin": {
     "spot": "{{pair}} · Binance Spot",
