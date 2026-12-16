@@ -1,5 +1,6 @@
 name: CI
 
+# Two jobs, both required: Railway's "Wait for CI" waits for this whole workflow run, so one failed job or shard blocks the deploy.
 on:
   push:
   pull_request:
@@ -7,6 +8,30 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # CI only has the test database; local dev uses crypto_alert as well (docker-compose).
+  DATABASE_URL: postgresql://app:app@localhost:5432/crypto_alert_test
+  TEST_DATABASE_URL: postgresql://app:app@localhost:5432/crypto_alert_test
+  JWT_ACCESS_SECRET: ci only - not a real secret value!!!!
+  # Phase 7b: CI never calls an external source (mock providers, no scheduled jobs).
+  CATALOG_PROVIDER: mock
+  DERIVATIVES_PROVIDER: mock
+  SENTIMENT_PROVIDER: mock
+  JOBS_ENABLED: 'false'
+  # Phase 7c2: CI never calls Google (mock identity provider, fake state secret).
+  AUTH_GOOGLE_PROVIDER: mock
+  OAUTH_STATE_SECRET: ci only - fake oauth state secret value
+  # Phase 7c3: CI never calls Brevo (mock email provider).
+  EMAIL_PROVIDER: mock
+  APP_PUBLIC_URL: http://localhost:3100
+  EMAIL_RATE_LIMIT_PER_MINUTE: '5'
+  # Phase 7d: CI never calls Gemini or a news feed (mock providers, no throttle between mock calls).
+  LLM_PROVIDER: mock
+  NEWS_PROVIDER: mock
+  NEWS_FULLTEXT: mock
+  AI_MIN_INTERVAL_MS: '0'
+  AI_EMBED_MIN_INTERVAL_MS: '0'
 
 jobs:
   check:
@@ -26,33 +51,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      # CI only has the test database; local dev uses crypto_alert as well (docker-compose).
-      DATABASE_URL: postgresql://app:app@localhost:5432/crypto_alert_test
-      TEST_DATABASE_URL: postgresql://app:app@localhost:5432/crypto_alert_test
-      JWT_ACCESS_SECRET: ci only - not a real secret value!!!!
-      # Phase 7b: CI never calls an external source (mock providers, no scheduled jobs).
-      CATALOG_PROVIDER: mock
-      DERIVATIVES_PROVIDER: mock
-      SENTIMENT_PROVIDER: mock
-      JOBS_ENABLED: 'false'
-      # Phase 7c2: CI never calls Google (mock identity provider, fake state secret).
-      AUTH_GOOGLE_PROVIDER: mock
-      OAUTH_STATE_SECRET: ci only - fake oauth state secret value
-      # Phase 7c3: CI never calls Brevo (mock email provider).
-      EMAIL_PROVIDER: mock
-      APP_PUBLIC_URL: http://localhost:3100
-      EMAIL_RATE_LIMIT_PER_MINUTE: '5'
-      # Phase 7d: CI never calls Gemini or a news feed (mock providers, no throttle between mock calls).
-      LLM_PROVIDER: mock
-      NEWS_PROVIDER: mock
-      NEWS_FULLTEXT: mock
-      AI_MIN_INTERVAL_MS: '0'
-      AI_EMBED_MIN_INTERVAL_MS: '0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -79,26 +81,58 @@ jobs:
           MARKET_DATA_PROVIDER: mock
           ENABLE_TEST_ENDPOINTS: 'true'
       - run: npm run build
+      - name: The demo password is not in the frontend bundle
+        run: |
+          test -f frontend/dist/index.html && ! grep -rqF 'Demo@123456' frontend/dist
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
+  e2e:
+    name: e2e (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Chromium and its system packages come with the image (nothing from apt on a run).
+    # The tag must be the installed @playwright/test version: change both together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: crypto_alert_test
+        options: >-
+          --health-cmd "pg_isready -U app -d crypto_alert_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Inside a container job the database is reached by the service name.
+      DATABASE_URL: postgresql://app:app@postgres:5432/crypto_alert_test
+      TEST_DATABASE_URL: postgresql://app:app@postgres:5432/crypto_alert_test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: e2e
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
 
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
         env:
           CI: 'true'
 
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: e2e/playwright-report
           if-no-files-found: ignore
           retention-days: 7
