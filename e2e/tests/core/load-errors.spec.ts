@@ -20,6 +20,9 @@ test('a failed load shows an error with a retry, not an empty list', async ({ pa
     await page.goto(path);
     await expect(page.getByTestId('load-error'), path).toContainText('Máy chủ gặp lỗi, vui lòng thử lại sau.');
     await expect(page.getByTestId(empty), path).toHaveCount(0);
+    // A count nobody knows is not shown as 0.
+    if (path === '/alerts') await expect(page.getByTestId('alerts-filter-all')).toHaveText('Tất cả');
+    if (path === '/notifications') await expect(page.getByTestId('notifications-filter-all')).toHaveText('Tất cả');
     await page.unroute(url);
     await page.getByTestId('load-error').getByRole('button', { name: 'Thử lại' }).click();
     await expect(page.getByTestId('load-error'), path).toHaveCount(0);

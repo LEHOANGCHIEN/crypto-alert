@@ -45,7 +45,7 @@ export function AlertsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-price font-semibold">{t('alertsPage.title')}</h1>
-          {!alerts.isLoadingError && (
+          {alerts.data && (
             <p data-testid="alerts-summary" className="text-body text-text-muted">
               {t('alertsPage.summary', { active: totalActive, triggered: totalTriggered, max: MAX_ACTIVE_ALERTS })}
             </p>
@@ -73,7 +73,7 @@ export function AlertsPage() {
               onClick={() => setFilter(f)}
               className={`h-8 whitespace-nowrap rounded-input px-3 text-section ${filter === f ? 'bg-surface-3 font-medium text-text' : 'text-text-muted hover:text-text'}`}
             >
-              {t(`alertsPage.filters.${f}`, { count: counts[f] })}
+              {alerts.data ? t(`alertsPage.filters.${f}`, { count: counts[f] }) : t(`alertsPage.filterNames.${f}`)}
             </button>
           ))}
         </div>

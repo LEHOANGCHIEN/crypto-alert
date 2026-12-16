@@ -26,7 +26,7 @@ export function NotificationsList() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-price font-semibold">{t('notificationsPage.title')}</h1>
-          {!list.isLoadingError && (
+          {list.data && (
             <p data-testid="notifications-summary" className="text-body text-text-muted">
               {t('notificationsPage.summary', { count: unreadCount, max: 100 })}
             </p>
@@ -54,7 +54,7 @@ export function NotificationsList() {
             onClick={() => setFilter(f)}
             className={`h-8 rounded-input px-3 text-section ${filter === f ? 'bg-surface-3 font-medium text-text' : 'text-text-muted hover:text-text'}`}
           >
-            {t(`notificationsPage.filters.${f}`, { count: f === 'all' ? all.length : unreadCount })}
+            {list.data ? t(`notificationsPage.filters.${f}`, { count: f === 'all' ? all.length : unreadCount }) : t(`notificationsPage.filterNames.${f}`)}
           </button>
         ))}
       </div>
