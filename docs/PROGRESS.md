@@ -490,7 +490,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] Root version 1.0.0; `/health` `version` + `commit`; source status `starting` (decision §5)
 - [x] News: no unaccented Vietnamese fields left after the final failure + one-time task (decision §6); `[vi] ` marker skipped only with the mock LLM (§4e)
 - [x] CSP and cookie flags, production test endpoints proven absent, klines throttle, `npm audit` (decision §4); one client IP per visitor behind Railway's proxy (coordinator amendment 2) — `helmet@9`; a browser pass over every page reported no CSP violation; `npm audit fix` (no `--force`) fixed `cross-spawn` and `ws`
-- [ ] Demo account: migration `phase8_demo`, `DEMO_ACCOUNT`, read-only rules, `/auth/demo`, button, banner; AC-OPS-02 and AC-OPS-03 (decision §1)
+- [x] Demo account: migration `phase8_demo`, `DEMO_ACCOUNT`, read-only rules, `/auth/demo`, button, banner; AC-OPS-02 and AC-OPS-03 (decision §1) — AC-OPS-02 and AC-OPS-03 passing; there is no change-email or delete-account feature, so AC-OPS-03 proves both requests store nothing (`DEMO_READ_ONLY` / 404); display name "Demo" (coordinator amendment 5); `errors.spec` count 42 → 43
 - [ ] Design gate: screenshots approved by the owner (decision §12 item 7)
 - [ ] i18n sweep: every page/state in both languages; AC-I18N-02 test (no Vietnamese diacritics in EN, no exceptions; no raw keys)
 - [ ] UX states: loading skeletons, empty states, error boundary, toasts; mobile pass at 390 px

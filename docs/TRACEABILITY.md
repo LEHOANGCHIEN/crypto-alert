@@ -4,7 +4,7 @@
 > Test title must start with the AC ID exactly, e.g. `test('AC-AUTH-01 register success', …)`. Run one: `npm run test:e2e -- -g "AC-AUTH-01"`.
 > Supporting unit/integration tests may be listed in Notes, but an AC is `passing` only when its Playwright test is.
 
-**Summary:** 176 ACs · passing 173 · failing 0 · pending 3 (Phase 8: AC-I18N-02, AC-OPS-02, AC-OPS-03) · last CI run: see the Phase 7f session 3 log line in PROGRESS.md
+**Summary:** 176 ACs · passing 175 · failing 0 · pending 1 (Phase 8: AC-I18N-02) · last CI run: see the Phase 7f session 3 log line in PROGRESS.md
 
 | AC | Phase | E2E file (`e2e/tests/`) | Test title | Status | Notes |
 |---|---|---|---|---|---|
@@ -97,8 +97,8 @@
 | AC-NOTIF-04 | 6 | notifications/notifications.spec.ts | AC-NOTIF-04 offline trigger shown on next login | passing | waits (expect.poll) until the trigger is stored before logging in again |
 | AC-NOTIF-05 | 6 | notifications/notifications.spec.ts | AC-NOTIF-05 multi-tab delivery and read sync | passing | two pages of one browser context; integration: notification:read reaches every socket of the user only |
 | AC-I18N-02 | 7 | core/i18n.spec.ts | AC-I18N-02 every visible text switches to English | pending | SPEC wording edited in 7c4 (lang-toggle); full-sweep test in Phase 8 |
-| AC-OPS-02 | 7 | core/ops.spec.ts | AC-OPS-02 seeded demo account | pending | |
-| AC-OPS-03 | 8 | core/demo.spec.ts | AC-OPS-03 public demo account | pending | reviews/phase-8-release.decision.md §1 |
+| AC-OPS-02 | 8 | core/ops.spec.ts | AC-OPS-02 seeded demo account | passing | |
+| AC-OPS-03 | 8 | core/demo.spec.ts | AC-OPS-03 public demo account | passing | reviews/phase-8-release.decision.md §1 |
 | AC-MKT-07 | 6a | market/market.spec.ts | AC-MKT-07 market list has All and Watchlist tabs | passing | |
 | AC-UI-05 | 6a | chart/ui.spec.ts | AC-UI-05 side columns can be resized by drag and keyboard | passing | unit: layout.test.ts |
 | AC-UI-06 | 6a | chart/ui.spec.ts | AC-UI-06 side columns can be collapsed and reopened | passing | |
