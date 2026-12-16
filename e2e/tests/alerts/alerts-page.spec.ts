@@ -110,6 +110,9 @@ test('AC-ALERT-12 alerts page', async ({ page, request }) => {
   const symbol = (await first.getAttribute('data-symbol')) as string;
   await first.click();
   await expect(page).toHaveURL(new RegExp(`/chart/${symbol}`));
+  // The URL changes before React commits the new page: wait for the chart's own header, or the user menu would be opened on
+  // the old header and thrown away with it (the "menu-logout detached" flake).
+  await expect(page.getByTestId('chart-header')).toBeVisible();
 
   // --- Empty state with a link to the chart (new user without alerts). ---
   await logoutViaUi(page);
