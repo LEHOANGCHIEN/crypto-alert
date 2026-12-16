@@ -2,7 +2,7 @@
 export const SOURCE_NAMES = ['catalog', 'derivatives', 'sentiment', 'news'] as const;
 export type SourceName = (typeof SOURCE_NAMES)[number];
 
-export type SourceStatusValue = 'ok' | 'stale' | 'unavailable' | 'unconfigured' | 'budget_exhausted';
+export type SourceStatusValue = 'ok' | 'starting' | 'stale' | 'unavailable' | 'unconfigured' | 'budget_exhausted';
 
 /** API.md §2 SourceStatus. */
 export type SourceStatus = {

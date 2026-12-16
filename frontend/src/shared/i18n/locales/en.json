@@ -745,7 +745,8 @@
       "stale": "Showing saved data",
       "unavailable": "Unavailable",
       "unconfigured": "Not configured",
-      "budget_exhausted": "Daily limit reached"
+      "budget_exhausted": "Daily limit reached",
+      "starting": "Starting"
     }
   },
   "sentiment": {

@@ -155,11 +155,12 @@ export type Health = {
     llm: { provider: 'gemini' | 'mock' | 'off'; status: 'ok' | 'unconfigured' | 'budget_exhausted' | 'unavailable'; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null };
   };
   version: string;
+  commit: string | null;
   time: string;
 };
 
 /** Phase 7b market-wide data types (API.md §2). */
-export type SourceStatus = { provider: string; status: 'ok'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'; lastSuccessAt: string|null; lastErrorCode: string|null };
+export type SourceStatus = { provider: string; status: 'ok'|'starting'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'; lastSuccessAt: string|null; lastErrorCode: string|null };
 export type GlobalMarket = { totalMarketCapUsd: number; marketCapChange24hPct: number; totalVolumeUsd: number; volumeChange24hPct: number|null /* vs snapshot 23–25 h old, else null */; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null; stablecoinChange24hPct: number|null; updatedAt: string };
 export type GlobalHistoryPoint = { t: number /* epoch ms */; totalMarketCapUsd: number; totalVolumeUsd: number; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null };
 // For coins with a Binance pair, priceUsd and change24hPct are filled from TickerStore at request time (§2.3); the frontend then overlays live ticks.

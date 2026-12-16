@@ -745,7 +745,8 @@
       "stale": "Đang hiển thị dữ liệu đã lưu",
       "unavailable": "Không khả dụng",
       "unconfigured": "Chưa cấu hình",
-      "budget_exhausted": "Đã hết hạn mức trong ngày"
+      "budget_exhausted": "Đã hết hạn mức trong ngày",
+      "starting": "Đang khởi động"
     }
   },
   "sentiment": {

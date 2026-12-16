@@ -13,13 +13,13 @@ describe('SourceStatusRegistry', () => {
   it('a real CoinGecko source without a key is `unconfigured`; the others wait for their first job', () => {
     const r = new SourceStatusRegistry(config({ ...mockEnv, CATALOG_PROVIDER: 'coingecko', DERIVATIVES_PROVIDER: 'binance-futures' }));
     expect(r.get('catalog').status).toBe('unconfigured');
-    expect(r.get('derivatives').status).toBe('unavailable');
+    expect(r.get('derivatives').status).toBe('starting');
     expect(r.get('sentiment').status).toBe('ok');
   });
 
-  it('with a key the real catalog starts unavailable (no data yet), not unconfigured', () => {
+  it('with a key the real catalog starts as starting (no data yet), not unconfigured', () => {
     const r = new SourceStatusRegistry(config({ ...mockEnv, CATALOG_PROVIDER: 'coingecko', COINGECKO_API_KEY: 'x' }));
-    expect(r.get('catalog').status).toBe('unavailable');
+    expect(r.get('catalog').status).toBe('starting');
   });
 
   it('failure keeps the error code: stale with a cache, unavailable without; success clears it', () => {
