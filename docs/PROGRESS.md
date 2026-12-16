@@ -481,8 +481,16 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 
 ## Phase 8 — Release (former Phase 7)
 **Settings before starting:** Sonnet 5.5 + Medium · Plan mode ON · *Phase Start Prompt* (N=8)
-**ACs:** AC-I18N-02, AC-OPS-02 (+ full regression of all ACs)
+**ACs:** AC-I18N-02, AC-OPS-02, AC-OPS-03 (+ full regression of all ACs)
 
+- [ ] Open the phase: doc edits of reviews/phase-8-release.decision.md §10 + the decision file
+- [ ] CI: jobs `check` + `e2e` (2 shards, Playwright container image), current action majors, ≤ 18 min (decision §8)
+- [ ] e2e sweep "navigate, then act without waiting for the new page"; a language/theme pick during session restore wins (decision §7)
+- [ ] Root version 1.0.0; `/health` `version` + `commit`; source status `starting` (decision §5)
+- [ ] News: no unaccented Vietnamese fields left after the final failure + one-time task (decision §6); `[vi] ` marker skipped only with the mock LLM (§4e)
+- [ ] CSP and cookie flags, production test endpoints proven absent, klines throttle, `npm audit` (decision §4); one client IP per visitor behind Railway's proxy (coordinator amendment 2)
+- [ ] Demo account: migration `phase8_demo`, `DEMO_ACCOUNT`, read-only rules, `/auth/demo`, button, banner; AC-OPS-02 and AC-OPS-03 (decision §1)
+- [ ] Design gate: screenshots approved by the owner (decision §12 item 7)
 - [ ] i18n sweep: every page/state in both languages; AC-I18N-02 test (no Vietnamese diacritics in EN, no exceptions; no raw keys)
 - [ ] UX states: loading skeletons, empty states, error boundary, toasts; mobile pass at 390 px
 - [ ] Security pass: `helmet`, cookie flags in prod, test endpoints impossible in prod, no secrets in repo (`secrets:check` on whole tree), dependency audit (`npm audit --omit=dev`, fix high/critical)
