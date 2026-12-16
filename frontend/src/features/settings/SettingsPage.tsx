@@ -111,7 +111,7 @@ export function SettingsPage() {
           <Section id="region" title={t('settings.nav.region')}>
             <Row id="lbl-language" title={t('settings.language.title')} hint={t('settings.language.hint')}>
               <select data-testid="settings-language" aria-labelledby="lbl-language" className={selectClass} value={locale} onChange={(e) => change({ locale: e.target.value as Locale })}>
-                <option value="vi">{t('language.name.vi')}</option>
+                <option value="vi" data-testid="settings-language-vi">{t('language.name.vi')}</option>
                 <option value="en">{t('language.name.en')}</option>
               </select>
             </Row>

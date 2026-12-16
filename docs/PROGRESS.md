@@ -492,7 +492,7 @@ Addendum "full text" (decision §13; new AC-NEWS-06):
 - [x] CSP and cookie flags, production test endpoints proven absent, klines throttle, `npm audit` (decision §4); one client IP per visitor behind Railway's proxy (coordinator amendment 2) — `helmet@9`; a browser pass over every page reported no CSP violation; `npm audit fix` (no `--force`) fixed `cross-spawn` and `ws`
 - [x] Demo account: migration `phase8_demo`, `DEMO_ACCOUNT`, read-only rules, `/auth/demo`, button, banner; AC-OPS-02 and AC-OPS-03 (decision §1) — AC-OPS-02 and AC-OPS-03 passing; there is no change-email or delete-account feature, so AC-OPS-03 proves both requests store nothing (`DEMO_READ_ONLY` / 404); display name "Demo" (coordinator amendment 5); `errors.spec` count 42 → 43
 - [ ] Design gate: screenshots approved by the owner (decision §12 item 7)
-- [ ] i18n sweep: every page/state in both languages; AC-I18N-02 test (no Vietnamese diacritics in EN, no exceptions; no raw keys)
+- [x] i18n sweep: every page/state in both languages; AC-I18N-02 test (no Vietnamese diacritics in EN, no exceptions; no raw keys) — passing; no Vietnamese text had to be fixed beyond the three listed exclusions
 - [ ] UX states: loading skeletons, empty states, error boundary, toasts; mobile pass at 390 px
 - [x] Security pass: `helmet`, cookie flags in prod, test endpoints impossible in prod, no secrets in repo (`secrets:check` on whole tree), dependency audit (`npm audit --omit=dev`, fix high/critical) — left: `deepmerge-ts` (GHSA-ggr8-5vv4-36mx) and `effect` (GHSA-7589-6fvf-x4pw), 4 high entries under `prisma` 6, fixed only by Prisma 7 (major, not upgraded); `secrets:check --all` OK
 - [ ] Accessibility pass: focus ring, contrast of tokens, `+`/`−` signs on changes
