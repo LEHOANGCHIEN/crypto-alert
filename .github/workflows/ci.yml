@@ -9,6 +9,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# `packages: read`: the database image is our own GHCR copy (workflow mirror-db-image.yml), so no job pulls from Docker Hub.
+permissions:
+  contents: read
+  packages: read
+
 env:
   # CI only has the test database; local dev uses crypto_alert as well (docker-compose).
   DATABASE_URL: postgresql://app:app@localhost:5432/crypto_alert_test
@@ -39,7 +44,10 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: ghcr.io/lehoangchien/pgvector:pg16
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -99,7 +107,10 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: ghcr.io/lehoangchien/pgvector:pg16
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
