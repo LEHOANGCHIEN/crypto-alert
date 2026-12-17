@@ -41,6 +41,14 @@ describe('market REST (mock provider)', () => {
   });
 });
 
+// Wednesday 2026-12-16 10:37:30 UTC.
+const FROZEN_AT = Date.UTC(2026, 11, 16, 10, 37, 30);
+const freezeDate = (now: number) =>
+  jest.useFakeTimers({
+    now,
+    doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+  });
+
 describe('market klines + candle cache (mock provider, real DB)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -48,6 +56,9 @@ describe('market klines + candle cache (mock provider, real DB)', () => {
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
+    // Only `Date` is frozen (mid-hour, mid-15m bucket, mid-day, mid-week) so the mock provider's current candle
+    // cannot move while a test makes two klines calls; timers, I/O and the DB pool keep the real clock.
+    freezeDate(FROZEN_AT);
     app = await createTestApp();
     prisma = app.get(PrismaService);
     stats = async () => (await http().get('/api/v1/test/market/stats').expect(200)).body.data.restCalls;
@@ -57,6 +68,7 @@ describe('market klines + candle cache (mock provider, real DB)', () => {
   });
   afterAll(async () => {
     await app.close();
+    jest.useRealTimers();
   });
 
   it('first load returns 1000 ascending candles, last open, closed ones stored, open one not stored', async () => {
@@ -78,6 +90,15 @@ describe('market klines + candle cache (mock provider, real DB)', () => {
     const calls = (await stats()).klines;
     expect(calls).toHaveLength(2);
     expect(calls[1].limit).toBeLessThanOrEqual(2);
+  });
+
+  it('the window does not move at the last millisecond of an hour (clock frozen at HH:59:59.999)', async () => {
+    jest.setSystemTime(Date.UTC(2026, 11, 16, 10, 59, 59, 999));
+    const first = (await http().get('/api/v1/market/klines?symbol=BTCUSDT&interval=1h').expect(200)).body.data;
+    const second = (await http().get('/api/v1/market/klines?symbol=BTCUSDT&interval=1h').expect(200)).body.data;
+    expect(first[999].openTime).toBe(Date.UTC(2026, 11, 16, 10));
+    expect(second.map((c: { openTime: number }) => c.openTime)).toEqual(first.map((c: { openTime: number }) => c.openTime));
+    jest.setSystemTime(FROZEN_AT);
   });
 
   it('a gap in the cache triggers a full refetch and repairs the table', async () => {

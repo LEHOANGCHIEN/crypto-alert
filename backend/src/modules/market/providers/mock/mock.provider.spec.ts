@@ -4,6 +4,15 @@ import { PriceBus } from '../../price-bus';
 describe('MockProvider', () => {
   const mock = () => new MockProvider(new PriceBus());
 
+  // Freeze only `Date` (mid-hour/minute) so "current candle" assertions cannot straddle a boundary.
+  beforeAll(() =>
+    jest.useFakeTimers({
+      now: Date.UTC(2026, 11, 16, 10, 37, 30),
+      doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+    }),
+  );
+  afterAll(() => jest.useRealTimers());
+
   it('lists only USDT pairs with precision from tickSize (ETHBTC / BTCUSDC filtered)', async () => {
     const syms = await mock().listSymbols();
     expect(syms.map((s) => s.symbol)).toEqual(['ADAUSDT', 'BNBUSDT', 'BTCUSDT', 'DOGEUSDT', 'ETHUSDT', 'LINKUSDT', 'SOLUSDT', 'XRPUSDT']);
