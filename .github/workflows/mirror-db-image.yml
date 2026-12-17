@@ -7,6 +7,7 @@ on:
   schedule:
     - cron: '17 3 1 * *'
   push:
+    branches: [main]
     paths:
       - .github/workflows/mirror-db-image.yml
 
@@ -16,6 +17,7 @@ permissions:
 
 jobs:
   mirror:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
