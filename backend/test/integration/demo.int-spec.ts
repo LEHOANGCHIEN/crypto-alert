@@ -142,6 +142,13 @@ describe('demo account (Phase 8, real test DB, mock providers)', () => {
     expect(Number(restored.alerts[1]!.targetPrice)).toBeLessThanOrEqual(price('ETHUSDT') * 0.5);
     expect(restored.notifications).toHaveLength(1);
     expect(restored.notifications[0]!.readAt).toBeNull();
+    // AC-OPS-02: a triggered demo alert is never triggered before it was created
+    const triggered = await prisma.alert.findMany({ where: { userId: demo.id, triggeredAt: { not: null } }, include: { notifications: true } });
+    expect(triggered).toHaveLength(1);
+    for (const a of triggered) {
+      expect(a.createdAt.getTime()).toBeLessThan(a.triggeredAt!.getTime());
+      expect(a.notifications.map((n) => n.createdAt.getTime())).toEqual([a.triggeredAt!.getTime()]);
+    }
 
     await http().delete('/api/v1/watchlist/ETHUSDT').set(demo.auth).expect(200);
     await http().post('/api/v1/alerts').set(demo.auth).send({ symbol: 'SOLUSDT', condition: 'ABOVE', targetPrice: 999999 }).expect(201);

@@ -30,7 +30,7 @@ describe('health, reset, envelope (real test DB)', () => {
     const root = JSON.parse(readFileSync(join(__dirname, '../../../package.json'), 'utf8')) as { version: string };
     const { data } = (await http().get('/api/v1/health').expect(200)).body;
     expect(data.version).toBe(root.version);
-    expect(root.version).toBe('1.0.0');
+    expect(root.version).toBe('1.0.1');
     expect(data.commit).toBeNull();
   });
 
