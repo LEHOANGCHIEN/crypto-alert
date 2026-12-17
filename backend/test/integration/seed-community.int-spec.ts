@@ -46,6 +46,17 @@ describe('local community seed (real test DB)', () => {
     expect(await app.get(ModerationService).hasWork()).toBe(false); // no AI request for texts of this repository
   });
 
+  it('AC-OPS-02 the seeded demo alert is created before it is triggered', async () => {
+    await seedDemo(prisma);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: DEMO_EMAIL } });
+    const triggered = await prisma.alert.findMany({ where: { userId: user.id, triggeredAt: { not: null } }, include: { notifications: true } });
+    expect(triggered).toHaveLength(1);
+    for (const a of triggered) {
+      expect(a.createdAt.getTime()).toBeLessThan(a.triggeredAt!.getTime());
+      expect(a.notifications.map((n) => n.createdAt.getTime())).toEqual([a.triggeredAt!.getTime()]);
+    }
+  });
+
   it('its people are verified, can log in and are shown like everybody else', async () => {
     const { body } = await http().post('/api/v1/auth/login').send({ email: COMMUNITY_EMAILS[0], password: DEMO_PASSWORD }).expect(200);
     expect(body.data.user).toMatchObject({ username: 'lan_pham', emailVerified: true, role: 'user' });

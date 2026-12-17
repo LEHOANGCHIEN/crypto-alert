@@ -128,7 +128,7 @@ export class DemoService implements OnModuleInit, OnApplicationShutdown {
       await tx.alert.create({ data: { ...mine, symbol: 'ETHUSDT', condition: 'BELOW', targetPrice: readablePrice(eth * 0.5, Math.floor) } });
       const target = readablePrice(sol * 0.95, Math.floor);
       const triggeredAt = new Date(now.getTime() - HOUR);
-      const triggered = await tx.alert.create({ data: { ...mine, symbol: 'SOLUSDT', condition: 'ABOVE', targetPrice: target, status: 'TRIGGERED', triggeredPrice: sol, triggeredAt }, select: { id: true } });
+      const triggered = await tx.alert.create({ data: { ...mine, symbol: 'SOLUSDT', condition: 'ABOVE', targetPrice: target, status: 'TRIGGERED', triggeredPrice: sol, triggeredAt, createdAt: new Date(now.getTime() - 2 * HOUR) }, select: { id: true } });
       await tx.notification.create({
         data: { ...mine, alertId: triggered.id, type: 'ALERT_TRIGGERED', payload: { alertId: triggered.id, symbol: 'SOLUSDT', condition: 'ABOVE', targetPrice: target, triggeredPrice: sol }, createdAt: triggeredAt },
       });

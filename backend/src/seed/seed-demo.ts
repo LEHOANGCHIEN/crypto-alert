@@ -44,6 +44,7 @@ export async function seedDemo(prisma: PrismaClient): Promise<void> {
         status: 'TRIGGERED',
         triggeredPrice: 101.5,
         triggeredAt,
+        createdAt: new Date(base - 2 * 60 * 60 * 1000),
       },
     });
     await tx.notification.create({
