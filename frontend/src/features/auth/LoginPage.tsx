@@ -9,12 +9,13 @@ import { useForm } from '../../shared/ui/useForm';
 import { validateEmail, validateRequired, type Issue } from '../../shared/validation/rules';
 import { useAuth } from '../../shared/auth/auth.store';
 import { useProviders } from '../../shared/auth/useProviders';
+import { useDemoAccount } from '../../shared/auth/useDemoAccount';
 import { issueText, errorText } from '../../shared/i18n/errorText';
 import { AuthShell } from './AuthShell';
 import { GoogleButton } from './GoogleButton';
 
 /** `/login?error=<CODE>` comes from the Google redirect flow (API.md §3.1.1); any other value is ignored. */
-const REDIRECT_ERRORS = ['GOOGLE_AUTH_FAILED', 'GOOGLE_EMAIL_UNVERIFIED', 'GOOGLE_NOT_CONFIGURED', 'RATE_LIMITED'];
+const REDIRECT_ERRORS = ['GOOGLE_AUTH_FAILED', 'GOOGLE_EMAIL_UNVERIFIED', 'GOOGLE_NOT_CONFIGURED', 'RATE_LIMITED', 'DEMO_READ_ONLY'];
 
 type Values = { email: string; password: string };
 const validate = (v: Values): Partial<Record<keyof Values, Issue>> => {
@@ -38,6 +39,20 @@ export function LoginPage() {
   });
   const [busy, setBusy] = useState(false);
   const providers = useProviders();
+  const demo = useDemoAccount();
+  const loginDemo = useAuth((s) => s.loginDemo);
+
+  const onDemo = async () => {
+    setFormError(null);
+    setBusy(true);
+    try {
+      await loginDemo();
+    } catch (err) {
+      setFormError({ err });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // The message is already in state: remove the parameter so a reload or a copied link does not show it again.
   useEffect(() => {
@@ -85,6 +100,11 @@ export function LoginPage() {
         </Button>
       </form>
       <GoogleButton from={(location.state as { from?: string } | null)?.from} />
+      {demo.data?.enabled && (
+        <Button size="lg" type="button" variant="secondary" disabled={busy} onClick={() => void onDemo()} data-testid="demo-login" className="mt-3 w-full">
+          {t('auth.login.demo')}
+        </Button>
+      )}
       <p className="mt-6 text-body text-text-muted">
         {t('auth.login.noAccount')}{' '}
         <Link to="/register" className="text-accent underline">

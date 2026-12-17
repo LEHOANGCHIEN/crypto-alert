@@ -12,7 +12,7 @@ import { ItemMenu } from './ItemMenu';
 import { uniqueItems } from './lib/feed';
 import { LoadMore } from './LoadMore';
 import { LoginHint } from './LoginHint';
-import { LoadError } from './PageState';
+import { LoadError } from '../../shared/ui/PageState';
 import { refreshCommunity, useComments, type PostType } from './queries';
 import { UserText } from './UserText';
 

@@ -28,7 +28,7 @@
 
 ## 1. Scope
 
-**In scope:** F1 Account · F2 Market list · F3 Candlestick chart · F4 Real-time updates · F5 Indicators · F6 Watchlist · F7 Price alerts · F8 Notifications · F9 i18n · F10 Themes · F11 Layout · F12 Operations · F13 Coin overview (becomes the symbol page in 7c) · **F14 Site shell & home (7a)** · F15 Markets, screener, heatmap (7b) · F16 Symbol page (7c) · F17 News (7d) · F18 Community (7e) · F19 AI assistant & AI features (7d, 7f) · F20 Settings (7c4). ACs of F15–F19 are added by their phase decision files.
+**In scope:** F1 Account · F2 Market list · F3 Candlestick chart · F4 Real-time updates · F5 Indicators · F6 Watchlist · F7 Price alerts · F8 Notifications · F9 i18n · F10 Themes · F11 Layout · F12 Operations · F13 Coin overview (becomes the symbol page in 7c) · **F14 Site shell & home (7a)** · F15 Markets, screener, heatmap (7b) · F16 Symbol page (7c) · F17 News (7d) · F18 Community (7e) · F19 AI assistant & AI features (7d, 7f) · F20 Settings (7c4) · demo account (Phase 8). ACs of F15–F19 are added by their phase decision files.
 
 **Out of scope — MUST NOT be built:** real-money trading, order entry, wallets, exchange account linking, paper trading, backtesting, drawing tools, email/Telegram/push **alert** notifications, other sign-in providers than Google, unlinking Google, admin pages (except the community moderation queue `/me/moderation`, Phase 7e), on-chain metrics, ETF data, analyst ratings/price targets, copying full news articles (title + source summary + link only), Pine-like scripting, ads/broker/affiliate content, infinite scroll-back of chart history, chart range shortcuts on the trading chart.
 
@@ -273,6 +273,7 @@ Notation: "mock" = test-mode MockProvider controlled by test-only endpoints (see
 |---|---|
 | AC-OPS-01 | `GET /api/v1/health` → success envelope with `db: "up"`, `marketData.provider` (`binance`/`mock`), `marketData.connected: true`, `marketData.lastMessageAt` within last 60 s. |
 | AC-OPS-02 | After seeding, log in as `demo@example.com` / `Demo@123456` → watchlist BTCUSDT, ETHUSDT, SOLUSDT; 2 Active alerts; 1 Triggered alert with 1 unread notification. |
+| AC-OPS-03 | Demo account on production (`DEMO_ACCOUNT=on`; tests use the test-only switches): `/login` shows "Dùng tài khoản demo" and one click logs in as `demo@example.com` with the data of AC-OPS-02 and the demo banner; creating an idea, a mind, a comment, a like or a follow, changing the password, the email or the display name, or deleting the account returns the translated `DEMO_READ_ONLY` and stores nothing; the assistant accepts 5 messages per UTC day and the screener text field 5 parses (the 6th → `RATE_LIMITED`); the daily reset (`POST /test/demo/reset`) restores the watchlist, the 3 alerts and the unread notification and removes the demo's conversations and the alerts it created; a normal user is not restricted; with `DEMO_ACCOUNT=off` the button is absent and `POST /auth/demo` → 404. |
 
 ### F13 Coin overview — `AC-COIN`
 

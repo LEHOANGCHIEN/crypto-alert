@@ -189,6 +189,7 @@ test('AC-AI-04 unsafe answers and personal data', async ({ page, request }) => {
   const queries = ['Ethereum upgrade date', 'stablecoin payments'];
   for (const q of queries) {
     await page.goto('/news');
+    await expect(page.getByTestId('page-news')).toBeVisible();
     await page.getByTestId('news-search-input').fill(q);
     await page.getByTestId('news-search-submit').click();
     await expect(page.getByTestId('news-search-mode')).toHaveAttribute('data-mode', 'semantic');
@@ -198,6 +199,7 @@ test('AC-AI-04 unsafe answers and personal data', async ({ page, request }) => {
   await page.goto('/alerts');
   await expect(page.getByTestId('alerts-page')).toBeVisible();
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok());
   await page.getByTestId('settings-timezone').selectOption('UTC');
   await saved;

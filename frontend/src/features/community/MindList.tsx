@@ -3,7 +3,7 @@ import { useNow } from '../../shared/format/useNow';
 import { uniqueItems, type FeedQuery } from './lib/feed';
 import { LoadMore } from './LoadMore';
 import { MindItem } from './MindItem';
-import { LoadError } from './PageState';
+import { LoadError } from '../../shared/ui/PageState';
 import { useMinds } from './queries';
 
 /** Minds, newest first, with "Load more". */

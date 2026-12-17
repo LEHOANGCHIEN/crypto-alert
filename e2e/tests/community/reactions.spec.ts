@@ -61,6 +61,7 @@ test('AC-COMM-06 likes and follows', async ({ page, browser }) => {
   const ownPage = await newVisitor(browser);
   const signedIn = await signUp(ownPage, 'Cara Writer');
   await ownPage.goto('/minds');
+  await expect(ownPage.getByTestId('page-minds')).toBeVisible();
   await ownPage.getByTestId('field-mind').fill('Bài của tôi');
   await ownPage.getByTestId('chip-mind-coin-button').click();
   await ownPage.getByTestId('chip-mind-coin-option-BTCUSDT').click();
@@ -79,6 +80,7 @@ test('AC-COMM-06 likes and follows', async ({ page, browser }) => {
   // A guest is asked to log in and comes back.
   const guest = await newVisitor(browser);
   await guest.goto(`/ideas/${idea.id}`);
+  await expect(guest.getByTestId('page-idea')).toBeVisible();
   await guest.getByTestId('like-button').click();
   await expect(guest).toHaveURL(/\/login$/);
   await Promise.all([author.close(), cara.close(), ownPage.context().close(), guest.context().close()]);

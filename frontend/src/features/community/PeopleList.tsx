@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Card } from '../../shared/ui/Card';
 import { LoadMore } from './LoadMore';
-import { LoadError, Message } from './PageState';
+import { LoadError, Message } from '../../shared/ui/PageState';
 import { usePeople } from './queries';
 import { UserAvatar } from './UserAvatar';
 

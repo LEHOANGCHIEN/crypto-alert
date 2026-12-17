@@ -50,8 +50,8 @@ export class SourceStatusRegistry {
       const all = [...s.failures.values()];
       return { ...base, status: all.every((f) => f.hasCache) ? 'stale' : 'unavailable', lastErrorCode: s.lastErrorCode };
     }
-    // A mock never fails on its own; a real source has nothing until its first successful job.
-    return { ...base, status: s.provider === 'mock' || s.lastSuccessAt !== null ? 'ok' : 'unavailable', lastErrorCode: null };
+    // A mock never fails on its own; a real source whose job has not finished a run since the start is `starting` (Phase 8 §5).
+    return { ...base, status: s.provider === 'mock' || s.lastSuccessAt !== null ? 'ok' : 'starting', lastErrorCode: null };
   }
 
   /** A job of this source succeeded (`key` = job name; sources with one dataset use the default key). */

@@ -17,6 +17,7 @@ const isProviders = (r: Response) => r.url().endsWith('/api/v1/auth/providers');
 /** Opens a reset link, types a new password and submits. */
 async function submitReset(page: Page, link: string, password: string): Promise<void> {
   await page.goto(link);
+  await expect(page.getByTestId('page-reset')).toBeVisible();
   await page.getByTestId('field-newPassword').fill(password);
   await page.getByTestId('field-confirmPassword').fill(password);
   await page.getByTestId('reset-submit').click();
@@ -28,6 +29,7 @@ async function accessToken(page: Page): Promise<string> {
 
 test('AC-EMAIL-01 forgot password: reset link, new password, other sessions logged out', async ({ page, browser, baseURL, request }) => {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('forgot-password-link').click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   // The URL changes before the new page is rendered and the login page has a `field-email` too: wait for the forgot page itself.
@@ -52,6 +54,7 @@ test('AC-EMAIL-01 forgot password: reset link, new password, other sessions logg
     await page.goto(link);
     await expect(page.getByTestId('reset-form')).toBeVisible();
     await expect(page).toHaveURL((url) => url.hash === '' && !url.href.includes(token)); // the token left the address bar at once
+    await expect(page.getByTestId('page-reset')).toBeVisible();
     await page.getByTestId('field-newPassword').fill(NEW_PW);
     await page.getByTestId('field-confirmPassword').fill(NEW_PW);
     await page.getByTestId('reset-submit').click();
@@ -78,6 +81,7 @@ test('AC-EMAIL-01 forgot password: reset link, new password, other sessions logg
 test('AC-EMAIL-02 no existence leak, Google-only reset, 60 s window, separate rate-limit bucket', async ({ page, request }) => {
   // Unknown address through the UI: the same generic message as for a known one, and no email.
   await page.goto('/forgot-password');
+  await expect(page.getByTestId('page-forgot')).toBeVisible();
   await page.getByTestId('field-email').fill('nobody@example.com');
   await page.getByTestId('forgot-submit').click();
   await expect(page.getByTestId('forgot-sent')).toHaveText(VI_EMAIL.SENT);
@@ -115,6 +119,7 @@ test('AC-EMAIL-02 no existence leak, Google-only reset, 60 s window, separate ra
   await resetLimits(request);
   for (let i = 0; i < 5; i++) expect((await forgotApi(request, `nobody${i}@example.com`)).status()).toBe(200);
   await page.goto('/forgot-password');
+  await expect(page.getByTestId('page-forgot')).toBeVisible();
   await page.getByTestId('field-email').fill('nobody6@example.com');
   await page.getByTestId('forgot-submit').click();
   await expect(page.getByTestId('forgot-error')).toHaveText(VI.RATE_LIMITED);
@@ -145,6 +150,7 @@ test('AC-EMAIL-03 token rules: used, expired, superseded, wrong purpose, weak pa
   await forgotApi(request, DEMO.email);
   const link1 = await linkAfter(1);
   await page.goto(link1);
+  await expect(page.getByTestId('page-reset')).toBeVisible();
   await page.getByTestId('field-newPassword').fill('abcdefgh');
   await page.getByTestId('field-confirmPassword').fill('abcdefgh');
   await page.getByTestId('reset-submit').click();
@@ -240,6 +246,7 @@ test('AC-EMAIL-05 resend verification, soft verification, demo is already verifi
   await page.goto(first);
   await expect(page.getByTestId('verify-invalid')).toHaveText(VI_EMAIL.EMAIL_TOKEN_INVALID);
   await page.goto('/account');
+  await expect(page.getByTestId('page-account')).toBeVisible();
   await page.getByTestId('email-resend').click();
   await expect(appToast(page)).toHaveText(VI.RATE_LIMITED);
 
@@ -297,6 +304,7 @@ test('AC-EMAIL-07 Google link on an unverified account clears the password and s
     await nextGoogleIdentity(request, { sub: 'g-victim', email: victim.email, emailVerified: true });
     const me = page.waitForResponse(isMe);
     await page.goto('/login');
+    await expect(page.getByTestId('page-login')).toBeVisible();
     await page.getByTestId('google-button').click();
     await expect(page.getByTestId('user-menu')).toBeVisible();
     expect(await meOf(await me)).toMatchObject({ email: victim.email, hasPassword: false, emailVerified: true, identities: ['google'] });
@@ -317,6 +325,7 @@ test('AC-EMAIL-07 Google link on an unverified account clears the password and s
   await nextGoogleIdentity(request, { sub: 'g-new', email: 'brand.new@gmail.com', emailVerified: true, name: 'Brand New' });
   const me2 = page.waitForResponse(isMe);
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('google-button').click();
   await expect(page.getByTestId('user-menu')).toBeVisible();
   expect(await meOf(await me2)).toMatchObject({ emailVerified: true, hasPassword: false });

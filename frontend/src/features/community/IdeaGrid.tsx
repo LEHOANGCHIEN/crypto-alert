@@ -4,7 +4,7 @@ import { Card } from '../../shared/ui/Card';
 import { IdeaCardView } from './IdeaCardView';
 import { uniqueItems, type FeedQuery } from './lib/feed';
 import { LoadMore } from './LoadMore';
-import { LoadError } from './PageState';
+import { LoadError } from '../../shared/ui/PageState';
 import { useIdeas } from './queries';
 
 /** 3 / 2 / 1 columns. */

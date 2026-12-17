@@ -106,9 +106,13 @@ describe('news enrichment, embeddings and API (real test DB, mock feeds and LLM)
       const bad = () => prisma.newsArticle.findFirstOrThrow({ where: { title: { contains: '[[no-diacritics]]' } } });
       expect(await bad()).toMatchObject({ aiStatus: 'PENDING', aiAttempts: 1, aiLastError: 'INVALID_RESPONSE:vi_no_diacritics', titleVi: null, summaryVi: null });
       expect((await prisma.newsArticle.findFirstOrThrow({ where: { title: 'Headline number 2' } })).aiStatus).toBe('DONE');
+      // Texts from before the check (queued again by the one-time repair) stay visible until the last attempt fails (Phase 8 §6).
+      const old = { titleVi: 'Nha phat trien Bitcoin co ke hoach du phong', summaryVi: 'Gia Bitcoin tang manh sau tin quy ETF', keyPointsVi: ['Gia Bitcoin tang manh'] };
+      await prisma.newsArticle.updateMany({ where: { title: { contains: '[[no-diacritics]]' } }, data: old });
       await enrich();
+      expect(await bad()).toMatchObject({ aiStatus: 'PENDING', aiAttempts: 2, ...old });
       expect(await enrich()).toMatchObject({ failed: 1 });
-      expect(await bad()).toMatchObject({ aiStatus: 'FAILED', aiAttempts: 3, aiLastError: 'INVALID_RESPONSE:vi_no_diacritics', titleVi: null });
+      expect(await bad()).toMatchObject({ aiStatus: 'FAILED', aiAttempts: 3, aiLastError: 'INVALID_RESPONSE:vi_no_diacritics', titleVi: null, summaryVi: null, keyPointsVi: [] });
       expect(await enrich()).toMatchObject({ requests: 0 });
     });
 

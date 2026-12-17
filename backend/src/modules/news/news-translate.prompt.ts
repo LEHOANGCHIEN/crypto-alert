@@ -36,11 +36,11 @@ export function plainTitle(value: unknown): string | null {
 }
 
 /** The answer for one part: an HTML text with exactly the tags and addresses of that part, else unusable; and the checked title, if asked. */
-export const translatedPart = (source: string, withTitle = false) =>
+export const translatedPart = (source: string, withTitle: boolean, mockMarkerAllowed: boolean) =>
   z
     .object({ html: z.string(), title: z.unknown().optional() })
     .refine((a) => a.html.trim() !== '' && sameShape(source, a.html))
     .transform((a) => ({ html: toNfc(a.html), title: withTitle ? plainTitle(a.title) : null }))
     // vi-diacritics §3: a part (its text, tags stripped) or a title without Vietnamese diacritics is not stored; the answer counts as invalid output
-    .refine((a) => !lacksVietnameseDiacritics(htmlToText(a.html)) && (a.title === null || !lacksVietnameseDiacritics(a.title)))
+    .refine((a) => !lacksVietnameseDiacritics(htmlToText(a.html), mockMarkerAllowed) && (a.title === null || !lacksVietnameseDiacritics(a.title, mockMarkerAllowed)))
     .transform((a) => ({ ...a, title: a.title === null ? null : toNfc(a.title) }));

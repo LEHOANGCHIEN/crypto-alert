@@ -71,6 +71,6 @@ import { RefreshTokenService } from './refresh-token.service';
       },
     },
   ],
-  exports: [JwtModule, JwtAuthGuard, RateLimitModule, IDENTITY_PROVIDER],
+  exports: [JwtModule, JwtAuthGuard, RateLimitModule, IDENTITY_PROVIDER, AuthService, RefreshCookieService, AuthRateLimitGuard],
 })
 export class AuthModule {}

@@ -29,6 +29,7 @@
 | display_name | varchar(50) | NOT NULL |
 | bio | varchar(160) | NULL (Phase 7e, public) |
 | role | user_role (`user`,`admin`) | NOT NULL, default `user` |
+| is_demo | boolean | NOT NULL, default false (Phase 8, migration `phase8_demo`: the public demo account `demo@example.com` created when `DEMO_ACCOUNT=on`; its writes are restricted, API.md §3.1.3. The local seed user stays `false`) |
 | created_at | timestamptz(3) | NOT NULL, default now() |
 | updated_at | timestamptz(3) | NOT NULL, auto-updated |
 
@@ -191,7 +192,7 @@ PK (symbol, interval, open_time) also serves the range query `WHERE symbol=? AND
 ### app_markers (v0.7.5.4 — one-time maintenance tasks)
 | Column | Type | Constraints |
 |---|---|---|
-| key | varchar(100) | PK (`maintenance:resanitize-2026-12-05`: the stored article texts were cleaned with the header rule of reviews/news-ai-fixes.decision.md §4; `maintenance:vi-diacritics-2026-12-16`: finished articles whose Vietnamese AI text had no diacritics were queued again and such stored translations deleted, reviews/vi-diacritics.decision.md §4) |
+| key | varchar(100) | PK (`maintenance:resanitize-2026-12-05`: the stored article texts were cleaned with the header rule of reviews/news-ai-fixes.decision.md §4; `maintenance:vi-diacritics-2026-12-16`: finished articles whose Vietnamese AI text had no diacritics were queued again and such stored translations deleted, reviews/vi-diacritics.decision.md §4; `maintenance:vi-diacritics-failed-2026-12-16`: articles that had already given up for that reason lost their Vietnamese title, summary and key points, Phase 8 §6) |
 | done_at | timestamptz(3) | NOT NULL, default now() |
 
 Written by the server after a complete run of that task; never truncated by `POST /test/reset`. Seed: none.

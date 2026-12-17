@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AssistantActionsService } from './assistant-actions.service';
 import { AssistantService } from './assistant.service';
 import { ConversationIdParamDto, ListConversationsQueryDto, MessageIdParamDto, SendMessageDto } from './dto/assistant.dto';
+import { DemoAllowed } from '../../common/demo/demo-allowed.decorator';
 
 /** API.md §3.16 (user only; never public). No route here calls the LLM except `POST /assistant/messages`. */
 @Controller('assistant')
@@ -30,22 +31,26 @@ export class AssistantController {
   }
 
   @Delete('conversations/:id')
+  @DemoAllowed()
   remove(@CurrentUser() u: AuthUser, @Param() p: ConversationIdParamDto) {
     return this.assistant.remove(u.id, p.id);
   }
 
   @Post('messages')
+  @DemoAllowed()
   send(@CurrentUser() u: AuthUser, @Body() body: SendMessageDto) {
     return this.assistant.send(u.id, body);
   }
 
   /** The user's click on "Tạo": the only way an assistant draft becomes an alert. */
   @Post('messages/:id/confirm-alert')
+  @DemoAllowed()
   confirm(@CurrentUser() u: AuthUser, @Param() p: MessageIdParamDto) {
     return this.actions.confirm(u.id, p.id);
   }
 
   @Post('messages/:id/dismiss')
+  @DemoAllowed()
   @HttpCode(200)
   dismiss(@CurrentUser() u: AuthUser, @Param() p: MessageIdParamDto) {
     return this.actions.dismiss(u.id, p.id);

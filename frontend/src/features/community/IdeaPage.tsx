@@ -20,7 +20,7 @@ import { IdeaFields, validateIdea, type IdeaValues } from './IdeaFields';
 import { IdeaImage } from './IdeaImage';
 import { ItemMenu } from './ItemMenu';
 import { LikeButton } from './LikeButton';
-import { LoadError } from './PageState';
+import { LoadError } from '../../shared/ui/PageState';
 import { refreshCommunity } from './queries';
 import { StatusBanner } from './StatusBanner';
 import { SymbolChip } from './SymbolChip';

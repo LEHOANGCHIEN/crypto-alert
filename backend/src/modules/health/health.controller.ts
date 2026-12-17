@@ -1,4 +1,7 @@
 import { Controller, Get, Inject } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { APP_VERSION } from '../../common/app-version';
+import type { Env } from '../../config/env';
 import { AiService } from '../ai/ai.service';
 import { EmailService } from '../email/email.service';
 import { NewsContentService, type ContentCounts } from '../news/news-content.service';
@@ -7,8 +10,6 @@ import { SOURCE_NAMES } from '../sources/source.types';
 import { SourceStatusRegistry } from '../sources/source-status.registry';
 import { CallBudgetService } from '../sources/call-budget.service';
 import { MARKET_DATA_PROVIDER, type MarketDataProvider } from '../market/providers/market-data-provider.interface';
-
-const VERSION = process.env.npm_package_version ?? '0.1.0';
 
 @Controller('health')
 export class HealthController {
@@ -20,6 +21,7 @@ export class HealthController {
     private readonly email: EmailService,
     private readonly ai: AiService,
     private readonly newsContent: NewsContentService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   @Get()
@@ -54,7 +56,8 @@ export class HealthController {
         activeStreams: s.activeStreams,
       },
       sources: { catalog: { ...catalog, callsToday, dailyBudget: this.budget.dailyBudget }, derivatives, sentiment, news: { ...news, content }, email: await this.email.status(), llm: await this.ai.status() },
-      version: VERSION,
+      version: APP_VERSION,
+      commit: this.config.get('RAILWAY_GIT_COMMIT_SHA', { infer: true })?.slice(0, 7) || null,
       time: new Date(),
     };
   }

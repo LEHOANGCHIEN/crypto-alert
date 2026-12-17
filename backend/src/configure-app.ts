@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { EnvelopeInterceptor } from './common/envelope.interceptor';
 import { createValidationPipe } from './common/validation';
+import { realClientIp, securityHeaders } from './common/http-hardening';
 import type { Env } from './config/env';
 
 const LOG_LEVELS: Record<Env['LOG_LEVEL'], LogLevel[]> = {
@@ -24,8 +25,12 @@ export function configureApp(app: INestApplication): void {
 
   nest.useLogger(LOG_LEVELS[config.get('LOG_LEVEL', { infer: true })]);
   const hops = config.get('TRUST_PROXY_HOPS', { infer: true });
-  if (hops > 0) nest.set('trust proxy', hops);
+  if (hops > 0) {
+    nest.set('trust proxy', hops);
+    nest.use(realClientIp);
+  }
   nest.disable('x-powered-by');
+  nest.use(securityHeaders(config.get('NODE_ENV', { infer: true }) === 'production')); // before the static files, so pages carry them
   nest.use(cookieParser());
 
   app.setGlobalPrefix('api/v1');

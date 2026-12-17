@@ -137,6 +137,7 @@ test('AC-SCR-02 screener sorting and filters in the URL', async ({ page, request
 
   // Filter chips; an active chip shows its value and a × button; the count follows.
   await page.goto('/screener');
+  await expect(page.getByTestId('page-screener')).toBeVisible();
   const apply = async (chip: string, option: string) => {
     await page.getByTestId(`chip-${chip}-button`).click();
     await page.getByTestId(`chip-${chip}-option-${option}`).click();
@@ -274,6 +275,7 @@ test('AC-SCR-03 screener presets', async ({ page, request }) => {
   await expect(page).not.toHaveURL(/preset=/);
   await expect(page.getByTestId('chip-rsi')).toHaveAttribute('data-active', 'true'); // its filters stay
   await page.goto('/screener?preset=large-cap');
+  await expect(page.getByTestId('page-screener')).toBeVisible();
   await page.getByTestId('screener-table-th-price').click();
   await expect(page.getByTestId('screener-title')).toHaveText('Bộ lọc tùy chỉnh');
   await expect(page).not.toHaveURL(/preset=/);

@@ -24,6 +24,11 @@ export class PrismaCallCounterStore implements CallCounterStore {
     return rows.length === 1;
   }
 
+  /** Gives back one counted call of something that did not happen in the end. */
+  async release(source: string, day: string): Promise<void> {
+    await this.prisma.sourceCallCounter.updateMany({ where: { source, day: new Date(`${day}T00:00:00Z`), calls: { gt: 0 } }, data: { calls: { decrement: 1 } } });
+  }
+
   async get(source: string, day: string): Promise<number> {
     const row = await this.prisma.sourceCallCounter.findUnique({ where: { source_day: { source, day: new Date(`${day}T00:00:00Z`) } } });
     return row?.calls ?? 0;

@@ -28,6 +28,7 @@ test('AC-AUTH-03 register validation errors', async ({ page, request }) => {
     if (r.url().includes('/api/v1/auth/register')) registerCalls++;
   });
   await page.goto('/register');
+  await expect(page.getByTestId('page-register')).toBeVisible();
   await page.getByTestId('field-email').fill('nope');
   await page.getByTestId('field-displayName').fill('A');
   await page.getByTestId('field-password').fill('abcdefgh');
@@ -65,6 +66,7 @@ test('AC-AUTH-04 login success with return-to', async ({ page }) => {
   await logoutViaUi(page);
   await page.goto('/account'); // protected page → login → back to the page originally requested
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -74,6 +76,7 @@ test('AC-AUTH-04 login success with return-to', async ({ page }) => {
 
 test('AC-AUTH-05 wrong credentials message', async ({ page }) => {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill('Wrong1234');
   await page.getByTestId('submit-login').click();
@@ -92,10 +95,12 @@ test('AC-AUTH-06 session survives reload and token expiry', async ({ page }) => 
   await page.reload();
   await expect(page.getByTestId('user-display-name')).toHaveText(DEMO.displayName); // no login screen
   await expect(page).toHaveURL(/:\/\/[^/]+\/$/);
+  await expect(page.getByTestId('page-home')).toBeVisible();
 
   await page.waitForTimeout(6000); // e2e access-token TTL is 5 s: the token is now expired
   await page.getByTestId('user-menu').click();
   await page.getByTestId('menu-account').click();
+  await expect(page.getByTestId('page-account')).toBeVisible();
   await page.getByTestId('field-displayName').fill('Renamed User');
   await page.getByTestId('save-profile').click();
   await expect(appToast(page)).toBeVisible(); // success without re-login (silent refresh)
@@ -120,6 +125,7 @@ test('AC-AUTH-07 logout', async ({ page }) => {
 test('AC-AUTH-08 protected route redirects to login', async ({ page }) => {
   await page.goto('/account');
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -162,6 +168,7 @@ test('AC-AUTH-09 no password hash in responses', async ({ page }) => {
 
 test('AC-AUTH-10 login rate limit', async ({ page }) => {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   for (let i = 0; i < 6; i++) {
     await page.getByTestId('field-email').fill(DEMO.email);
     await page.getByTestId('field-password').fill(`Wrong123${i}`);
@@ -207,6 +214,7 @@ test('AC-AUTH-11 show/hide password button', async ({ page, request }) => {
   // /register: two fields toggle independently
   await logoutViaUi(page);
   await page.goto('/register');
+  await expect(page.getByTestId('page-register')).toBeVisible();
   await toggleOf('password').click();
   await expect(page.getByTestId('field-password')).toHaveAttribute('type', 'text');
   await expect(page.getByTestId('field-confirmPassword')).toHaveAttribute('type', 'password');

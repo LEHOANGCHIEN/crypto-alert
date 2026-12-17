@@ -8,7 +8,7 @@ import { HERO_POSTER, heroSources, heroVariant, MOBILE_QUERY } from './heroMedia
  */
 export function HeroMedia() {
   const reduce = useReduceMotion();
-  // Small files below 768 px, chosen once before the element mounts.
+  // Small files below 1024 px, chosen once before the element mounts.
   const [variant] = useState(() => heroVariant(typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_QUERY).matches));
   const ref = useRef<HTMLVideoElement>(null);
 

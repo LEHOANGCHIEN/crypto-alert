@@ -55,6 +55,10 @@ export const envSchema = z
     ENABLE_TEST_ENDPOINTS: bool.default(false),
     LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  /** Set by Railway for a deployment; `/health` shows its first 7 characters. */
+  RAILWAY_GIT_COMMIT_SHA: z.string().optional(),
+  /** `on`: the public demo account exists, is read-only and is reset at start-up and every day (API.md §3.1.3). */
+  DEMO_ACCOUNT: z.enum(['off', 'on']).default('off'),
     SERVE_FRONTEND: bool.default(false),
     FRONTEND_DIST_PATH: z.string().default('../frontend/dist'),
     LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('info'),

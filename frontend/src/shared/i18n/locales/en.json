@@ -1,4 +1,13 @@
 {
+  "routeError": {
+    "title": "This page broke",
+    "hint": "Something went wrong while showing this page. Reloading usually fixes it.",
+    "reload": "Reload page"
+  },
+  "demo": {
+    "banner": "You are using the demo account. Its data is reset every day at 07:00 (Vietnam time); posting and changing account details are turned off.",
+    "bannerShort": "Demo account · data resets daily at 07:00 (UTC+7)"
+  },
   "app": {
     "name": "Crypto Alert"
   },
@@ -129,6 +138,7 @@
     "UNKNOWN": "Something went wrong, please try again.",
     "EMAIL_TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
     "EMAIL_ALREADY_VERIFIED": "This email is already verified.",
+    "DEMO_READ_ONLY": "This is switched off for the demo account.",
     "EMAIL_UNAVAILABLE": "Sending email is not enabled right now.",
     "IDEA_NOT_FOUND": "This idea was not found.",
     "MIND_NOT_FOUND": "This post was not found.",
@@ -180,6 +190,7 @@
     "note": "Note"
   },
   "common": {
+    "retry": "Try again",
     "loading": "Loading…"
   },
   "menu": {
@@ -195,6 +206,7 @@
   },
   "auth": {
     "login": {
+      "demo": "Use the demo account",
       "title": "Log in",
       "submit": "Log in",
       "noAccount": "Don't have an account?",
@@ -499,7 +511,8 @@
     "tabs": {
       "active": "Active alerts ({{count}})",
       "triggered": "Triggered",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "activeName": "Active alerts"
     },
     "currentOnly": "Current pair only",
     "columns": {
@@ -548,6 +561,11 @@
       "target": "Target price (USDT)",
       "current": "Current price: {{price}} USDT",
       "cancel": "Cancel"
+    },
+    "filterNames": {
+      "all": "All",
+      "active": "Active",
+      "triggered": "Triggered"
     }
   },
   "notificationsPage": {
@@ -563,7 +581,11 @@
     "viewChart": "View chart →",
     "detail": "{{condition}} {{target}} USDT · price when triggered {{triggered}}",
     "viewPost": "View post →",
-    "viewProfile": "View profile →"
+    "viewProfile": "View profile →",
+    "filterNames": {
+      "all": "All",
+      "unread": "Unread"
+    }
   },
   "coin": {
     "spot": "{{pair}} · Binance Spot",
@@ -745,7 +767,8 @@
       "stale": "Showing saved data",
       "unavailable": "Unavailable",
       "unconfigured": "Not configured",
-      "budget_exhausted": "Daily limit reached"
+      "budget_exhausted": "Daily limit reached",
+      "starting": "Starting"
     }
   },
   "sentiment": {

@@ -51,10 +51,10 @@ describe('news-enrich answer', () => {
     const points = (text: string) => [text, text, text];
     const long = (over: object = {}) => card({ summaryVi: 'Giá Bitcoin tăng mạnh sau khi quỹ ETF ghi nhận dòng vốn lớn', keyPointsVi: points('Giá Bitcoin tăng mạnh sau tin quỹ ETF'), keyPointsEn: points('Point'), ...over });
     const sent = [{ id: 1, title: 'T', text: 'Text' }];
-    const result = (c: object) => checkCards([c], sent).get(1);
+    const result = (c: object) => checkCards([c], sent, false).get(1);
     expect(typeof result(long())).toBe('object');
     for (const bad of [{ titleVi: 'Nha phat trien Bitcoin co ke hoach du phong' }, { summaryVi: 'Gia Bitcoin tang manh sau khi quy ETF ghi nhan dong von lon' }, { keyPointsVi: points('Gia Bitcoin tang manh sau tin quy ETF') }]) expect(result(long(bad))).toBe(VI_NO_DIACRITICS);
-    expect(checkCards([{ ...card(), titleVi: 'Nha phat trien Bitcoin co ke hoach du phong' }, { ...card({ id: 2 }) }], [short(1), short(2)]).get(2)).toMatchObject({ id: 2 });
+    expect(checkCards([{ ...card(), titleVi: 'Nha phat trien Bitcoin co ke hoach du phong' }, { ...card({ id: 2 }) }], [short(1), short(2)], false).get(2)).toMatchObject({ id: 2 });
     const nfd = 'Giá Bitcoin tăng mạnh sau khi quỹ ETF ghi nhận dòng vốn lớn'.normalize('NFD');
     expect((result(long({ summaryVi: nfd })) as { summaryVi: string }).summaryVi).toBe(nfd.normalize('NFC'));
   });
@@ -77,6 +77,7 @@ describe('news-enrich answer', () => {
     const result = checkCards(
       [full(1), full(2, { summaryEn: 'x'.repeat(401) }), full(3, { keyPointsVi: ['a', 'b', 'x'.repeat(251)] }), full(4, { sentiment: 'BULLISH' }), full(5, { keyPointsEn: points(2) }), full(6, { titleVi: 7 })],
       sent,
+      false,
     );
     expect([...result].map(([id, c]) => [id, typeof c === 'string' ? c : 'card'])).toEqual([
       [1, 'card'],
@@ -87,7 +88,7 @@ describe('news-enrich answer', () => {
       [6, 'INVALID_RESPONSE:titleVi.type'],
       [7, MISSING_ITEM],
     ]);
-    expect(checkCards([full(1, { summaryEn: 'x'.repeat(401) }), full(1)], sent.slice(0, 1)).get(1)).toEqual(full(1)); // a later valid item wins
+    expect(checkCards([full(1, { summaryEn: 'x'.repeat(401) }), full(1)], sent.slice(0, 1), false).get(1)).toEqual(full(1)); // a later valid item wins
   });
 
   it('an article sent with its summary only keeps the short limit and no key points', () => {

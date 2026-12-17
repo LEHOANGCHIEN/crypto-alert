@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, useLocation, useParams } from 'react-router-dom';
 import { RootLayout } from './RootLayout';
+import { RouteError } from './RouteError';
 import { SiteShell } from './shells/site/SiteShell';
 import { ChartShell } from './shells/chart/ChartShell';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -60,14 +61,16 @@ function MoveTo({ path }: { path: string }) {
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    errorElement: <RouteError />,
     children: [
       {
         element: <ChartShell />,
-        children: [{ path: '/chart/:symbol', element: <ChartRoute /> }],
+        // The error screen of a page sits inside its shell, so the header stays usable.
+        children: [{ errorElement: <RouteError />, children: [{ path: '/chart/:symbol', element: <ChartRoute /> }] }],
       },
       {
         element: <SiteShell />,
-        children: [
+        children: [{ errorElement: <RouteError />, children: [
           { path: '/', element: <HomePage /> },
           { path: '/markets/crypto', element: <MarketsCryptoPage /> },
           { path: '/screener', element: <ScreenerPage /> },
@@ -134,7 +137,7 @@ export const router = createBrowserRouter([
           { path: '/legal/cookies', element: <ContentPage id="cookies" /> },
           { path: '/legal/disclaimer', element: <ContentPage id="disclaimer" /> },
           { path: '*', element: <NotFoundPage /> },
-        ],
+        ] }],
       },
     ],
   },

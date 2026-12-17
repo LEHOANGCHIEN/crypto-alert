@@ -29,6 +29,7 @@ test('AC-COMM-02 publish an idea from the chart', async ({ page, browser, baseUR
   await expect(guest.getByTestId('ideas-publish')).toBeVisible();
   await guest.getByTestId('ideas-empty-publish').click();
   await expect(guest).toHaveURL(/\/login$/);
+  await expect(guest.getByTestId('page-login')).toBeVisible();
   await guest.getByTestId('field-email').fill(DEMO.email);
   await guest.getByTestId('field-password').fill(DEMO.password);
   await guest.getByTestId('submit-login').click();
@@ -40,6 +41,7 @@ test('AC-COMM-02 publish an idea from the chart', async ({ page, browser, baseUR
   await openChart(page, '/chart/BTCUSDT?tf=1h');
   await page.getByTestId('chart-publish').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -65,6 +67,7 @@ test('AC-COMM-02 publish an idea from the chart', async ({ page, browser, baseUR
   await expect(page.getByTestId('error-title')).toHaveText('Phải có ít nhất 3 ký tự.');
   await expect(page.getByTestId('error-body')).toHaveCount(0);
   await expect(page).toHaveURL(/\/ideas\/new$/);
+  await expect(page.getByTestId('page-idea-new')).toBeVisible();
 
   // A title of 3 characters and no body publishes; the idea page has no empty body block.
   await page.getByTestId('field-title').fill('BTC');
@@ -114,6 +117,7 @@ test('AC-COMM-02 publish an idea from the chart', async ({ page, browser, baseUR
   await expect(page.getByTestId('ideas-publish')).toHaveText('Đăng ý tưởng');
   await page.getByTestId('ideas-publish').click();
   await expect(page).toHaveURL(/\/ideas\/new$/);
+  await expect(page.getByTestId('page-idea-new')).toBeVisible();
   await page.getByTestId('chip-idea-coin-button').click();
   await page.getByTestId('chip-idea-coin-search').fill('ethereum');
   await page.getByTestId('chip-idea-coin-option-ETHUSDT').click();

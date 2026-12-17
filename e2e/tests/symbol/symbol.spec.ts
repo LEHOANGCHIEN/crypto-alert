@@ -428,6 +428,7 @@ test('AC-SYM-08 sidebar and FAQ', async ({ page, request }) => {
   await expect(page.locator('[data-testid^="sidebar-watchlist-row-"]')).toHaveCount(0);
   await page.getByTestId('sidebar-watchlist-login').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill('demo@example.com');
   await page.getByTestId('field-password').fill('Demo@123456');
   await page.getByTestId('submit-login').click();

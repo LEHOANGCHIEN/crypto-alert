@@ -290,6 +290,7 @@ test('AC-ALERT-09 alerts survive worker reload', async ({ page, request }) => {
 test('AC-ALERT-10 alert on a symbol not being viewed', async ({ page, request }) => {
   await loginToChart(page); // lands on the BTCUSDT chart
   await expect(page).toHaveURL(/\/chart\/BTCUSDT/);
+  await expect(page.getByTestId('chart-header')).toBeVisible();
   const doge = await lastPrice(request, 'DOGEUSDT');
   const d = await pricePrecision(request, 'DOGEUSDT');
   await openAlertsTab(page);

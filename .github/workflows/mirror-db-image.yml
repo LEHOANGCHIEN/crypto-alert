@@ -1,0 +1,46 @@
+name: Mirror database image
+
+# Our own copy of the Postgres 16 + pgvector image. CI pulls it from GHCR, so it does not depend on Docker Hub's anonymous
+# pull limit (429 on CI run 49896707513). Refreshed monthly; the push trigger runs it when this file changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 1 * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/mirror-db-image.yml
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET: ghcr.io/lehoangchien/pgvector:pg16
+      # Links the package to this repository (all platforms share the index annotation).
+      ANNOTATION: index:org.opencontainers.image.source=https://github.com/LEHOANGCHIEN/crypto-alert
+    steps:
+      - name: Log in to ghcr.io
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A registry-to-registry copy of every platform; nothing is pulled into the runner's Docker.
+      - name: Copy the image
+        run: |
+          for source in mirror.gcr.io/pgvector/pgvector:pg16 docker.io/pgvector/pgvector:pg16; do
+            if docker buildx imagetools create --annotation "$ANNOTATION" --tag "$TARGET" "$source"; then
+              echo "::notice::copied from $source"
+              echo "--- source"; docker buildx imagetools inspect "$source" || true
+              echo "--- copy"; docker buildx imagetools inspect "$TARGET"
+              exit 0
+            fi
+            echo "::warning::could not copy from $source"
+          done
+          echo "::error::the image could not be copied from any source"
+          exit 1

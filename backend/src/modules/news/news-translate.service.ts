@@ -120,7 +120,7 @@ export class NewsTranslateService {
       answers = await this.ai.generateAll(
         parts.map((p, i) => {
           const title = withTitle && i === 0;
-          return { req: newsTranslateRequest(p.html, title ? row.title : undefined), validate: translatedPart(p.html, title) };
+          return { req: newsTranslateRequest(p.html, title ? row.title : undefined), validate: translatedPart(p.html, title, this.ai.isMock) };
         }),
       );
     } catch (e) {

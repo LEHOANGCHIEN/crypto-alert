@@ -98,6 +98,7 @@ test('AC-SET-01 settings page: sections, immediate apply, guest persistence, acc
   try {
     const g = await guestCtx.newPage();
     await g.goto('/settings');
+    await expect(g.getByTestId('page-settings')).toBeVisible();
     await g.getByTestId('settings-font-lg').click();
     await g.getByTestId('settings-reduce-motion').click();
     await g.getByTestId('settings-number-dot_decimal').click(); // 1,234.56
@@ -154,6 +155,7 @@ test('AC-SET-02 font size scales the text and never overflows', async ({ page })
   const expected = { sm: 14, md: 16, lg: 18, xl: 20 } as const;
   for (const size of ['sm', 'lg', 'xl', 'md'] as const) {
     await page.goto('/settings');
+    await expect(page.getByTestId('page-settings')).toBeVisible();
     await page.getByTestId(`settings-font-${size}`).click();
     await expect(page.locator('html')).toHaveAttribute('data-font-size', size);
     expect(await rootPx(page)).toBe(`${expected[size]}px`);
@@ -183,6 +185,7 @@ test('AC-SET-02 font size scales the text and never overflows', async ({ page })
 
   // The chart canvas resizes to its container without overflow.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-font-xl').click();
   await page.goto('/chart/BTCUSDT');
   const root = page.getByTestId('chart-root');
@@ -203,6 +206,7 @@ test('AC-SET-03 theme System follows the OS, explicit choices override it', asyn
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // first visit is dark (AC-THEME-01)
 
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-theme-system').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' }); // live change, no reload
@@ -223,6 +227,7 @@ test('AC-SET-03 theme System follows the OS, explicit choices override it', asyn
 
   // An explicit Light / Dark ignores the OS.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-theme-light').click();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -243,6 +248,7 @@ test('AC-SET-05 number format and default timeframe', async ({ page, request }) 
 
   // vi + `1,234.56` → "." decimals, "," grouping on the market list and the coin page.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-number-dot_decimal').click();
   await page.goto('/chart/BTCUSDT');
   await expect(page.getByTestId('market-price-ETHUSDT')).toHaveText(sep(eth.lastPrice, digits, 'dot'));
@@ -251,6 +257,7 @@ test('AC-SET-05 number format and default timeframe', async ({ page, request }) 
 
   // en + `1.234,56` → the opposite.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-language').selectOption('en');
   await page.getByTestId('settings-number-comma_decimal').click();
   await page.goto('/chart/BTCUSDT');
@@ -260,6 +267,7 @@ test('AC-SET-05 number format and default timeframe', async ({ page, request }) 
 
   // Default timeframe 4h: `/chart/BTCUSDT` without `?tf` opens 4h (and requests 4h candles); `?tf=15m` still wins.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-timeframe-4h').click();
   const req4h = page.waitForRequest((r) => r.url().includes('/market/klines') && r.url().includes('interval=4h'));
   await page.goto('/chart/BTCUSDT');
@@ -281,6 +289,7 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
 
   // Switch on: no <video>, the poster image instead; menu and skeleton durations are 0 s.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-reduce-motion').click();
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true');
   await page.goto('/');
@@ -296,6 +305,7 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
   await expectHeroContentOnTop(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await page.getByTestId('nav-markets').click();
   await expect(page.getByTestId('nav-markets-panel')).toBeVisible();
   const durations = await page.evaluate(() => {
@@ -312,6 +322,7 @@ test('AC-SET-04 reduce motion stops the video and every animation', async ({ pag
 
   // Switch off again, but the OS asks for reduced motion → same result, live.
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   await page.getByTestId('settings-reduce-motion').click();
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'false');
   await page.goto('/');

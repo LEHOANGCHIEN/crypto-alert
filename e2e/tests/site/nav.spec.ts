@@ -123,6 +123,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expect(page).toHaveURL(/\/chart\/ETHUSDT/);
   await page.getByTestId('logo').click();
   await expect(page).toHaveURL(/:\/\/[^/]+\/$/);
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openProducts(page);
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
 
@@ -130,11 +131,13 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await page.goto('/chart/FAKEUSDT');
   await expect(page.getByTestId('chart-not-found')).toBeVisible();
   await page.getByTestId('logo').click();
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openProducts(page);
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
 
   // The memory survives a reload (localStorage).
   await page.reload();
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openProducts(page);
   await expect(page.getByTestId('nav-chart')).toHaveAttribute('href', '/chart/ETHUSDT');
 
@@ -142,9 +145,11 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await page.getByTestId('nav-notifications').click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openProducts(page);
   await page.getByTestId('nav-alerts').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
@@ -163,6 +168,7 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   }
   await page.getByTestId('nav-notifications').click();
   await expect(page).toHaveURL(/\/notifications$/);
+  await expect(page.getByTestId('notifications-page')).toBeVisible();
   await openProducts(page);
   await expect(page.getByTestId('nav-notifications')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('nav-alerts')).not.toHaveAttribute('aria-current', 'page');
@@ -208,10 +214,12 @@ test('AC-UI-09 site header and mega-menu', async ({ page }) => {
   await expectPopoverMotion(animated);
   await page.getByTestId('nav-screener').click();
   await expect(page).toHaveURL(/\/screener$/);
+  await expect(page.getByTestId('page-screener')).toBeVisible();
   await page.getByTestId('nav-markets').click();
   await expectPopoverMotion(page.getByTestId('nav-markets-panel'));
   await page.getByTestId('nav-markets-derivatives').click();
   await expect(page).toHaveURL(/\/markets\/crypto#derivatives$/);
+  await expect(page.getByTestId('page-markets')).toBeVisible();
   await expect
     .poll(async () => {
       const box = await page.locator('#derivatives').boundingBox();

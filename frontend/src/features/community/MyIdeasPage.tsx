@@ -14,7 +14,7 @@ import { ItemMenu } from './ItemMenu';
 import { uniqueItems } from './lib/feed';
 import { LoadMore } from './LoadMore';
 import { MindList } from './MindList';
-import { LoadError, Message } from './PageState';
+import { LoadError, Message } from '../../shared/ui/PageState';
 import { PublishIdeaLink } from './PublishIdeaLink';
 import { useIdeas } from './queries';
 import { StatusBadge } from './StatusBanner';

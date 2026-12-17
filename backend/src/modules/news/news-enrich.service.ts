@@ -9,7 +9,8 @@ import { SourceError } from '../sources/source.types';
 import { TestResetRegistry } from '../sources/test-reset.registry';
 import { aiText } from './article-html';
 import { NewsContentService } from './news-content.service';
-import { checkCards, NewsEnrichAnswer, newsEnrichRequest, type EnrichInput, type NewsCard } from './news-enrich.prompt';
+import { NO_VI_TEXT } from './news-vi-repair';
+import { checkCards, NewsEnrichAnswer, newsEnrichRequest, VI_NO_DIACRITICS, type EnrichInput, type NewsCard } from './news-enrich.prompt';
 
 export const ENRICH_PER_RUN = 20;
 export const ENRICH_BATCH = 5;
@@ -96,7 +97,7 @@ export class NewsEnrichService implements OnModuleInit {
       try {
         const answer = await this.ai.generate(newsEnrichRequest(sent), NewsEnrichAnswer);
         result.requests += 1;
-        const cards = checkCards(answer.items, sent);
+        const cards = checkCards(answer.items, sent, this.ai.isMock);
         for (const article of batch) {
           const card = cards.get(article.id)!;
           if (typeof card === 'string') await this.countFailure(article, card);
@@ -151,13 +152,17 @@ export class NewsEnrichService implements OnModuleInit {
     });
   }
 
-  /** One failed attempt; `code` (+ validation path) stays in `ai_last_error` until the article is enriched. */
+  /**
+   * One failed attempt; `code` (+ validation path) stays in `ai_last_error` until the article is enriched. The last attempt failing
+   * on diacritics also removes older Vietnamese texts written without them: the English original is shown instead (Phase 8 §6).
+   */
   private async countFailure(article: Due, code: string): Promise<void> {
     const aiAttempts = article.aiAttempts + 1;
     this.batchSizes.delete(article.id);
+    const failed = aiAttempts >= ENRICH_MAX_ATTEMPTS;
     await this.prisma.newsArticle.updateMany({
       where: unchanged(article),
-      data: { aiAttempts, aiStatus: aiAttempts >= ENRICH_MAX_ATTEMPTS ? 'FAILED' : 'PENDING', aiLastError: code.slice(0, AI_LAST_ERROR_MAX) },
+      data: { aiAttempts, aiStatus: failed ? 'FAILED' : 'PENDING', aiLastError: code.slice(0, AI_LAST_ERROR_MAX), ...(failed && code === VI_NO_DIACRITICS && NO_VI_TEXT) },
     });
   }
 }

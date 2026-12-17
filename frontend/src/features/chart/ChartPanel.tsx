@@ -107,7 +107,7 @@ export function ChartPanel() {
       className={`flex min-h-0 flex-1 flex-col ${maximized ? 'fixed inset-0 z-50 bg-bg' : ''}`}
     >
       <ChartHeaderStats symbol={symbol} info={info} ticker={ticker} />
-      <div className="@container flex h-toolbar shrink-0 items-center gap-2 border-b border-border px-3">
+      <div className="@container flex min-h-toolbar shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-1">
         <TimeframeBar
           active={interval}
           onChange={(i) =>

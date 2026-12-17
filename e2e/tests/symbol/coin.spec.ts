@@ -110,6 +110,7 @@ test('AC-COIN-01 symbol page header, tabs and redirects', async ({ page, request
   await openCoin(page); // closes the watchlist login prompt (still a guest)
   await page.getByTestId('coin-create-alert').click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();

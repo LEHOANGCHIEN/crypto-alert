@@ -83,9 +83,11 @@ export function ScreenerPage() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <p data-testid="screener-count" data-count={visible.length} data-hidden={hidden} className="text-body text-text-muted">
-            {hidden > 0 ? t('screener.resultsHidden', { count: visible.length, hidden }) : t('screener.results', { count: visible.length })}
-          </p>
+          {!screener.isError && !screener.isPending && (
+            <p data-testid="screener-count" data-count={visible.length} data-hidden={hidden} className="text-body text-text-muted">
+              {hidden > 0 ? t('screener.resultsHidden', { count: visible.length, hidden }) : t('screener.results', { count: visible.length })}
+            </p>
+          )}
           <button
             type="button"
             data-testid="screener-liquidity-toggle"

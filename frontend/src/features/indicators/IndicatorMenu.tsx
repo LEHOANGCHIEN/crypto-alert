@@ -111,7 +111,7 @@ export function IndicatorMenu() {
         aria-expanded={open}
         aria-controls="indicators-menu"
         onClick={() => setOpen((o) => !o)}
-        className={`h-7 rounded-chip px-2 text-row font-medium ${open ? 'bg-surface-3 text-text' : 'text-text-muted hover:bg-surface-2'}`}
+        className={`h-7 whitespace-nowrap rounded-chip px-2 text-row font-medium ${open ? 'bg-surface-3 text-text' : 'text-text-muted hover:bg-surface-2'}`}
       >
         {t('indicators.button')}
       </button>
@@ -121,7 +121,7 @@ export function IndicatorMenu() {
           data-testid="indicators-menu"
           role="dialog"
           aria-label={t('indicators.title')}
-          className="absolute right-0 top-10 z-30 flex w-72 flex-col gap-3 popover p-4"
+          className="absolute right-0 top-10 z-30 flex w-72 flex-col gap-3 popover p-4 max-sm:fixed max-sm:inset-x-2 max-sm:top-auto max-sm:mt-3 max-sm:w-auto"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-section font-semibold">{t('indicators.title')}</h2>

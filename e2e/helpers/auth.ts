@@ -6,6 +6,7 @@ export const NEW_USER = { email: 'new.user@example.com', displayName: 'New User'
 /** Logs in through the login form and waits until the header shows the user menu. */
 export async function loginViaUi(page: Page, email = DEMO.email, password = DEMO.password): Promise<void> {
   await page.goto('/login');
+  await expect(page.getByTestId('page-login')).toBeVisible();
   await page.getByTestId('field-email').fill(email);
   await page.getByTestId('field-password').fill(password);
   await page.getByTestId('submit-login').click();
@@ -14,6 +15,7 @@ export async function loginViaUi(page: Page, email = DEMO.email, password = DEMO
 
 export async function registerViaUi(page: Page, u = NEW_USER): Promise<void> {
   await page.goto('/register');
+  await expect(page.getByTestId('page-register')).toBeVisible();
   await page.getByTestId('field-email').fill(u.email);
   await page.getByTestId('field-displayName').fill(u.displayName);
   await page.getByTestId('field-password').fill(u.password);

@@ -3,6 +3,7 @@ import { Outlet, useMatch } from 'react-router-dom';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { ConnBanner } from '../common/ConnBanner';
+import { DemoBanner } from '../common/DemoBanner';
 import { useConnection } from '../../../shared/socket/connection.store';
 import { ScrollManager } from './ScrollManager';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
@@ -25,6 +26,7 @@ export function SiteShell() {
   return (
     <div ref={shellRef} data-testid="site-shell" data-connected={String(connected)} className="flex h-full flex-col overflow-auto bg-bg text-text">
       <SiteHeader />
+      <DemoBanner />
       <ConnBanner />
       <VerifyEmailBanner />
       <main className={`flex flex-1 flex-col ${isAuth || isHome ? '' : 'p-4'}`}>

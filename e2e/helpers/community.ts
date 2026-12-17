@@ -54,6 +54,15 @@ export class ApiUser {
     return new ApiUser(http, person, token);
   }
 
+  /** A session of the public demo account through its button endpoint (needs `POST /test/demo/enabled`). */
+  static async demo(): Promise<ApiUser> {
+    const http = await playwrightRequest.newContext({ baseURL: BASE_URL });
+    const res = await http.post('/api/v1/auth/demo');
+    expect(res.ok(), 'demo login').toBe(true);
+    const { accessToken, user } = ((await res.json()) as { data: { accessToken: string; user: Person } }).data;
+    return new ApiUser(http, user, accessToken);
+  }
+
   /** A second session of somebody who already has an account (like another device). */
   static async login(person: Person): Promise<ApiUser> {
     const http = await playwrightRequest.newContext({ baseURL: BASE_URL });

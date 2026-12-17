@@ -77,6 +77,11 @@ export class AiService implements OnModuleInit {
     this.modelName = provider.name === 'gemini' ? config.get('GEMINI_MODEL', { infer: true }) : provider.name;
   }
 
+  /** The LLM in use is the mock of tests and local runs (production refuses it at boot). */
+  get isMock(): boolean {
+    return this.provider.name === 'mock';
+  }
+
   onModuleInit(): void {
     this.resets.register(async () => this.reset());
   }

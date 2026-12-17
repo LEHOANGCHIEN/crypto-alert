@@ -13,6 +13,7 @@ test('AC-COMM-10 reports and the admin queue', async ({ page, browser, request }
   const third = await ApiUser.create('Reader Three');
 
   await page.goto('/minds');
+  await expect(page.getByTestId('page-minds')).toBeVisible();
   await page.getByTestId('field-mind').fill('Mua coin này chắc chắn lãi 100%');
   await page.getByTestId('chip-mind-coin-button').click();
   await page.getByTestId('chip-mind-coin-search').fill('bitcoin');
@@ -67,6 +68,7 @@ test('AC-COMM-10 reports and the admin queue', async ({ page, browser, request }
   const boss = await signUp(admin, 'Quan Tri');
   await setRole(request, boss.email, 'admin');
   await admin.goto('/minds');
+  await expect(admin.getByTestId('page-minds')).toBeVisible();
   await admin.getByTestId('user-menu').click();
   await admin.getByTestId('menu-moderation').click();
   await expect(admin.getByTestId('page-moderation')).toBeVisible();

@@ -26,6 +26,7 @@ import {
 import type { ListConversationsQueryDto, SendMessageDto } from './dto/assistant.dto';
 import { conversationTitle, historyText } from './postprocess';
 import { AssistantToolsService } from './tools/assistant-tools.service';
+import { DemoQuotaService } from '../demo/demo-quota.service';
 
 /** Decision §2: per user 30 messages per UTC day (counted from the stored user messages) and 6 per minute. */
 export const ASSISTANT_DAILY_MESSAGES = 30;
@@ -64,6 +65,7 @@ export class AssistantService implements OnModuleInit {
     private readonly limits: ResettableThrottlerStorage,
     private readonly resets: TestResetRegistry,
     @Inject(CLOCK) private readonly clock: () => Date,
+    private readonly demoQuota: DemoQuotaService,
   ) {}
 
   onModuleInit(): void {
@@ -71,8 +73,9 @@ export class AssistantService implements OnModuleInit {
   }
 
   async status(userId: number): Promise<AssistantStatus> {
-    const used = await this.usedToday(userId, this.clock());
-    return { enabled: this.ai.isEnabled('llm:assistant'), remainingToday: Math.max(0, ASSISTANT_DAILY_MESSAGES - used) };
+    const now = this.clock();
+    const remaining = (await this.demoQuota.remaining(userId, 'assistant', now)) ?? Math.max(0, ASSISTANT_DAILY_MESSAGES - (await this.usedToday(userId, now)));
+    return { enabled: this.ai.isEnabled('llm:assistant'), remainingToday: remaining };
   }
 
   /** `POST /assistant/messages`: check order off → conversation → busy → daily → minute; stored only when the answer succeeded. */
@@ -87,12 +90,18 @@ export class AssistantService implements OnModuleInit {
       if ((await this.usedToday(userId, receivedAt)) >= ASSISTANT_DAILY_MESSAGES) {
         throw new AppError('RATE_LIMITED', undefined, Math.ceil((startOfUtcDay(receivedAt).getTime() + DAY - receivedAt.getTime()) / 1000));
       }
-      const { isBlocked, timeToExpire } = await this.limits.increment(`assistant:${userId}`, MINUTE, ASSISTANT_PER_MINUTE);
-      if (isBlocked) throw new AppError('RATE_LIMITED', undefined, timeToExpire);
-      const viewed = dto.context?.symbol;
-      const symbol = viewed !== undefined && (await this.registry.get(viewed)) !== undefined ? viewed : null;
-      const result = await this.turn({ system: assistantSystem(dto.locale, receivedAt, symbol), history, text: dto.text, locale: dto.locale, userId });
-      return await this.store(userId, conversationId, dto.text, receivedAt, result);
+      const giveBack = await this.demoQuota.reserve(userId, 'assistant', receivedAt); // the demo account: 5 a day
+      try {
+        const { isBlocked, timeToExpire } = await this.limits.increment(`assistant:${userId}`, MINUTE, ASSISTANT_PER_MINUTE);
+        if (isBlocked) throw new AppError('RATE_LIMITED', undefined, timeToExpire);
+        const viewed = dto.context?.symbol;
+        const symbol = viewed !== undefined && (await this.registry.get(viewed)) !== undefined ? viewed : null;
+        const result = await this.turn({ system: assistantSystem(dto.locale, receivedAt, symbol), history, text: dto.text, locale: dto.locale, userId });
+        return await this.store(userId, conversationId, dto.text, receivedAt, result);
+      } catch (e) {
+        await giveBack(); // nothing was stored
+        throw e;
+      }
     } finally {
       this.busy.delete(userId);
     }

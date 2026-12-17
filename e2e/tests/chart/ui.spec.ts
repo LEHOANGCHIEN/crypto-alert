@@ -296,6 +296,7 @@ test('AC-UI-08 status bar shows connection state, last update and a clock', asyn
   // Logged-in user with timezone UTC: the clock follows the account timezone.
   await loginViaUi(page);
   await page.goto('/settings');
+  await expect(page.getByTestId('page-settings')).toBeVisible();
   const saved = settingsSaved(page);
   await page.getByTestId('settings-timezone').selectOption('UTC');
   expect((await saved).ok()).toBe(true);

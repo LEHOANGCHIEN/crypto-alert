@@ -5,6 +5,7 @@ import { AiSearchRateLimitGuard } from './ai-search-rate-limit.guard';
 import { NewsIdParamDto, NewsListQueryDto } from './dto/news.dto';
 import { NewsTranslateService } from './news-translate.service';
 import { NewsService } from './news.service';
+import { DemoAllowed } from '../../common/demo/demo-allowed.decorator';
 
 /** API.md §3.14 (public). Being logged in only changes how `q` is searched; translating an article needs a user. */
 @Controller('news')
@@ -31,6 +32,7 @@ export class NewsController {
   }
 
   @Post(':id/translate')
+  @DemoAllowed()
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
   translate(@Param() p: NewsIdParamDto, @CurrentUser() user: AuthUser) {

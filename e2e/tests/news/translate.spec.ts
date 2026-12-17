@@ -68,11 +68,13 @@ test('AC-NEWS-07 article translated on demand once', async ({ page, request, bro
   expect(tops).toEqual([...tops].sort((x, y) => x - y));
   await button.click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('page-login')).toBeVisible();
   expect(await translateCalls(request)).toBe(0);
   await page.getByTestId('field-email').fill(DEMO.email);
   await page.getByTestId('field-password').fill(DEMO.password);
   await page.getByTestId('submit-login').click();
   await expect(page).toHaveURL(new RegExp(`/news/${a}$`));
+  await expect(page.getByTestId('page-news-article')).toBeVisible();
 
   // The click: "Đang dịch…" while the server works, then the Vietnamese text in place, without loading the page again.
   let release!: () => void;
@@ -130,6 +132,7 @@ test('AC-NEWS-07 article translated on demand once', async ({ page, request, bro
 
   // An answer that changes the tags or a link is not stored: a translated message, the button again, nothing saved.
   await page.goto(`/news/${c}`);
+  await expect(page.getByTestId('page-news-article')).toBeVisible();
   for (const [mode, calls] of [['html', 3], ['link', 4]] as const) {
     await failNextAi(request, 'news-translate', 1, mode);
     await button.click();

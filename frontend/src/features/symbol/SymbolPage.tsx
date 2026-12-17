@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useSymbols, useTickers } from '../../shared/market/queries';
+import { LoadError } from '../../shared/ui/PageState';
 import { useLiveTickers } from '../../shared/market/useLiveMarket';
 import { useConnection } from '../../shared/socket/connection.store';
 import type { SymbolContext } from './context';
@@ -32,6 +33,14 @@ export function SymbolPage() {
       <p data-testid="coin-page" data-live={String(live)} className="text-body text-text-muted">
         {t('common.loading')}
       </p>
+    );
+  }
+  // "Pair not found" only when the list of pairs really arrived without it.
+  if (symbols.isLoadingError) {
+    return (
+      <div data-testid="coin-page" data-live={String(live)}>
+        <LoadError error={symbols.error} retry={() => void symbols.refetch()} />
+      </div>
     );
   }
   if (!info) {

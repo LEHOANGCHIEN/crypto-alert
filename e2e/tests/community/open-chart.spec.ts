@@ -50,6 +50,7 @@ test('AC-COMM-03 open the chart of an idea without touching own settings', async
 
   // Idea page → "Open this chart".
   await page.goto(`/ideas/${id}`);
+  await expect(page.getByTestId('page-idea')).toBeVisible();
   await page.getByTestId('idea-open-chart').click();
   await expect(page).toHaveURL(new RegExp(`/chart/BTCUSDT\\?idea=${id}$`));
   await expectIdeaChart();
@@ -65,6 +66,7 @@ test('AC-COMM-03 open the chart of an idea without touching own settings', async
 
   // Another pair leaves the idea too, also when a setting was changed in between: only that change is saved.
   await page.goto(`/chart/BTCUSDT?idea=${id}`);
+  await expect(page.getByTestId('chart-header')).toBeVisible();
   await expectIdeaChart();
   await page.getByTestId('indicators-button').click();
   await page.getByTestId('ind-volume-toggle').uncheck();

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useFormat } from '../../shared/format/useFormat';
+import { LoadError } from '../../shared/ui/PageState';
 import { useSymbols, useTickers } from '../../shared/market/queries';
 import { distancePercent, MAX_ACTIVE_ALERTS, NewAlertDialog, useAlerts, useDeleteAlert } from '../../features/alerts';
 
@@ -44,9 +45,11 @@ export function AlertsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-price font-semibold">{t('alertsPage.title')}</h1>
-          <p data-testid="alerts-summary" className="text-body text-text-muted">
-            {t('alertsPage.summary', { active: totalActive, triggered: totalTriggered, max: MAX_ACTIVE_ALERTS })}
-          </p>
+          {alerts.data && (
+            <p data-testid="alerts-summary" className="text-body text-text-muted">
+              {t('alertsPage.summary', { active: totalActive, triggered: totalTriggered, max: MAX_ACTIVE_ALERTS })}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -59,7 +62,7 @@ export function AlertsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label={t('alertsPage.filterLabel')} className="flex gap-1 rounded-card border border-border bg-surface p-1">
+        <div role="tablist" aria-label={t('alertsPage.filterLabel')} className="flex flex-wrap gap-1 rounded-card border border-border bg-surface p-1">
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -68,9 +71,9 @@ export function AlertsPage() {
               data-testid={`alerts-filter-${f}`}
               aria-selected={filter === f}
               onClick={() => setFilter(f)}
-              className={`h-8 rounded-input px-3 text-section ${filter === f ? 'bg-surface-3 font-medium text-text' : 'text-text-muted hover:text-text'}`}
+              className={`h-8 whitespace-nowrap rounded-input px-3 text-section ${filter === f ? 'bg-surface-3 font-medium text-text' : 'text-text-muted hover:text-text'}`}
             >
-              {t(`alertsPage.filters.${f}`, { count: counts[f] })}
+              {alerts.data ? t(`alertsPage.filters.${f}`, { count: counts[f] }) : t(`alertsPage.filterNames.${f}`)}
             </button>
           ))}
         </div>
@@ -85,7 +88,9 @@ export function AlertsPage() {
         />
       </div>
 
-      {alerts.isPending ? (
+      {alerts.isLoadingError ? (
+        <LoadError error={alerts.error} retry={() => void alerts.refetch()} />
+      ) : alerts.isPending ? (
         <p className="text-body text-text-muted">{t('common.loading')}</p>
       ) : rows.length === 0 ? (
         <div data-testid="alerts-page-empty" className="rounded-card border border-border bg-surface p-6 text-body text-text-muted">
@@ -142,7 +147,7 @@ export function AlertsPage() {
                     <td className={TD}>
                       <span
                         data-testid="alerts-row-status"
-                        className={`rounded-chip px-2 py-1 text-meta font-medium ${active ? 'bg-accent/15 text-accent' : 'bg-surface-3 text-text-muted'}`}
+                        className={`rounded-chip px-2 py-1 text-meta font-medium ${active ? 'bg-surface-2 text-accent' : 'bg-surface-3 text-text-muted'}`}
                       >
                         {t(active ? 'alertsPage.status.ACTIVE' : 'alertsPage.status.TRIGGERED')}
                       </span>

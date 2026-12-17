@@ -54,6 +54,7 @@ Examples:
 | `REFRESH_TOKEN_INVALID` | 401 | Refresh cookie missing, expired, revoked, or reused |
 | `INVALID_CREDENTIALS` | 401 | Wrong email or password (same code for both) |
 | `WRONG_CURRENT_PASSWORD` | 400 | Change-password with wrong current password |
+| `DEMO_READ_ONLY` | 403 | The demo account (`users.is_demo`) tried a write that is switched off for it (§3.1.3) — Phase 8 |
 | `FORBIDDEN` | 403 | Admin-only route (`/admin/*`) called by a non-admin, or reporting your own content (Phase 7e) |
 | `NOT_FOUND` | 404 | Unknown API route |
 | `SYMBOL_NOT_FOUND` | 404 | Well-formed symbol that is not a TRADING USDT spot pair |
@@ -89,7 +90,7 @@ Examples:
 | `ASSISTANT_OFF` | 503 | AI is off (`LLM_PROVIDER=off`, `POST /test/ai/enabled {false}`) or the budget of that task (`llm:assistant`, `llm:screener-nl`) is 0 — Phase 7f |
 | `SUBSCRIPTION_LIMIT_REACHED` | — (socket ack only) | `kline:subscribe` when this socket already holds 2 kline subscriptions |
 
-Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `/login?error=<CODE>`**, never a JSON envelope. Codes: `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED` and the existing `RATE_LIMITED`. They have no HTTP status; the frontend translates them with `errors.<CODE>` (§5) and removes the query parameter.
+Redirect error codes (Phase 7c2): the Google flow (§3.1.1) answers with **302 `/login?error=<CODE>`**, never a JSON envelope. Codes: `GOOGLE_AUTH_FAILED`, `GOOGLE_EMAIL_UNVERIFIED`, `GOOGLE_NOT_CONFIGURED` and the existing `RATE_LIMITED`, `DEMO_READ_ONLY` (Phase 8). They have no HTTP status; the frontend translates them with `errors.<CODE>` (§5) and removes the query parameter.
 
 ### 1.3 Field error codes (`details[].code`)
 
@@ -147,6 +148,7 @@ type UserMe = {
   hasPassword: boolean;        // false for Google-only accounts (Phase 7c2)
   identities: "google"[];      // linked sign-in providers (Phase 7c2)
   emailVerified: boolean;      // Phase 7c3; true for Google-created and Google-linked users
+  isDemo: boolean;             // Phase 8; the public demo account (§3.1.3)
 };                              // NEVER contains password / passwordHash
 type Providers = { google: boolean; email: boolean }; // GET /auth/providers: the Google button renders only when `google`; "Forgot password?" and the verification banner only when `email` (Phase 7c3)
 
@@ -220,7 +222,7 @@ type NotificationList = { items: Notification[]; unreadCount: number };
 
 type MarketStatus = "connected" | "reconnecting";
 
-type SourceStatus = { provider: string; status: 'ok'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'; lastSuccessAt: string|null; lastErrorCode: string|null };
+type SourceStatus = { provider: string; status: 'ok'|'stale'|'unavailable'|'unconfigured'|'budget_exhausted'|'starting'; lastSuccessAt: string|null; lastErrorCode: string|null }; // 'starting' (Phase 8): no job of this source has finished a run since the process started; neutral, never affects Health.status
 type GlobalMarket = { totalMarketCapUsd: number; marketCapChange24hPct: number; totalVolumeUsd: number; volumeChange24hPct: number|null /* vs snapshot 23–25 h old, else null */; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null; stablecoinChange24hPct: number|null; updatedAt: string };
 type GlobalHistoryPoint = { t: number /* epoch ms */; totalMarketCapUsd: number; totalVolumeUsd: number; btcDominance: number; ethDominance: number; stablecoinMarketCapUsd: number|null };
 // For coins with a Binance pair, priceUsd and change24hPct are filled from TickerStore at request time (§2.3); the frontend then overlays live ticks.
@@ -307,7 +309,8 @@ type Health = {
     news: SourceStatus & { content: { pending: number; ok: number; unavailable: number; failed: number } };        // Phase 7d: the RSS ingest; lastErrorCode = "<feed>:<code>", e.g. "decrypt:HTTP_503"; content = stored articles per full-text status (zeros when the db is down)
     llm: { provider: "gemini" | "mock" | "off"; status: "ok" | "unconfigured" | "budget_exhausted" | "unavailable"; callsToday: number; dailyBudget: number; lastErrorCode: string | null; lastSuccessAt: string | null }; // Phase 7d: sums of the five AI budgets (AI.md); a budget of 0 = task switched off, it never makes the status `budget_exhausted` (Phase 7e)
   };
-  version: string;
+  version: string;             // "version" of the root package.json
+  commit: string | null;       // Phase 8: first 7 characters of RAILWAY_GIT_COMMIT_SHA; null when unset
   time: string;                // ISO, server now
 };
 ```
@@ -327,6 +330,8 @@ Auth column: **public** = no token needed; **user** = valid access token require
 | `POST /auth/change-password` | user + cookie | `{ currentPassword: string, newPassword: string }` | **200** `null`; revokes all other refresh tokens of the user; current session stays valid | `VALIDATION_ERROR`, `WRONG_CURRENT_PASSWORD`, `PASSWORD_NOT_SET`, `UNAUTHENTICATED` |
 | `POST /auth/set-password` | user + cookie | `{ newPassword: string }` | **200** `null`; only when the account has no password; revokes all other refresh tokens of the user (like change-password); current session stays valid | `VALIDATION_ERROR`, `PASSWORD_ALREADY_SET`, `UNAUTHENTICATED` |
 | `GET /auth/providers` | public | — | **200** `Providers` | — |
+| `GET /auth/demo` (Phase 8) | public | — | **200** `{ enabled: boolean }` | — |
+| `POST /auth/demo` (Phase 8) | public (rate-limited) | — | **200** `AuthResult` of the demo account + sets cookie, exactly like `login` | `NOT_FOUND` (demo switched off), `RATE_LIMITED` |
 | `POST /auth/forgot-password` | public, bucket `email` (§3.1.2) | `{ email: string }` | **200** `null` always (valid format), whether or not the account exists. If it exists (any account, Google-only included) and no `RESET_PASSWORD` token was issued for that address in the last 60 s: issue a token and send (after the response) | `VALIDATION_ERROR`, `RATE_LIMITED`, `EMAIL_UNAVAILABLE` (only when the provider is off) |
 | `POST /auth/reset-password` | public, bucket `email` | `{ token: string, newPassword: string }` | **200** `null`: one transaction = consume token, set the password (argon2id), set `emailVerifiedAt` if NULL, revoke **all** refresh tokens of the user. Does not log in | `VALIDATION_ERROR` (same `newPassword` rules), `EMAIL_TOKEN_INVALID`, `RATE_LIMITED` |
 | `POST /auth/verify-email` | public, bucket `email` | `{ token: string }` | **200** `null`: consume token + set `emailVerifiedAt` (an existing value is kept) | `VALIDATION_ERROR`, `EMAIL_TOKEN_INVALID`, `RATE_LIMITED` |
@@ -334,7 +339,7 @@ Auth column: **public** = no token needed; **user** = valid access token require
 | `GET /auth/google/start` | public (rate-limited) | query `returnTo?: string` | **302** (§3.1.1) | redirect errors only |
 | `GET /auth/google/callback` | public | query `code`, `state` (or `error`) | **302** (§3.1.1) | redirect errors only |
 
-Validation: `email` valid, ≤ 254, trimmed + lower-cased; `password`/`newPassword` 8–72 chars + ≥1 letter + ≥1 digit (`TOO_SHORT`/`TOO_LONG`/`PASSWORD_WEAK`); `displayName` trimmed 2–50. Confirm-password is **client-only**. Login does not validate password strength (only `REQUIRED`). Rate limit: `LOGIN_RATE_LIMIT_PER_MINUTE` requests per client IP per minute, shared by `register`, `login` and `GET /auth/google/start`; the client IP is `req.ip`, which trusts `X-Forwarded-For` only for `TRUST_PROXY_HOPS` proxy hops (0 = never; 1 on Railway).
+Validation: `email` valid, ≤ 254, trimmed + lower-cased; `password`/`newPassword` 8–72 chars + ≥1 letter + ≥1 digit (`TOO_SHORT`/`TOO_LONG`/`PASSWORD_WEAK`); `displayName` trimmed 2–50. Confirm-password is **client-only**. Login does not validate password strength (only `REQUIRED`). Rate limit: `LOGIN_RATE_LIMIT_PER_MINUTE` requests per client IP per minute, shared by `register`, `login`, `POST /auth/demo` and `GET /auth/google/start`. Client IP (every per-IP limit): with `TRUST_PROXY_HOPS=0` the socket address, forwarded headers ignored; behind a proxy (`> 0`; 1 on Railway) the `X-Real-IP` header when it is a valid address (Railway's edge sets it), else `req.ip` from `X-Forwarded-For` for that many hops.
 
 Refresh rotation grace window: a refresh token that was rotated less than 10 seconds ago and is presented again (e.g. two tabs refreshing at once) is **not** treated as reuse — the server issues a new refresh token + access token for that user and revokes nothing else. Reuse detection (revoke all of the user's tokens → `REFRESH_TOKEN_INVALID`) applies only to a *rotated* token presented after this 10 s window. A token revoked by logout or change-password (never rotated) → `REFRESH_TOKEN_INVALID`, cookie cleared, nothing else revoked.
 
@@ -364,6 +369,26 @@ Only the backend talks to Google (OAuth 2.0 authorization code + PKCE, OpenID Co
 | Daily budget | `EMAIL_DAILY_BUDGET` (default 250) emails per UTC day (`source_call_counters`, source `email`); when reached the email is skipped (`resend-verification` → `EMAIL_UNAVAILABLE`) and `/health` `sources.email.status` is `budget_exhausted` |
 | Content | Language = the user's `settings.locale`; subjects vi "Đặt lại mật khẩu Crypto Alert" / "Xác minh email Crypto Alert", en "Reset your Crypto Alert password" / "Verify your Crypto Alert email". No token, link or body is ever logged (only `{ purpose, userId, provider, result }`) |
 
+### 3.1.3 Demo account (Phase 8)
+
+`DEMO_ACCOUNT=on`: after start-up (in the background) and daily at 00:00 UTC the account `demo@example.com` (`is_demo = true`, display name "Demo", email verified) is created or restored: watchlist BTCUSDT, ETHUSDT, SOLUSDT; two ACTIVE alerts far from the live price (BTCUSDT above 2×, ETHUSDT below 0.5×); one TRIGGERED SOLUSDT alert with one unread notification; default settings; no other alerts, notifications or assistant conversations. `off`: nothing runs and an existing demo account is left as it is.
+
+A session of an account with `isDemo` is read-only by default: **every** request other than GET / HEAD / OPTIONS answers `DEMO_READ_ONLY` and stores nothing, except this list. (So every community write, password, profile and e-mail changes are refused.)
+
+| Allowed for the demo account | Note |
+|---|---|
+| `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/demo` | the session itself |
+| `PATCH /users/me/settings` | |
+| `POST /alerts`, `DELETE /alerts/:id` | |
+| `PUT /watchlist/:symbol`, `DELETE /watchlist/:symbol` | |
+| `POST /notifications/:id/read`, `POST /notifications/read-all` | |
+| `POST /news/:id/translate` | |
+| `POST /assistant/messages` | **5 per UTC day** (deleting a conversation gives nothing back) |
+| `POST /assistant/messages/:id/confirm-alert`, `…/dismiss`, `DELETE /assistant/conversations/:id` | |
+| `POST /screener/parse` | **5 per UTC day**, cached answers included |
+
+Without a session: `POST /auth/forgot-password` for the demo address answers the usual 200 and sends nothing; `POST /auth/reset-password` with a token of the demo account → `DEMO_READ_ONLY`; a Google sign-in that would link to the demo account → `/login?error=DEMO_READ_ONLY`. The two daily limits are shared by everybody who uses the demo account.
+
 ### 3.2 Users — `/api/v1/users`
 
 | Method & path | Auth | Request body | Success | Errors |
@@ -382,7 +407,9 @@ Usernames (Phase 7e): a new account (password or Google) gets one from its **dis
 |---|---|---|---|
 | `GET /market/symbols` | — | **200** `SymbolInfo[]` (all TRADING USDT spot pairs, sorted by `symbol`) | `MARKET_DATA_UNAVAILABLE` |
 | `GET /market/tickers` | — | **200** `Ticker[]` (USDT pairs only, sorted by `quoteVolume` desc) | `MARKET_DATA_UNAVAILABLE` |
-| `GET /market/klines` | `symbol` (required), `interval` (required, `KlineInterval`), `limit` (int 1–1000, default 1000) | **200** `Candle[]` ascending by `openTime`; last item is the open candle (`isClosed: false`) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE` |
+| `GET /market/klines` | `symbol` (required), `interval` (required, `KlineInterval`), `limit` (int 1–1000, default 1000) | **200** `Candle[]` ascending by `openTime`; last item is the open candle (`isClosed: false`) | `VALIDATION_ERROR`, `SYMBOL_NOT_FOUND`, `MARKET_DATA_UNAVAILABLE`, `RATE_LIMITED` |
+
+`GET /market/klines` is limited to **120 requests per client IP per minute** (Phase 8, bucket `klines`): `RATE_LIMITED` + `Retry-After`.
 
 ### 3.4 Watchlist — `/api/v1/watchlist` (user)
 
@@ -418,6 +445,8 @@ Both read endpoints also emit `notification:read` to room `user:{id}` — all of
 |---|---|
 | `GET /health` | **200** `Health` (always 200 while the process runs; `status` shows degradation) |
 
+Phase 8: `version` is read from the root `package.json` on disk (not from the environment of the start command); `commit` comes from `RAILWAY_GIT_COMMIT_SHA`. A data source (`catalog`, `derivatives`, `sentiment`, `news`) whose jobs have neither succeeded nor failed since the process started reports `starting` (mock providers report `ok`).
+
 ### 3.8 Test-support — `/api/v1/test` (only when `ENABLE_TEST_ENDPOINTS=true` **and** every provider is `mock` (`MARKET_DATA_PROVIDER`, `CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `AUTH_GOOGLE_PROVIDER`, `EMAIL_PROVIDER`, `LLM_PROVIDER`, `NEWS_PROVIDER`, `NEWS_FULLTEXT`); otherwise routes do not exist → `NOT_FOUND`)
 
 | Method & path | Body | Success `data` | Effect |
@@ -440,6 +469,14 @@ Mock Google identity provider (Phase 7c2, §3.1.1):
 | `POST /test/oauth/google/next-identity` | `{ sub: string, email: string, emailVerified: boolean, name?: string }` | `{ ok: true }` | What the next token exchange returns (one-shot; email is kept exactly as given) |
 | `POST /test/oauth/google/fail-next` | — | `{ ok: true }` | The next token exchange fails |
 | `POST /test/oauth/google/enabled` | `{ enabled: boolean }` | `{ ok: true }` | Switches the mock between on (`GET /auth/providers` → `{google:true}`) and off |
+
+Demo account switches (Phase 8, §3.1.3):
+
+| Method & path | Body | Success | Effect |
+|---|---|---|---|
+| `POST /test/demo/enabled` | `{ enabled: boolean }` | `{ ok: true }` | Overrides `DEMO_ACCOUNT` until the next `/test/reset` |
+| `POST /test/demo/flag` | `{ email: string, isDemo: boolean }` | `{ ok: true }` | Sets `users.is_demo`; unknown email → `USER_NOT_FOUND` |
+| `POST /test/demo/reset` | — | `{ ok: true }` | Runs the demo reset once (creates the account if missing) |
 
 Mock account email (Phase 7c3, §3.1.2):
 
@@ -508,7 +545,7 @@ For coins with a Binance pair, `CatalogCoin.priceUsd` and `change24hPct` are fil
 | Method & path | Success | Errors |
 |---|---|---|
 | `GET /screener` | **200** `{ rows: ScreenerRow[]; updatedAt: string }` — one row per TRADING USDT pair; works even when every non-Binance source is down (their fields are `null`); cached in memory 30 s | `MARKET_DATA_UNAVAILABLE` |
-| `POST /screener/parse` (Phase 7f, **user**) — body `{ text: string (3–300 after cleaning, one line), locale: 'vi'\|'en' }` | **200** `ScreenerQuery` = `{ filters: ScreenerFilters, sort: string, dir: 'asc'\|'desc', unmatched: string[], cached: boolean }` — the description converted into exactly the URL values of `/screener` (never `cat`; `sort`/`dir` default `marketCap`/`desc`); `unmatched` lists, in the user's words, the conditions the values cannot express exactly (≤ 5 × 80 characters); a text seen before (same SHA-256 of the trimmed, lower-cased, whitespace-collapsed text) is answered from the cache with `cached: true`, without an AI call and without counting for the rate limit | `VALIDATION_ERROR`, `ASSISTANT_OFF` (AI off or `llm:screener-nl` budget 0), `RATE_LIMITED` (bucket `screener-parse`: 20 AI requests per user and hour, `Retry-After`), `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
+| `POST /screener/parse` (Phase 7f, **user**) — body `{ text: string (3–300 after cleaning, one line), locale: 'vi'\|'en' }` | **200** `ScreenerQuery` = `{ filters: ScreenerFilters, sort: string, dir: 'asc'\|'desc', unmatched: string[], cached: boolean }` — the description converted into exactly the URL values of `/screener` (never `cat`; `sort`/`dir` default `marketCap`/`desc`); `unmatched` lists, in the user's words, the conditions the values cannot express exactly (≤ 5 × 80 characters); a text seen before (same SHA-256 of the trimmed, lower-cased, whitespace-collapsed text) is answered from the cache with `cached: true`, without an AI call and without counting for the rate limit | `VALIDATION_ERROR`, `ASSISTANT_OFF` (AI off or `llm:screener-nl` budget 0), `RATE_LIMITED` (bucket `screener-parse`: 20 AI requests per user and hour, `Retry-After`; demo account: 5 requests per UTC day, cached ones included), `AI_UNAVAILABLE`, `AI_BUDGET_EXHAUSTED` |
 
 ### 3.13 Symbols — `/api/v1/symbols/:symbol` (public, Phase 7c)
 
@@ -600,7 +637,7 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 
 | Method & path | Body / query | Success `data` | Errors |
 |---|---|---|---|
-| `GET /assistant/status` | — | **200** `AssistantStatus` — `enabled` = AI on and `llm:assistant` budget > 0; `remainingToday` = 30 − the user's stored messages since UTC midnight (≥ 0). No AI call | — |
+| `GET /assistant/status` | — | **200** `AssistantStatus` — `enabled` = AI on and `llm:assistant` budget > 0; `remainingToday` = 30 − the user's stored messages since UTC midnight (≥ 0); demo account: 5 − the messages it sent since UTC midnight (≥ 0). No AI call | — |
 | `GET /assistant/conversations` | `limit?` 1–50 (20), `cursor?` | **200** `Page<ConversationCard>`, newest `updatedAt` first (keyset cursor) | `VALIDATION_ERROR` |
 | `GET /assistant/conversations/:id` | — | **200** `Conversation` | `CONVERSATION_NOT_FOUND` |
 | `DELETE /assistant/conversations/:id` | — | **200** `{ id }` (its messages are deleted with it) | `CONVERSATION_NOT_FOUND` |
@@ -610,7 +647,7 @@ No handler calls the LLM. Auth: **verified** = user with a verified email (else 
 
 | Rule | Value |
 |---|---|
-| Check order of `POST /assistant/messages` | body → AI on and budget > 0 (`ASSISTANT_OFF`) → conversation of this user (`CONVERSATION_NOT_FOUND`) → no other message of this user in progress (`ASSISTANT_BUSY`) → 30 per UTC day (`RATE_LIMITED`, `Retry-After` = seconds to the next UTC midnight) → 6 per minute (bucket `assistant`, `RATE_LIMITED` + `Retry-After`) → the answer (docs/AI.md §5d) |
+| Check order of `POST /assistant/messages` | body → AI on and budget > 0 (`ASSISTANT_OFF`) → conversation of this user (`CONVERSATION_NOT_FOUND`) → no other message of this user in progress (`ASSISTANT_BUSY`) → 30 per UTC day, demo account 5 (`RATE_LIMITED`, `Retry-After` = seconds to the next UTC midnight) → 6 per minute (bucket `assistant`, `RATE_LIMITED` + `Retry-After`) → the answer (docs/AI.md §5d) |
 | Storage | The user message and the answer are inserted together in one transaction **only after the answer succeeded**; a failed message stores nothing and does not count for the day. A new conversation is titled with the first message; a user keeps at most 50 conversations (creating the 51st deletes the least recently updated one). Sending to a conversation moves it to the top |
 | Sent to the model | The question, the last 10 stored messages of that conversation as text, the time, and `context.symbol` when it is a TRADING pair (an unknown pair is ignored); never the user's email, username, display name, id, settings, alerts or watchlist |
 | Answer text | `<` and `>` are stripped; `[n]` markers refer to `citations` (only articles that the news search returned for this answer); ≤ 6,000 characters |

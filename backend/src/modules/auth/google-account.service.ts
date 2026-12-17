@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AppError } from '../../common/app-error';
 import { PrismaService } from '../../prisma/prisma.service';
 import { freeUsername, isUniqueViolation, USERNAME_ATTEMPTS } from '../users/username';
 import { displayNameFor } from './identity/display-name';
@@ -34,7 +35,8 @@ export class GoogleAccountService {
       if (linked) return { userId: linked.userId };
 
       // 2. Same (verified by Google) email: link the identity to that account.
-      const existing = await tx.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true } });
+      const existing = await tx.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true, isDemo: true } });
+      if (existing?.isDemo) throw new AppError('DEMO_READ_ONLY'); // no Google account can be linked to the demo
       if (existing) {
         if (existing.emailVerifiedAt === null) {
           // Decision 7c3 §5 (closes ADR-18's residual risk): the address of this account was never proven, so whoever set its

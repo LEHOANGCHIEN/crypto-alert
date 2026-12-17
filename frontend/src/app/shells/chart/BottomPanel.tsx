@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Alert, Notification } from '../../../shared/api/types';
 import { useAuth } from '../../../shared/auth/auth.store';
 import { useFormat } from '../../../shared/format/useFormat';
+import { errorText } from '../../../shared/i18n/errorText';
 import { BottomResizeHandle } from '../../../shared/layout/BottomResizeHandle';
 import { clampBottom, defaultBottom, maxBottom } from '../../../shared/layout/layout';
 import { useLayout } from '../../../shared/layout/layout.store';
@@ -53,8 +54,8 @@ export function BottomPanel({ symbol, centerHeight }: { symbol: string; centerHe
         <div className="flex h-toolbar shrink-0 items-center gap-4 border-b border-border px-3">
           <div role="tablist" aria-label={t('bottomPanel.label')} className="flex h-full items-stretch gap-4">
             {TABS.map((id) => {
-              const label =
-                id === 'active' ? t('bottomPanel.tabs.active', { count: active.length }) : id === 'triggered' ? t('bottomPanel.tabs.triggered') : t('bottomPanel.tabs.notifications');
+              const activeLabel = alerts.data ? t('bottomPanel.tabs.active', { count: active.length }) : t('bottomPanel.tabs.activeName');
+              const label = id === 'active' ? activeLabel : id === 'triggered' ? t('bottomPanel.tabs.triggered') : t('bottomPanel.tabs.notifications');
               return (
                 <button
                   key={id}
@@ -101,17 +102,33 @@ export function BottomPanel({ symbol, centerHeight }: { symbol: string; centerHe
                   {t('nav.login')}
                 </Link>
               </p>
+            ) : tab === 'notifications' ? (
+              notifications.data ? <NotificationRows items={notes} /> : <PanelLoad query={notifications} />
+            ) : !alerts.data ? (
+              <PanelLoad query={alerts} />
             ) : tab === 'active' ? (
               <AlertTable kind="active" alerts={active} />
-            ) : tab === 'triggered' ? (
-              <AlertTable kind="triggered" alerts={triggered} />
             ) : (
-              <NotificationRows items={notes} />
+              <AlertTable kind="triggered" alerts={triggered} />
             )}
           </div>
         )}
       </section>
     </>
+  );
+}
+
+/** The list is not here yet: loading, or why it could not be loaded. Never the "nothing yet" text. */
+function PanelLoad({ query }: { query: { isLoadingError: boolean; error: unknown; refetch: () => unknown } }) {
+  const { t } = useTranslation();
+  if (!query.isLoadingError) return <p className="p-4 text-body text-text-muted">{t('common.loading')}</p>;
+  return (
+    <p role="status" data-testid="bottom-load-error" className="flex items-center gap-3 p-4 text-body text-text-muted">
+      {errorText(t, query.error)}
+      <button type="button" onClick={() => void query.refetch()} className="h-7 rounded-button bg-surface-2 px-3 text-body text-text">
+        {t('common.retry')}
+      </button>
+    </p>
   );
 }
 

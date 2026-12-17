@@ -118,10 +118,12 @@ test('AC-UI-11 header menus, language toggle and account entries', async ({ page
   await expectPopoverMotion(page.getByTestId('nav-products-panel'));
   await page.getByTestId('nav-heatmap').click();
   await expect(page).toHaveURL(/\/heatmap$/);
+  await expect(page.getByTestId('page-heatmap')).toBeVisible();
   await page.getByTestId('nav-markets').click();
   await expectPopoverMotion(page.getByTestId('nav-markets-panel'));
   await page.getByTestId('nav-markets-movers').click();
   await expect(page).toHaveURL(/\/markets\/crypto#movers$/);
+  await expect(page.getByTestId('page-markets')).toBeVisible();
   await page.getByTestId('user-menu').click();
   await expectPopoverMotion(page.getByRole('menu'));
   const animatedTheme = page.getByTestId('menu-theme');

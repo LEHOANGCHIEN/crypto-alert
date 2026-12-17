@@ -5,7 +5,7 @@
 ## 0. Common rules
 | Rule | Value |
 |---|---|
-| Status values | `ok` · `stale` (HTTP error but a cache exists, cache is still served) · `unavailable` (error and no cache → `SOURCE_UNAVAILABLE`) · `unconfigured` (missing key) · `budget_exhausted` (CoinGecko daily budget reached) |
+| Status values | `ok` · `stale` (HTTP error but a cache exists, cache is still served) · `unavailable` (error and no cache → `SOURCE_UNAVAILABLE`) · `unconfigured` (missing key) · `budget_exhausted` (CoinGecko daily budget reached) · `starting` (Phase 8: no job of the source has succeeded or failed since the process started; neutral) |
 | Last error code | Kept for `/health` → `sources.<name>.lastErrorCode`: `HTTP_<status>` (e.g. `HTTP_451`, `HTTP_429`, `HTTP_503`), `TIMEOUT`, `NETWORK`, `INVALID_RESPONSE` |
 | Boot | Each job runs once at boot only if its data is older than its interval (a redeploy does not re-spend the quota) |
 | Tests / CI | Mock providers only (`CATALOG_PROVIDER`, `DERIVATIVES_PROVIDER`, `SENTIMENT_PROVIDER`, `NEWS_PROVIDER`, `LLM_PROVIDER` = `mock`), `JOBS_ENABLED=false`; tests run a job with `POST /test/jobs/run` |
@@ -163,3 +163,5 @@ Any row/tile that has a Binance USDT pair shows the **Binance** last price and 2
 
 ## 4. Binance spot (existing `MarketDataProvider`)
 Live prices / 24h change (source of truth for every pair price shown) and 1d klines for the indicators. Phase 7c: spot klines also feed the symbol page (`/symbols/:symbol/*`) through the same candle cache (interval `1w` added; seasonals use 1d klines paged with `endTime`), and `AllPairsStore` reads the SAME `!miniTicker@arr` stream (no new connection, no polling). Job `screener-indicators` (1d × 1000 since 7c): 60 min, all TRADING USDT pairs, concurrency 2, ≥ 100 ms between calls; results in `indicator_snapshots` (SPEC §4.2).
+
+Phase 8: our own `GET /api/v1/market/klines` (not Binance) is limited to 120 requests per client IP per minute, so one visitor cannot use up the spot request weight.

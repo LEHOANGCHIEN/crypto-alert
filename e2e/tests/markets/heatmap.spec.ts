@@ -180,6 +180,7 @@ test('AC-HEAT-02 heatmap options, tooltip and links', async ({ page, request }) 
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/symbols\/BTCUSDT$/);
   await page.goto('/heatmap');
+  await expect(page.getByTestId('page-heatmap')).toBeVisible();
   await tile(page, 'ETH').click();
   await expect(page).toHaveURL(/\/symbols\/ETHUSDT$/);
 

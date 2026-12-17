@@ -11,7 +11,7 @@ import { Card } from '../../shared/ui/Card';
 import { AuthorLine } from './AuthorLine';
 import { RemoveDialog } from './ItemMenu';
 import { LoadMore } from './LoadMore';
-import { LoadError, Message } from './PageState';
+import { LoadError, Message } from '../../shared/ui/PageState';
 import { useDecision, useModerationQueue } from './queries';
 import { StatusBadge } from './StatusBanner';
 import { UserText } from './UserText';

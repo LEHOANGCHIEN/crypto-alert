@@ -19,6 +19,7 @@ test('AC-ASST-04 alert by text: draft, confirm, cancel, refusals and the active-
   const alerts = () => me.ok<Alert[]>('GET', '/alerts');
   await pushTick(request, 'BTCUSDT', 60000);
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openDock(page);
 
   // The draft card; nothing is created yet.

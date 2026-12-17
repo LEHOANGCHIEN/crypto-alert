@@ -53,6 +53,7 @@ test('AC-ASST-05 screener filter described in words, on /screener and in the ass
 
   // In the dock: the screen card (≤ 10 rows), and "Mở trong Screener" shows the same first rows in the same order.
   await page.goto('/');
+  await expect(page.getByTestId('page-home')).toBeVisible();
   await openDock(page);
   await ask(page, 'Lọc coin vốn hoá trên 10 tỷ');
   const card = lastAnswer(page).getByTestId('assistant-screen-card');
